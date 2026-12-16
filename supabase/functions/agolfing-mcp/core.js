@@ -8,8 +8,8 @@ const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,1
 const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const MOL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const DOW=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
-const fmtD=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
-const fmtDL=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()} ${MOL[d.getMonth()]} ${d.getFullYear()}`};
+const fmtD=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
+const fmtDL=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MOL[d.getMonth()]} ${d.getFullYear()}`};
 const fmtDS=s=>{const d=typeof s==='string'?parse(s):s;return `${DOW[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`};
 const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -113,13 +113,31 @@ const SL=Object.fromEntries(STATUS);
 const OPTS=[['transfer','Transferts privés','Aéroport, hôtel et parcours, en berline avec chauffeur',45,'pp'],['cart','Voiturettes','Une voiturette pour deux golfeurs, sur chaque parcours',40,'cart'],['flights','Vols aller-retour','Depuis Lyon ou Paris, bagage golf inclus',290,'pp'],['insurance','Assurance annulation','Annulation, interruption et bagages, jusqu\'au jour du départ',0.045,'pct']];
 
 /* devis : même calcul partout (site, espace client, admin, Claude) */
+/* prix de l'offre à une date : dans sa validité (from → to/until), o.price (le prix modifiable de l'offre) ;
+   en dehors, le tarif de la période publiée qui contient la date ; sinon o.price */
+const inValid=(o,d,f,t)=>!!d&&(f||t)&&(!f||f<=d)&&(!t||d<=t);
+function periodAt(o,d){const P=o&&Array.isArray(o.periods)?o.periods:[];return d?P.find(p=>p&&p.from&&p.to&&p.from<=d&&d<=p.to&&+p.price>0)||null:null}
+function priceAt(o,d){if(inValid(o,d,o.from,o.to||o.until))return +o.price;const p=periodAt(o,d);return p?+p.price:+o.price}
+/* départs possibles d'une offre : sa validité (from → to/until) et ses périodes publiées ; ms = premier départ possible (aujourd'hui + 10 j) */
+function offerPeriods(o){return(o&&Array.isArray(o.periods)?o.periods:[]).filter(p=>p&&p.from&&p.to&&+p.price>0)}
+function offerRange(o,ms){const P=offerPeriods(o),to=o.to||o.until||'',lo=[o.from,...P.map(p=>p.from)].filter(Boolean).sort()[0]||ms,hi=[to,...P.map(p=>p.to)].filter(Boolean).sort().pop()||'',mn=lo>ms?lo:ms;return{min:mn,max:hi,ended:!!hi&&hi<mn}}
+function offerStart(o,want,ms){const R=offerRange(o,ms),to=o.to||o.until||'',P=offerPeriods(o);if(R.ended)return R.min;
+  let s=want&&want>=R.min&&(!R.max||want<=R.max)?want:R.min;
+  const ok=d=>((!o.from||o.from<=d)&&(!to||d<=to))||P.some(p=>p.from<=d&&d<=p.to);
+  if(!ok(s)){const nx=[o.from,...P.map(p=>p.from)].filter(x=>x&&x>s).sort()[0];if(nx)s=nx}
+  return s}
+/* « dès » : le plus petit tarif encore réservable (périodes non terminées), sinon o.price */
+function offerMin(o,ms){const to=o.to||o.until||'',live=!to||to>=ms,P=offerPeriods(o).filter(p=>p.to>=ms&&!(live&&(!o.from||p.to>=o.from)&&(!to||p.from<=to))).map(p=>+p.price);
+  const L=[...(live?[+o.price]:[]),...P];return L.length?Math.min(...L):+o.price}
+/* c.incl : green fees compris dans l'offre (sinon 5) ; c.periods + c.price + c.start (+ c.validFrom/c.validTo) : tarif de la période du départ, hors validité de l'offre */
 function quote(c){
   const D=DEST[c.dest],N=c.nights,g=Math.max(1,c.pax.g),n=c.pax.n||0,tours=Math.min(c.tours,N);
-  const nightPP=c.basePP*(.28+.72*N/7)*(c.std==='4'?.84:1);
+  const per=+c.price>0&&!inValid(c,c.start,c.validFrom,c.validTo)?periodAt(c,c.start):null,base=per?c.basePP*(+per.price)/(+c.price):c.basePP;
+  const nightPP=base*(.28+.72*N/7)*(c.std==='4'?.84:1);
   const L=[];
   L.push([`Séjour ${N} nuits, ${c.hotel}`,`${c.roomType?c.roomType+', '+(c.room==='single'?'individuelle':'double ou twin'):c.room==='single'?'Chambre individuelle':'Chambre double ou twin'}, ${c.board||'petit-déjeuner inclus'}`,g,Math.round(nightPP/5)*5]);
   if(n)L.push(['Accompagnant non-golfeur','Même séjour, sans green fees',n,Math.round(nightPP*.72/5)*5]);
-  const extra=tours-Math.min(5,N);
+  const extra=tours-Math.min(c.incl!=null&&+c.incl>=0?+c.incl:5,N);
   if(extra>0&&D.gf)L.push([`${extra} parcours supplémentaire${extra>1?'s':''}`,'Green fees avec départs réservés',g,extra*D.gf]);
   if(c.room==='single')L.push(['Supplément chambre individuelle','',1,Math.round(nightPP*.35/5)*5]);
   if(c.roomType&&+c.roomSupp>0)L.push([`Chambre ${c.roomType}`,`Supplément de ${Math.round(+c.roomSupp)} € par nuit et par personne`,g+n,Math.round(+c.roomSupp*N)]);
@@ -147,7 +165,7 @@ function buildDays(c,start){
 function seed(){
   const T=today(),d=n=>iso(addDays(T,n)),t=(days,h=10)=>{const x=addDays(T,days);x.setHours(h,Math.floor(Math.random()*59));return x.toISOString()};
   const clients=[
-   {id:'c1',first:'Claire',last:'Martin',email:'claire.martin@exemple.fr',phone:'06 12 48 90 31',city:'Lyon',pw:'golf2027',since:t(-420),idx:'18,4'},
+   {id:'c1',first:'Claire',last:'Martin',email:'claire.martin@exemple.fr',phone:'06 12 48 90 31',city:'Lyon',pw:'golf2027',since:t(-420),confirmed:t(-420),idx:'18,4'},
    {id:'c2',first:'Julien',last:'Roche',email:'j.roche@exemple.fr',phone:'06 70 22 15 84',city:'Annecy',pw:'demo',since:t(-9),idx:'12,0'},
    {id:'c3',first:'Isabelle',last:'Bernard',email:'isabelle.bernard@exemple.fr',phone:'06 45 31 77 02',city:'Paris',pw:'demo',since:t(-700),idx:'22,1'},
    {id:'c4',first:'Golf Club',last:'des Monts d\'Or',email:'secretariat@exemple-golfclub.fr',phone:'04 72 00 00 00',city:'Lyon',pw:'demo',since:t(-1),idx:'',group:1},

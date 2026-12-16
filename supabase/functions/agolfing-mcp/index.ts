@@ -545,7 +545,7 @@ const TOOLS: Tool[] = [
     description: `Calcule un prix avec exactement la même grille que le site (sans rien enregistrer). Donner une offre (identifiant ou nom de l'hôtel, voir lister_offres) ou une destination + hôtel + prix de base par golfeur. Destinations : ${DEST_HELP()}.`,
     inputSchema: S({
       offre: str("Offre : identifiant ou nom de l'hôtel ; sinon destination + hotel + prix_base"), destination: str("Code ou nom de destination (voir la description)"),
-      hotel: str("Nom de l'hôtel"), prix_base: { type: "number", description: "Prix 7 nuits par golfeur, en €" },
+      hotel: str("Nom de l'hôtel"), prix_base: { type: "number", description: "Prix 7 nuits par golfeur, en €" }, depart: str("Date de départ AAAA-MM-JJ (applique le tarif de la période)"),
       nuits: int("Nombre de nuits"), parcours: int("Nombre de parcours"), golfeurs: int("Golfeurs"), accompagnants: int("Non-golfeurs"),
       standing: str("4 ou 5 étoiles", { enum: ["4", "5"] }), chambre: str("double ou single", { enum: ["double", "single"] }), type_chambre: str("Type de chambre de l'hôtel (voir voir_offre, rubrique chambres) ; son supplément éventuel est ajouté au devis"), 
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
@@ -583,7 +583,9 @@ const TOOLS: Tool[] = [
         custom = lines; t.total = totalOf(lines);
       }
       await sql`insert into age_trips ${sql({ id, client_id: c.id, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts), days: sql.json(t.days), total: t.total, status, advisor: t.advisor, notes: t.notes ?? null })}`;
-      if (t.roomType) await patchExtra("age_trips", id, { roomType: t.roomType, roomSupp: t.roomSupp });
+      const ext: any = Object.fromEntries(PRICING.filter((k) => (t as any)[k] !== undefined).map((k) => [k, (t as any)[k]]));
+      if (t.roomType) Object.assign(ext, { roomType: t.roomType, roomSupp: t.roomSupp });
+      if (Object.keys(ext).length) await patchExtra("age_trips", id, ext);
       if (custom) await setLines(id, custom);
       if (status === "devis") await mail(id, c.id, "devis");
       await log(`Claude a créé le ${status === "devis" ? "devis" : "dossier"} ${id} pour ${c.first} ${c.last} : ${t.hotel}, ${eur(t.total)}`, id);
@@ -1093,11 +1095,22 @@ async function cfgFrom(a: any) {
   const nights = a.nuits ?? o?.nights ?? 7;
   return {
     dest, hotel: a.hotel ?? o?.name ?? "Hôtel à confirmer", img: o?.img ?? DEST[dest].img, offerId: o?.id ?? null,
-    nights, tours: a.parcours ?? Math.min(5, nights), std: a.standing ?? "5", pax: { g: a.golfeurs ?? 2, n: a.accompagnants ?? 0 },
+    nights, tours: a.parcours ?? Math.min(nights, parseInt(o?.golf) || 5), std: a.standing ?? "5", pax: { g: a.golfeurs ?? 2, n: a.accompagnants ?? 0 },
     room: a.chambre ?? "double", board: o?.board ?? "Logement et petit-déjeuner",
     basePP: o && o.nights === 3 ? price * 7 / 3 * 0.62 : price,
     opts: { transfer: a.transferts === false ? 0 : 1, cart: a.voiturettes ? 1 : 0, flights: a.vols ? 1 : 0, insurance: a.assurance ? 1 : 0 },
     ...roomOf(o, a.type_chambre),
+    ...(o ? offerPricing(o) : {}), start: a.depart,
+  };
+}
+// comme cfgOf_ du site : green fees compris, prix et périodes de l'offre pour que quote() applique le tarif de la date de départ
+const PRICING = ["incl", "price", "validFrom", "validTo", "periods"];
+function offerPricing(o: any) {
+  const N = +o.nights || 7;
+  return {
+    incl: Math.min(N, /illimit/i.test(o.golf || "") ? N : parseInt(o.golf) || 5), price: num(o.price),
+    validFrom: d10(o.valid_from) ?? "", validTo: d10(o.valid_to) ?? d10(o.until) ?? "",
+    periods: (o.extra?.periods ?? []).filter((p: any) => p && p.from && p.to && +p.price > 0),
   };
 }
 // type de chambre d'une offre (offer.rooms) : nom et supplément, pour quote()
