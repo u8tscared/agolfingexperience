@@ -12,8 +12,8 @@ const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,1
 const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const MOL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const DOW=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
-const fmtD=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
-const fmtDL=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()} ${MOL[d.getMonth()]} ${d.getFullYear()}`};
+const fmtD=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
+const fmtDL=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MOL[d.getMonth()]} ${d.getFullYear()}`};
 const fmtDS=s=>{const d=typeof s==='string'?parse(s):s;return `${DOW[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`};
 const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,13 +117,31 @@ const SL=Object.fromEntries(STATUS);
 const OPTS=[['transfer','Transferts privés','Aéroport, hôtel et parcours, en berline avec chauffeur',45,'pp'],['cart','Voiturettes','Une voiturette pour deux golfeurs, sur chaque parcours',40,'cart'],['flights','Vols aller-retour','Depuis Lyon ou Paris, bagage golf inclus',290,'pp'],['insurance','Assurance annulation','Annulation, interruption et bagages, jusqu\'au jour du départ',0.045,'pct']];
 
 /* devis : même calcul partout (site, espace client, admin, Claude) */
+/* prix de l'offre à une date : dans sa validité (from → to/until), o.price (le prix modifiable de l'offre) ;
+   en dehors, le tarif de la période publiée qui contient la date ; sinon o.price */
+const inValid=(o,d,f,t)=>!!d&&(f||t)&&(!f||f<=d)&&(!t||d<=t);
+function periodAt(o,d){const P=o&&Array.isArray(o.periods)?o.periods:[];return d?P.find(p=>p&&p.from&&p.to&&p.from<=d&&d<=p.to&&+p.price>0)||null:null}
+function priceAt(o,d){if(inValid(o,d,o.from,o.to||o.until))return +o.price;const p=periodAt(o,d);return p?+p.price:+o.price}
+/* départs possibles d'une offre : sa validité (from → to/until) et ses périodes publiées ; ms = premier départ possible (aujourd'hui + 10 j) */
+function offerPeriods(o){return(o&&Array.isArray(o.periods)?o.periods:[]).filter(p=>p&&p.from&&p.to&&+p.price>0)}
+function offerRange(o,ms){const P=offerPeriods(o),to=o.to||o.until||'',lo=[o.from,...P.map(p=>p.from)].filter(Boolean).sort()[0]||ms,hi=[to,...P.map(p=>p.to)].filter(Boolean).sort().pop()||'',mn=lo>ms?lo:ms;return{min:mn,max:hi,ended:!!hi&&hi<mn}}
+function offerStart(o,want,ms){const R=offerRange(o,ms),to=o.to||o.until||'',P=offerPeriods(o);if(R.ended)return R.min;
+  let s=want&&want>=R.min&&(!R.max||want<=R.max)?want:R.min;
+  const ok=d=>((!o.from||o.from<=d)&&(!to||d<=to))||P.some(p=>p.from<=d&&d<=p.to);
+  if(!ok(s)){const nx=[o.from,...P.map(p=>p.from)].filter(x=>x&&x>s).sort()[0];if(nx)s=nx}
+  return s}
+/* « dès » : le plus petit tarif encore réservable (périodes non terminées), sinon o.price */
+function offerMin(o,ms){const to=o.to||o.until||'',live=!to||to>=ms,P=offerPeriods(o).filter(p=>p.to>=ms&&!(live&&(!o.from||p.to>=o.from)&&(!to||p.from<=to))).map(p=>+p.price);
+  const L=[...(live?[+o.price]:[]),...P];return L.length?Math.min(...L):+o.price}
+/* c.incl : green fees compris dans l'offre (sinon 5) ; c.periods + c.price + c.start (+ c.validFrom/c.validTo) : tarif de la période du départ, hors validité de l'offre */
 function quote(c){
   const D=DEST[c.dest],N=c.nights,g=Math.max(1,c.pax.g),n=c.pax.n||0,tours=Math.min(c.tours,N);
-  const nightPP=c.basePP*(.28+.72*N/7)*(c.std==='4'?.84:1);
+  const per=+c.price>0&&!inValid(c,c.start,c.validFrom,c.validTo)?periodAt(c,c.start):null,base=per?c.basePP*(+per.price)/(+c.price):c.basePP;
+  const nightPP=base*(.28+.72*N/7)*(c.std==='4'?.84:1);
   const L=[];
   L.push([`Séjour ${N} nuits, ${c.hotel}`,`${c.roomType?c.roomType+', '+(c.room==='single'?'individuelle':'double ou twin'):c.room==='single'?'Chambre individuelle':'Chambre double ou twin'}, ${c.board||'petit-déjeuner inclus'}`,g,Math.round(nightPP/5)*5]);
   if(n)L.push(['Accompagnant non-golfeur','Même séjour, sans green fees',n,Math.round(nightPP*.72/5)*5]);
-  const extra=tours-Math.min(5,N);
+  const extra=tours-Math.min(c.incl!=null&&+c.incl>=0?+c.incl:5,N);
   if(extra>0&&D.gf)L.push([`${extra} parcours supplémentaire${extra>1?'s':''}`,'Green fees avec départs réservés',g,extra*D.gf]);
   if(c.room==='single')L.push(['Supplément chambre individuelle','',1,Math.round(nightPP*.35/5)*5]);
   if(c.roomType&&+c.roomSupp>0)L.push([`Chambre ${c.roomType}`,`Supplément de ${Math.round(+c.roomSupp)} € par nuit et par personne`,g+n,Math.round(+c.roomSupp*N)]);
@@ -151,7 +169,7 @@ function buildDays(c,start){
 function seed(){
   const T=today(),d=n=>iso(addDays(T,n)),t=(days,h=10)=>{const x=addDays(T,days);x.setHours(h,Math.floor(Math.random()*59));return x.toISOString()};
   const clients=[
-   {id:'c1',first:'Claire',last:'Martin',email:'claire.martin@exemple.fr',phone:'06 12 48 90 31',city:'Lyon',pw:'golf2027',since:t(-420),idx:'18,4'},
+   {id:'c1',first:'Claire',last:'Martin',email:'claire.martin@exemple.fr',phone:'06 12 48 90 31',city:'Lyon',pw:'golf2027',since:t(-420),confirmed:t(-420),idx:'18,4'},
    {id:'c2',first:'Julien',last:'Roche',email:'j.roche@exemple.fr',phone:'06 70 22 15 84',city:'Annecy',pw:'demo',since:t(-9),idx:'12,0'},
    {id:'c3',first:'Isabelle',last:'Bernard',email:'isabelle.bernard@exemple.fr',phone:'06 45 31 77 02',city:'Paris',pw:'demo',since:t(-700),idx:'22,1'},
    {id:'c4',first:'Golf Club',last:'des Monts d\'Or',email:'secretariat@exemple-golfclub.fr',phone:'04 72 00 00 00',city:'Lyon',pw:'demo',since:t(-1),idx:'',group:1},
@@ -309,7 +327,7 @@ const mail=(tr,kind)=>st().emails.unshift({id:uid('e'),tripId:tr.id,clientId:tr.
 }; /* textes:fin */
 const text=k=>{const c=(st()||{}).content,v=c&&typeof c==='object'?c[k]:undefined;return v!=null?String(v):TEXTS[k]};
 const API={
-  st,client,trip,paid,dueDate,quote,buildDays,DEST,TEAM,STATUS,SL,OPTS,
+  st,client,trip,paid,dueDate,quote,periodAt,priceAt,offerRange,offerStart,offerMin,buildDays,DEST,TEAM,STATUS,SL,OPTS,
   util:{esc,eur,fmtD,fmtDL,fmtDS,iso,parse,addDays,today,ago,uid},
   on(f){subs.add(f);return()=>subs.delete(f)},
   me(){const s=st().session;return s?client(s):null},
@@ -320,7 +338,7 @@ const API={
   login(email,pw){const c=st().clients.find(c=>c.email.toLowerCase()===String(email).toLowerCase().trim());if(!c||c.pw!==pw)return{err:'Email ou mot de passe incorrect.'};st().session=c.id;save();return{ok:c}},
   logout(){st().session=null;save()},
   impersonate(cid){st().session=cid;save()},
-  book(cfg,start,status){const s=st(),q=quote(cfg),id=`AGE-27-0${++s.seq}`;
+  book(cfg,start,status){const s=st(),q=quote({...cfg,start}),id=`AGE-27-0${++s.seq}`;
     const t={id,clientId:s.session,...cfg,start,days:buildDays(cfg,start),total:q.total,status,advisor:cfg.dest==='maurice'||cfg.dest==='garde'?'sophie':'stephane',created:nowISO(),payments:[],messages:[],signed:null,callback:null};
     s.trips.push(t);const c=client(s.session);
     if(status==='demande'){log(`Nouvelle demande : ${c.first} ${c.last}, ${DEST[cfg.dest].n}`,'demande',id);mail(t,'demande')}
@@ -460,6 +478,9 @@ const DOC_CSS=`
 API.injectDocCSS=()=>{if(document.getElementById('doc-css'))return;const s=document.createElement('style');s.id='doc-css';s.textContent=DOC_CSS;document.head.appendChild(s)};
 const NB=n=>eur(n).replace(/\s€$/,' €');
 const hm=s=>{const d=new Date(s);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+/* prix par personne : au centime près quand la division ne tombe pas juste (1 965 € pour 2 = 982,50 €) */
+const ppS=v=>Math.abs(v-Math.round(v))<.005?NB(v):v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+API.ppS=ppS;
 const okSig=s=>typeof s==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
 API.doc=(t,kind,base='')=>{
   const c=client(t.clientId)||{first:'',last:'',email:'',phone:'',city:''},D=DEST[t.dest]||{n:'',airport:''};
@@ -492,7 +513,7 @@ API.doc=(t,kind,base='')=>{
    <tr><td><b>Solde · ${total?Math.round(solAmt/total*100):70} %</b><small>${solPaid>=solAmt&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}${solLast.method?', '+esc(solLast.method.toLowerCase()):''}`:`Au plus tard le ${fmtD(dueDate(t))}, 30 jours avant le départ`}</small></td><td class="n">${NB(solAmt)}</td><td class="n">${solPaid>=solAmt&&solAmt>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(solAmt-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</td></tr></tbody></table></div>`;
   const rest=Math.max(0,total-paidAmt);
   const sum=`<div class="doc-sum"><div>${ins.length?`<p><span>Sous-total des prestations</span><span>${NB(sub)}</span></p>${ins.map(l=>`<p><span>Assurance annulation</span><span>${NB(l[2]*l[3])}</span></p>`).join('')}`:''}
-   <p class="tot"><span>Total TTC</span><span>${NB(total)}</span></p><p class="ttc"><span>${pax} voyageur${pax>1?'s':''} · soit ${NB(Math.round(total/Math.max(1,pax)))} par personne</span></p>
+   <p class="tot"><span>Total TTC</span><span>${NB(total)}</span></p><p class="ttc"><span>${pax} voyageur${pax>1?'s':''} · soit ${ppS(total/Math.max(1,pax))} par personne</span></p>
    ${kind==='facture'?`${paidAmt?`<p><span>Déjà réglé</span><span>− ${NB(paidAmt)}</span></p>`:''}${rest>0?`<p class="due"><span>Reste à régler avant le ${fmtD(dueDate(t))}</span><span>${NB(rest)}</span></p>`:`<p class="ok"><span>Facture acquittée</span><span>${NB(0)}</span></p>`}`:''}</div></div>`;
   const sig=kind==='devis'?(t.signed?`<div class="doc-sig"><div><p class="doc-lb">Bon pour accord</p><div class="ink">${okSig(t.signed.img)?`<img src="${t.signed.img}" alt="Signature de ${esc(t.signed.name)}">`:`<b>${esc(t.signed.name)}</b>`}</div><small>Signé électroniquement par ${esc(t.signed.name)}<br>le ${fmtDL(t.signed.at.slice(0,10))} à ${hm(t.signed.at)}</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`
    :`<div class="doc-sig"><div class="wait"><p class="doc-lb">Bon pour accord</p><div class="ink"><b>Signature en ligne, depuis votre espace client</b></div><small>Offre valable jusqu'au ${fmtD(valid)}, sous réserve de disponibilité</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`):'';
@@ -815,6 +836,6 @@ const em0=A.emailHTML;
 A.emailHTML=(e,base='')=>{let h=em0(e,base);const t=e&&e.tripId?A.trip(e.tripId):null;if(!t||!t.pay)return h;const P=A.payPlan(t);
   h=h.replace(/30 % du voyage/g,`${P.pct} % du voyage`).replace(/30 % à la signature/g,`${P.pct} % à la signature`).replace(/Acompte de 30 %/g,`Acompte de ${P.pct} %`);
   if(e.kind==='signe')h=h.replace(NB(Math.round(t.total*.3)),NB(P.deposit));
-  if(e.kind==='lien'){const L=P.link||{};h=h.replace(/>Ouvrir mon espace</,'>Régler en ligne<').replace(/<small>Montant du voyage<\/small><b class="em-n">[^<]*<\/b>[^<]*/,`<small>${L.kind==='solde'?'Solde à régler':'Acompte à régler'}</small><b class="em-n">${NB(L.amount||P.deposit)}</b>${L.kind==='solde'?'Avant le '+fmtD(P.balanceDue):P.pct+' % du voyage'}`)}
+  if(e.kind==='lien'){const L=P.link||{};h=h.replace(/>Ouvrir mon espace</,'>Régler en ligne<').replace(/<small>Montant du voyage<\/small><b class="em-n">[^<]*<\/b>[^<]*/,`<small>${P.rest<=0?'Paiement':L.kind==='solde'?'Solde à régler':'Acompte à régler'}</small>${P.rest<=0?'<b class="em-n">Dossier soldé</b>Aucun montant à régler':`<b class="em-n">${NB(L.amount||(L.kind==='solde'?P.rest:P.deposit))}</b>${L.kind==='solde'?'Avant le '+fmtD(P.balanceDue):P.pct+' % du voyage'}`}`)}
   return h};
 })();

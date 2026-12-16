@@ -87,14 +87,17 @@ $('#sh-x').onclick=closeSheet;
 /* ================= visionneuse documents & emails ================= */
 const dv=add(`<div class="ov" id="dv" role="dialog" aria-modal="true" aria-label="Document"><div class="dvh"><div class="dvh-t"><small id="dv-k"></small><b id="dv-t"></b></div><div class="dvh-a"><a class="dvh-dl" id="dv-dl" target="_blank" rel="noopener">${I('dl',17)}<span>Télécharger</span></a><button class="x" id="dv-x" aria-label="Fermer">${X}</button></div></div><div id="dv-c"></div></div>`);
 function showDoc(k,title,html,dl){$('#dv-k').textContent=k;$('#dv-t').textContent=title;$('#dv-c').innerHTML=html;const a=$('#dv-dl');a.hidden=!dl;if(dl)a.href=dl;
+  if(!dv.classList.contains('on'))try{history.pushState({...(history.state||{}),dv:1},'',location.href)}catch(_){}
   dv.classList.add('on');scrim.classList.add('on');dv.scrollTop=0;lock(1);if(ON)G.fromTo('#dv-c',{y:70,opacity:0},{y:0,opacity:1,duration:.8,ease:'expo.out'})}
-function closeDoc(){dv.classList.remove('on');settle()}
-$('#dv-x').onclick=closeDoc;
+/* le document a sa propre entrée d'historique : le bouton retour le ferme (pop=1 : fermé par le retour ; pop=2 : une navigation suit) */
+function closeDoc(pop){const was=dv.classList.contains('on');dv.classList.remove('on');settle();
+  if(was&&pop!==1&&history.state&&history.state.dv){if(pop===2){const s={...history.state};delete s.dv;history.replaceState(s,'',location.href)}else history.back()}}
+$('#dv-x').onclick=()=>closeDoc();
 const DN={devis:'Devis',facture:'Facture',carnet:'Carnet de voyage'};
 const openDoc=(t,kind)=>showDoc(DN[kind],kind==='carnet'?t.id:t.id.replace('AGE',kind==='devis'?'DV':'FA'),`<div class="dv-doc">${A.doc(t,kind)}</div>`,docURL(t,kind,1));
 function openMail(e){if(!e)return;const c=A.client(e.clientId)||{},M=A.MAILS[e.kind]||['Message'];
   showDoc('Email reçu',M[0],`<div class="mail"><div class="mail-h">${mono('A','sm')}<div><b>A Golfing Experience</b><span>À ${esc(c.email||'')} · ${ago(e.at)}</span></div></div><div class="mail-b">${A.emailHTML(e)}</div></div>`);
-  const b=$('#dv-c .em-btn');b&&b.addEventListener('click',ev=>{ev.preventDefault();if(e.kind==='bienvenue'&&!c.confirmed){A.confirm(c.id);toast('Adresse confirmée. Bienvenue au club.')}closeDoc();if(location.hash!=='#espace')location.hash='espace'})}
+  const b=$('#dv-c .em-btn');b&&b.addEventListener('click',ev=>{ev.preventDefault();if(e.kind==='bienvenue'&&!c.confirmed){A.confirm(c.id);toast('Adresse confirmée. Bienvenue au club.')}closeDoc(location.hash!=='#espace'?2:0);if(location.hash!=='#espace')location.hash='espace'})}
 window.DOCS={openDoc,openMail};
 
 /* ================= connexion / création de compte ================= */
@@ -160,7 +163,7 @@ function openAuth(mode='up',cb=null){auMode=mode;auCb=cb;auRender(false);au.clas
 function closeAuth(){au.classList.remove('on');settle()}
 $('#au-x').onclick=()=>{auCb=null;closeAuth()};
 scrim.onclick=()=>{if(sh.classList.contains('on'))closeSheet();else if(au.classList.contains('on')){auCb=null;closeAuth()}else if(dv.classList.contains('on'))closeDoc()};
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sh.classList.contains('on'))closeSheet();else if(dv.classList.contains('on'))closeDoc();else if(au.classList.contains('on')){auCb=null;closeAuth()}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sh.classList.contains('on'))closeSheet();else if(dv.classList.contains('on'))closeDoc();else if(au.classList.contains('on')){auCb=null;closeAuth()}else if(window.BK&&BK.isOpen()&&!(e.target.closest&&e.target.closest('.sel.op'))){e.preventDefault();BK.close()}});
 window.ACC={open:openAuth,paint(){const me=A.me(),av=$('#acc-av'),t=$('#acc-t');av&&(av.textContent=ini(me));t&&(t.textContent=me?'Mon espace':'Se connecter')}};
 ACC.paint();
 $('#acc')&&($('#acc').onclick=()=>A.me()?location.hash='espace':openAuth('in'));
@@ -254,10 +257,13 @@ let B=null;
 const minStart=()=>iso(addDays(today(),10));
 const startDef=()=>{let d=addDays(today(),45);while(d.getDay()!==6)d=addDays(d,1);return iso(d)};
 const endOf=()=>iso(addDays(parse(B.start),B.cfg.nights));
-const curTotal=()=>B.tripId&&B.locked?(A.trip(B.tripId)||{}).total||0:A.quote(B.cfg).total;
-function price(){const tot=curTotal(),pax=B.cfg.pax.g+(B.cfg.pax.n||0);
+const curTotal=()=>B.tripId&&B.locked?(A.trip(B.tripId)||{}).total||0:A.quote({...B.cfg,start:B.start}).total;
+/* départs possibles : bornés à la validité de l'offre (et de ses périodes publiées) quand le tunnel part d'une offre */
+const offB=()=>B.bound&&B.cfg.offerId?A.st().offers.find(x=>x.id===B.cfg.offerId):null;
+const rngB=()=>{const o=offB();return o?A.offerRange(o,minStart()):{min:minStart(),max:''}};
+function price(){const tot=curTotal(),pax=B.cfg.pax.g+(B.cfg.pax.n||0),tl=$('.bk-tot small');if(tl){const t=B.tripId&&A.trip(B.tripId);tl.textContent=t&&t.signed?'Total TTC':'Total TTC estimé'}
   const set=(el,v)=>{const o={v:+(el.dataset.v||0)};el.dataset.v=v;ON&&o.v?G.to(o,{v,duration:.6,ease:'power2.out',overwrite:true,onUpdate(){el.textContent=NB(Math.round(o.v/5)*5)},onComplete(){el.textContent=NB(v)}}):el.textContent=NB(v)};
-  set($('#bk-p'),tot);set($('#bk-pm'),tot);$('#bk-pp').textContent=`soit ${NB(Math.round(tot/Math.max(1,pax)))} par voyageur`}
+  set($('#bk-p'),tot);set($('#bk-pm'),tot);$('#bk-pp').textContent=`soit ${A.ppS?A.ppS(tot/Math.max(1,pax)):NB(Math.round(tot/Math.max(1,pax)))} par voyageur`}
 function head(){const c=B.cfg,D=A.DEST[c.dest],o=c.opts||{};$('#bk-h').textContent=c.hotel;$('#bk-dn').textContent=D.country&&D.country!==D.n?`${D.n} · ${D.country}`:D.n;
   const im=$('#bk-img');if(!im.src.endsWith(c.img+'.webp'))im.src=`${AGE.img(c.img)}`;
   const opts=A.OPTS.filter(x=>o[x[0]]||(x[0]==='flights'&&D.vol)).map(x=>({transfer:'Transferts',cart:'Voiturettes',flights:'Vols',insurance:'Assurance'})[x[0]]);
@@ -268,7 +274,7 @@ const row=(ic,t,s,ctl,id)=>`<div class="ct-r"${id?` id="${id}"`:''}><span class=
 const seg=(k,cur,opts)=>`<div class="ct-sg" data-k="${k}">${opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${cur===o[0]}">${o[1]}</button>`).join('')}</div>`;
 const R={
  0(){const c=B.cfg,D=A.DEST[c.dest];return `<div><p class="bk-k">Étape 1 · Votre voyage</p><h2>Vos dates, <em>vos règles</em></h2><p class="lead">Chaque réglage se modifie ici, et le prix suit en direct.</p>
-  <div class="ct-dates"><label class="ct-d" id="ct-dep"><small>${I('cal',15)} Départ</small><b id="d-dep"></b><span id="d-depy"></span><input type="date" id="bk-date" value="${B.start}" min="${minStart()}" aria-label="Date de départ"></label>
+  <div class="ct-dates"><label class="ct-d" id="ct-dep"><small>${I('cal',15)} Départ</small><b id="d-dep"></b><span id="d-depy"></span><input type="date" id="bk-date" value="${B.start}" min="${rngB().min}"${rngB().max?` max="${rngB().max}"`:''} aria-label="Date de départ"></label>
    <div class="ct-n"><small>${I('moon',15)} Nuits</small>${stepper('nights',c.nights,c.nights,...LIM.nights)}</div>
    <div class="ct-d ro"><small>${I('cal',15)} Retour</small><b id="d-ret"></b><span id="d-rety"></span></div></div>
   <p class="ct-hint" id="ct-hint"></p>
@@ -286,7 +292,7 @@ const R={
  3(){const t=A.trip(B.tripId);return `<div><p class="bk-k">Étape 4 · Votre devis</p><h2>Votre <em>devis</em></h2><p class="lead">Il est aussi dans votre espace, et ${esc(advOf(t).n)} l'a reçu.</p><div class="docwrap">${A.doc(t,'devis')}</div><div class="bk-acts sm"><a class="lnk" href="${docURL(t,'devis')}" target="_blank" rel="noopener">${I('dl',16)} Télécharger le devis</a><button class="lnk" id="bk-cb" type="button">${I('phone',16)} Je préfère en parler avec un conseiller</button></div></div>`},
  4(){const me=A.me(),t=A.trip(B.tripId);return `<div><p class="bk-k">Étape 5 · Signature</p><h2>Signez <em>en ligne</em></h2><p class="lead">Avec le doigt, la souris, ou simplement votre nom.</p><div class="pad"><canvas id="bk-pad"></canvas><span></span><small>Signez ici</small><button type="button" id="bk-clr">Effacer</button></div>
   <label class="fl"><input id="bk-sn" placeholder=" " value="${esc(me.first+' '+me.last)}"><span>Nom du signataire</span></label>
-  <label class="chk"><input type="checkbox" id="bk-cg"> <span>J'ai lu et j'accepte le devis ${esc(B.tripId.replace('AGE','DV'))} de <b class="tn">${NB(t.total)}</b> et les conditions particulières de vente.</span></label></div>`},
+  <label class="chk"><input type="checkbox" id="bk-cg"> <span>J'ai lu et j'accepte le devis ${esc(B.tripId.replace('AGE','DV'))} de <b class="tn">${NB(t.total)}</b> et les conditions particulières de vente.</span></label><p class="bk-se" id="bk-se" role="alert" hidden></p></div>`},
  5(){const t=A.trip(B.tripId),kind=B.kind,amt=kind==='acompte'?PP(t).deposit:t.total-A.paid(t);B.amt=amt;
   return `<div><p class="bk-k">Étape 6 · Paiement</p><h2>${kind==='acompte'?'Réglez l\'<em>acompte</em>':'Réglez le <em>solde</em>'}</h2><p class="lead">${kind==='acompte'?`${PP(t).pct} % pour bloquer l'hôtel et vos départs. Le solde de ${NB(t.total-amt)} sera à régler avant le ${fmtD(A.dueDate(t))}.`:'Votre carnet de voyage sera disponible juste après.'}</p>
   <div class="ct-sg pm-sg" id="bk-pm2"><button aria-pressed="true" type="button">Carte bancaire</button><button aria-pressed="false" type="button">Virement</button></div>
@@ -310,7 +316,7 @@ function upd0(){const c=B.cfg,D=A.DEST[c.dest],pax=c.pax.g+(c.pax.n||0),dep=pars
   const set=(k,v,max)=>{const o=$('#bo-'+k);if(!o)return;o.textContent=v;const [mn,mx]=LIM[k];$$(`[data-s=${k}]`).forEach(b=>b.disabled=b.dataset.d<0?v<=mn:v>=(max??mx))};
   set('nights',c.nights);set('g',c.pax.g);set('n',c.pax.n||0);set('tours',c.tours,c.nights);
   $('#d-dep').textContent=fmtDS(dep);$('#d-depy').textContent=dep.getFullYear();$('#d-ret').textContent=fmtDS(ret);$('#d-rety').textContent=ret.getFullYear();
-  const extra=c.tours-Math.min(5,c.nights);
+  const extra=c.tours-Math.min(c.incl!=null?+c.incl:5,c.nights);
   $('#ct-hint').innerHTML=`<b>${S2(c.nights,'nuit')}</b>, ${S2(c.nights+1,'jour')} sur place · ${S2(pax,'voyageur')} · ${c.tours} parcours${extra>0&&D.gf?`, dont ${extra} en supplément`:''}`;
   if($('#ct-rt-s'))$('#ct-rt-s').textContent=c.roomSupp>0?`Supplément de ${c.roomSupp} € par nuit et par personne`:'Inclus dans le prix';
   $('#ct-room-s').textContent=c.room==='single'?'Supplément chambre individuelle':pax>1?'Chambre double ou twin':'Chambre double';
@@ -320,7 +326,10 @@ function upd0(){const c=B.cfg,D=A.DEST[c.dest],pax=c.pax.g+(c.pax.n||0),dep=pars
 function bind(n){
   const c=B.cfg,body=$('#bk-b');body.onclick=null;
   if(n===0){const inp=$('#bk-date');
-    inp.onchange=()=>{let v=inp.value;if(!v)return;if(v<minStart()){v=minStart();inp.value=v;toast('Départ possible à partir du '+fmtD(v)+'.')}B.start=v;upd0();if(ON)G.fromTo('#d-dep,#d-ret',{opacity:0,y:6},{opacity:1,y:0,duration:.5,stagger:.05})};
+    inp.onchange=()=>{let v=inp.value;if(!v)return;const rg=rngB(),o=offB();
+      if(v<rg.min){v=rg.min;toast('Départ possible à partir du '+fmtD(v)+'.')}else if(rg.max&&v>rg.max){v=rg.max;toast('Cette offre est valable jusqu\'au '+fmtD(rg.max)+'.')}
+      if(o){const w=A.offerStart(o,v,minStart());if(w!==v){v=w;toast('Premier départ possible à ce tarif : '+fmtD(v)+'.')}}
+      inp.value=v;B.start=v;upd0();if(ON)G.fromTo('#d-dep,#d-ret',{opacity:0,y:6},{opacity:1,y:0,duration:.5,stagger:.05})};
     const rt=$('#bk-rt');if(rt)rt.onchange=()=>{const r=roomsFor(c).find(x=>x.name===rt.value);if(r){c.roomType=String(r.name);c.roomSupp=rSupp(r)}upd0()};
     $('#ct-dep').onclick=e=>{if(e.target!==inp){e.preventDefault();try{inp.showPicker()}catch(_){inp.focus()}}};
     body.onclick=e=>{const s=e.target.closest('[data-s]'),sg=e.target.closest('.ct-sg[data-k] button');
@@ -348,10 +357,11 @@ $('#bk-nx').onclick=()=>{const n=B.step,c=B.cfg;
   if(n===0||n===1)return go(n+1);
   if(n===2){if(!A.me())return;
     if(!B.tripId){const t=A.book(JSON.parse(JSON.stringify(c)),B.start,'devis');B.tripId=t.id;B.snap=snap()}
-    else if(B.snap!==snap()){const t=A.trip(B.tripId),cfg=JSON.parse(JSON.stringify(c));Object.assign(t,cfg,{start:B.start,days:A.buildDays(cfg,B.start),total:A.quote(cfg).total});A.logAct(`Devis ${t.id} ajusté en ligne : ${eur(t.total)}`,'devis',t.id);A.save();B.snap=snap()}
+    else if(B.snap!==snap()){const t=A.trip(B.tripId),cfg=JSON.parse(JSON.stringify(c));Object.assign(t,cfg,{start:B.start,days:A.buildDays(cfg,B.start),total:A.quote({...cfg,start:B.start}).total});A.logAct(`Devis ${t.id} ajusté en ligne : ${eur(t.total)}`,'devis',t.id);A.save();B.snap=snap()}
     return go(3)}
   if(n===3)return go(4);
-  if(n===4){if(!$('#bk-cg').checked){toast('Cochez la case pour accepter le devis.');if(ON)G.fromTo('#bk-b .chk',{x:-8},{x:0,duration:.6,ease:'elastic.out(1,.3)'});return}const nm=$('#bk-sn').value.trim();if(!nm&&!B.ink){toast('Signez ou indiquez votre nom.');return}
+  if(n===4){const er=m=>{const p=$('#bk-se');if(p){p.textContent=m;p.hidden=false}toast(m)};
+    if(!$('#bk-cg').checked){er(B.ink||$('#bk-sn').value.trim()?'Cochez la case pour accepter le devis et les conditions de vente.':'Signez dans le cadre (ou indiquez votre nom), puis cochez la case pour accepter le devis.');if(ON)G.fromTo('#bk-b .chk',{x:-8},{x:0,duration:.6,ease:'elastic.out(1,.3)'});return}const nm=$('#bk-sn').value.trim();if(!nm&&!B.ink){er('Signez dans le cadre ou indiquez votre nom.');return}
     const img=sigImg();A.sign(B.tripId,nm||'Signature manuscrite');if(img){const t=A.trip(B.tripId);t.signed.img=img;A.save()}B.kind='acompte';B.locked=1;return go(5)}
   if(n===5){const b=$('#bk-nx');b.innerHTML='<span>Paiement en cours</span> <i style="background:none"><span class="spin"></span></i>';b.disabled=true;
     setTimeout(()=>{A.pay(B.tripId,B.kind,B.method||'Carte bancaire');b.innerHTML=`<span></span> <i>${AR}</i>`;b.disabled=false;go(6)},1500);return}
@@ -360,7 +370,8 @@ $('#bk-bk').onclick=()=>B.step>0&&!B.locked&&go(B.step-1,-1);
 const roomsFor=c=>{const o=c&&c.offerId&&A.st().offers.find(x=>x.id===c.offerId);return(o&&Array.isArray(o.rooms)?o.rooms:[]).filter(r=>r&&r.name)};
 const rSupp=r=>{const v=+r.supp;return v>0?Math.round(v):0};
 function open(cfg){const c={...cfg,pax:{g:2,n:0,...(cfg.pax||{})},opts:{...(cfg.opts||{})},room:cfg.room||'double',std:cfg.std==='4'?'4':'5'};
-  B={cfg:c,hotel0:cfg.hotel,start:/^\d{4}-\d{2}-\d{2}$/.test(cfg.start||'')&&cfg.start>=minStart()?cfg.start:startDef(),step:0,tripId:null,kind:'acompte'};delete c.start;
+  B={cfg:c,hotel0:cfg.hotel,start:/^\d{4}-\d{2}-\d{2}$/.test(cfg.start||'')&&cfg.start>=minStart()?cfg.start:startDef(),step:0,tripId:null,kind:'acompte',bound:!!cfg.bound};delete c.start;delete c.bound;
+  {const o=offB();if(o)B.start=A.offerStart(o,/^\d{4}-\d{2}-\d{2}$/.test(cfg.start||'')?cfg.start:B.start,minStart())}
   c.nights=Math.max(2,Math.min(14,+c.nights||7));c.tours=Math.max(1,Math.min(c.nights,+c.tours||5));c.pax.g=Math.max(1,+c.pax.g||1);c.pax.n=Math.max(0,+c.pax.n||0);if(c.std==='4')c.hotel=`Sélection 4 étoiles, ${A.DEST[c.dest].n}`;
   {const RM=roomsFor(c);if(RM.length){const r=RM.find(x=>x.name===c.roomType)||[...RM].sort((a,b)=>rSupp(a)-rSupp(b))[0];c.roomType=String(r.name);c.roomSupp=rSupp(r)}else{delete c.roomType;delete c.roomSupp}}
   show();go(0)}
@@ -368,11 +379,20 @@ function resume(t,step,kind){B={cfg:t,hotel0:t.hotel,start:t.start,step,tripId:t
 function show(){bk.classList.add('on');lock(1);if(ON){G.fromTo('.bk-l',{clipPath:'inset(0% 100% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:1.1,ease:'expo.inOut'});G.fromTo('.bk-r',{opacity:0,x:60},{opacity:1,x:0,duration:1,delay:.2,ease:'expo.out'});G.fromTo('#bk-img',{scale:1.3},{scale:1,duration:1.8,ease:'expo.out'});G.fromTo('.bk-lc>*',{opacity:0,y:20},{opacity:1,y:0,duration:1,stagger:.06,delay:.5,ease:'expo.out'})}}
 function close(){const f=()=>{bk.classList.remove('on');settle();if(location.hash==='#espace')ESP.render()};ON?G.to('#bk',{opacity:0,duration:.35,onComplete(){G.set('#bk',{opacity:1});f()}}):f()}
 $('#bk-x').onclick=close;
-window.BK={open,resume};
+window.BK={open,resume,close,isOpen:()=>bk.classList.contains('on')};
 
 /* ================= espace client ================= */
 const esp=document.createElement('section');esp.id='esp';esp.setAttribute('aria-label','Mon espace');($('main')||document.body.firstElementChild).after(esp);
 const E={tab:'voyage',trip:null,mute:0};
+/* au rechargement : même onglet, même voyage */
+try{const x=JSON.parse(sessionStorage.getItem('age.esp')||'null');if(x){if(x.tab)E.tab=x.tab;if(x.trip)E.trip=x.trip}}catch(_){}
+const espSave=()=>{try{sessionStorage.setItem('age.esp',JSON.stringify({tab:E.tab,trip:E.trip}))}catch(_){}};
+/* onglets et voyages de l'espace dans l'historique : retour = onglet précédent */
+const espPush=()=>{try{history.pushState({esp:1,tab:E.tab,trip:E.trip},'',location.href)}catch(_){}};
+const espMark=()=>{try{history.replaceState({...(history.state||{}),esp:1,tab:E.tab,trip:E.trip},'',location.href)}catch(_){}};
+addEventListener('popstate',e=>{const st=e.state||{};
+  if(dv.classList.contains('on')&&!st.dv)closeDoc(1);
+  if(location.hash==='#espace'&&st.esp&&document.body.classList.contains('v-esp')&&(st.tab!==E.tab||st.trip!==E.trip)){if(sh.classList.contains('on'))closeSheet();E.tab=st.tab||'voyage';if(st.trip)E.trip=st.trip;render();if(ON)G.fromTo('#pane>*',{opacity:0,y:18},{opacity:1,y:0,duration:.5,stagger:.04,ease:'expo.out'})}});
 const TABS=[['voyage','Voyage','case'],['prog','Programme','flag'],['carnet','Carnet','book'],['docs','Documents','doc'],['msg','Messages','chat'],['compte','Profil','user']];
 const ST_ORDER=['demande','devis','signe','acompte','solde','voyage','termine'];
 const PROG=[['devis','Devis'],['signe','Signé'],['acompte','Acompte'],['solde','Soldé'],['voyage','Départ']];
@@ -424,7 +444,7 @@ function paneHTML(t,me){
    <form class="cin" id="cin"><input id="cin-i" placeholder="Écrire à ${esc(a.n)}…" autocomplete="off" aria-label="Votre message"><button aria-label="Envoyer">${I('send',18,1.6)}</button></form></section>`}
 function emptyHTML(){return `<div class="es-empty"><div class="ee-im"><img src="img/penina.webp" alt=""><img src="img/anahita.webp" alt=""><img src="img/kclub.webp" alt=""></div><p class="eyebrow">Votre premier voyage</p><h3>Le prochain départ <em>commence ici</em></h3><p class="muted">Composez-le en quelques réglages : votre devis arrive aussitôt, et votre conseiller l'affine avec vous.</p><div class="ee-a"><button class="btn" data-go="mesure">Composer mon voyage <i>${AR}</i></button><button class="btn g" data-go="offres">Voir les offres <i>${AR}</i></button></div></div>`}
 function sideHTML(me,t){const a=advOf(t);
-  return `${me.confirmed?'':`<div class="note">${I('mail',22,1.3)}<b>Confirmez votre adresse</b><p>Un email vous attend pour activer votre compte.</p><button class="btn w" id="es-cf">Voir l'email <i>${AR}</i></button></div>`}
+  return `${me.confirmed||A.tripsOf(me.id).some(x=>(x.payments||[]).length)?'':`<div class="note">${I('mail',22,1.3)}<b>Confirmez votre adresse</b><p>Un email vous attend pour activer votre compte.</p><button class="btn w" id="es-cf">Voir l'email <i>${AR}</i></button></div>`}
   ${me.onb||A.pfDone(A.profile(me))>=80?'':`<div class="note lt">${I('star',22,1.3)}<b>Votre espace, <em>à votre goût</em></b><p>Trois questions sur votre jeu et vos envies. Trente secondes.</p><button class="btn" id="es-onb2">Personnaliser <i>${AR}</i></button></div>`}
   <div class="adv"><div class="hd">${mono(a.n[0],'on lg2')}<div><small>Votre conseiller</small><b>${esc(a.n)}</b><span><i class="dot"></i>En ligne</span></div></div>
   <a class="tel2" href="tel:+33478394820"><span>${I('phone',18)}</span><div><small>Ligne directe</small><b class="tn">04 78 39 48 20</b></div></a>
@@ -579,7 +599,7 @@ function pfMini(me){const p=A.profile(me),tl=PL(PX.TEE,p.tee);
 
 function render(){
   const me=A.me();if(!me){esp.dataset.tab='';esp.innerHTML=`<div class="es-top"><div class="es-w"><p class="eyebrow">Mon espace</p><h1>Connectez-<em>vous</em></h1></div></div>`;if(!au.classList.contains('on'))openAuth('in');return}
-  const trips=A.tripsOf(me.id);if(!E.trip||!trips.find(t=>t.id===E.trip))E.trip=(trips.find(t=>t.status!=='termine')||trips[0]||{}).id;
+  const trips=A.tripsOf(me.id);if(!E.trip||!trips.find(t=>t.id===E.trip))E.trip=(trips.find(t=>t.status!=='termine')||trips[0]||{}).id;espSave();
   const t=E.trip?A.trip(E.trip):null,foc=document.activeElement&&document.activeElement.id,keep=$('#cin-i')?$('#cin-i').value:'';
   if(t&&E.tab==='msg')markRead(t);
   const un=t?unreadOf(t):0;esp.dataset.tab=E.tab;
@@ -615,8 +635,8 @@ function wire(t){
       const all=$$('[data-pk]'),n=all.filter(x=>x.getAttribute('aria-pressed')==='true').length;$('#pk-n').textContent=n;$('#pk-bar').style.width=Math.round(n/all.length*100)+'%';
       if(ON&&pk[k])G.fromTo(b.querySelector('.pk-c'),{scale:.5},{scale:1,duration:.5,ease:'back.out(3)'});return}
     if(b.id==='pz-send'){const a=advOf(t),sm=A.pfSummary(A.me());A.message(t.id,'client',`Mon profil de jeu, pour la préparation du voyage : ${sm||'aucune préférence particulière'}.`);toast(`Profil envoyé à ${a.n}.`);return}
-    if(b.dataset.t){E.trip=b.dataset.t;render();anim();return}
-    if(b.dataset.tab){const same=E.tab===b.dataset.tab;E.tab=b.dataset.tab;render();
+    if(b.dataset.t){if(E.trip!==b.dataset.t){E.trip=b.dataset.t;espMark();espPush()}render();anim();return}
+    if(b.dataset.tab){const same=E.tab===b.dataset.tab;if(!same){espMark();E.tab=b.dataset.tab;espPush()}render();
       if(mob()){window.scrollTo(0,0);window.lenis&&lenis.scrollTo(0,{immediate:true})}else if(b.closest('.side'))$('#pane').scrollIntoView({behavior:'smooth',block:'start'});
       if(ON&&!same){G.fromTo('#pane>*',{opacity:0,y:18},{opacity:1,y:0,duration:.6,stagger:.05,ease:'expo.out'});tabAnim()}return}
     if(b.dataset.go){location.hash=b.dataset.go;return}
@@ -647,11 +667,11 @@ A.on(()=>{ACC.paint();if(E.mute)return;if(document.body.classList.contains('v-es
 function route(){const h=location.hash.slice(1);
   if(h==='studio'||h==='admin'){location.replace('admin.html');return}
   const v=h==='espace';document.body.classList.toggle('v-esp',v);
-  if(v){window.scrollTo(0,0);window.lenis&&lenis.scrollTo(0,{immediate:true});render();anim()}
+  if(v){window.scrollTo(0,0);window.lenis&&lenis.scrollTo(0,{immediate:true});render();anim();if(!(history.state&&history.state.esp))espMark()}
   window.ScrollTrigger&&ScrollTrigger.refresh()}
 addEventListener('hashchange',route);
 /* Lien direct vers l'espace client de démo : ?demo#espace (ou ?demo=claire) */
-try{const q=new URLSearchParams(location.search);if(q.has('demo')){if(A.mode()!=='demo'){sessionStorage.setItem('age.demoLogin','1');history.replaceState(null,'','?demo#espace');A.setMode('demo')}else if((location.hash==='#espace'||q.get('demo')==='claire')&&!A.me()){sessionStorage.setItem('age.demoLogin','1')}}}catch(e){}
-try{if(sessionStorage.getItem('age.demoLogin')){sessionStorage.removeItem('age.demoLogin');const r=A.login(DEMO_E,DEMO_P);if(r.ok){ACC.paint();if(location.hash==='#espace')route();else location.hash='espace';setTimeout(()=>toast(`Bonjour ${r.ok.first}, heureux de vous revoir.`),400)}}}catch(e){}
+try{const q=new URLSearchParams(location.search);if(q.has('demo')){if(A.mode()!=='demo'){sessionStorage.setItem('age.demoLogin','1');history.replaceState(null,'','?demo#espace');A.setMode('demo')}else if((location.hash==='#espace'||q.get('demo')==='claire')&&(!A.me()||String(A.me().email).toLowerCase()!==String(DEMO_E).toLowerCase())){sessionStorage.setItem('age.demoLogin','1')}}}catch(e){}
+try{if(sessionStorage.getItem('age.demoLogin')){sessionStorage.removeItem('age.demoLogin');const r=A.login(DEMO_E,DEMO_P);if(r.ok){if(!r.ok.confirmed){r.ok.confirmed=r.ok.since||new Date().toISOString();A.save()}E.trip=null;ACC.paint();if(location.hash==='#espace')route();else location.hash='espace';setTimeout(()=>toast(`Bonjour ${r.ok.first}, heureux de vous revoir.`),400)}}}catch(e){}
 if(location.hash==='#espace'||location.hash==='#studio'||location.hash==='#admin')setTimeout(route,location.hash==='#espace'?50:0);
 }

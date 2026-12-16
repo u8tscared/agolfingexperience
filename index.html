@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Taviraj:ital,wght@0,300;0,400;0,500;1,200;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero.webp">
-<link rel="stylesheet" href="assets/site.css?v=1612j">
-<link rel="stylesheet" href="assets/site-app.css?v=1612j">
+<link rel="stylesheet" href="assets/site.css?v=1612k">
+<link rel="stylesheet" href="assets/site-app.css?v=1612k">
 </head>
 <body class="nojs">
 <div id="ld" aria-hidden="true"><div class="sw"><div class="swm" id="ld-sw"></div><svg viewBox="0 0 600 420"><path id="swp" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path id="swt" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round"/><circle id="swb" r="6" fill="#fff"/></svg><img src="img/logo-w.png" alt=""><p>Voyages de golf sur mesure</p></div></div>
@@ -320,9 +320,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="assets/store.js?v=1612j"></script>
+<script src="assets/store.js?v=1612k"></script>
 <script src="assets/age-supabase.js?v=1612m" onerror="this.remove()"></script>
-<script src="assets/swing.js?v=1612j" onerror="this.remove()"></script>
+<script src="assets/swing.js?v=1612k" onerror="this.remove()"></script>
 <script>
 (()=>{
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
@@ -385,8 +385,14 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const locOf=o=>{const c=(A.DEST[o.dest]||{}).country||'',p=(o.place||'').trim();if(!p)return DN(o.dest)+(c&&c!==DN(o.dest)?' · '+c:'');return p.includes(c)||!c||c==='Maurice'||c==='Caraïbes'?p.replace(/,\s*/g,' · '):`${p.split(',')[0]} · ${c}`};
 const gallery=o=>{const L=[o.img,...(Array.isArray(o.photos)?o.photos:[])].filter(Boolean);return[...new Set(L)]};
 const basePP=o=>+o.nights<=3?o.price*7/3*.62:o.price;
-const cfgOf_=(o,g=2)=>({dest:o.dest,hotel:o.name,img:o.img,offerId:o.id,nights:+o.nights||7,tours:Math.min(+o.nights||7,parseInt(o.golf)||5),std:'5',basePP:basePP(o),board:o.board,pax:{g,n:H.n||0,k:H.k||0},opts:{transfer:1}});
-const validStart=(o,want)=>{const ms=minStart(),f=o.from&&o.from>ms?o.from:ms,t=toOf(o);let s=want&&want>=f?want:f;if(t&&s>t)s=t>=ms?f:ms;if(t&&s>t)s=ms;return s};
+/* green fees compris dans l'offre : « 7 green fees » → 7 ; « Golf illimité » → un par nuit ; sinon 5 */
+const inclOf=o=>{const N=+o.nights||7;return Math.min(N,/illimit/i.test(o.golf||'')?N:parseInt(o.golf)||5)};
+const cfgOf_=(o,g=2,start)=>({dest:o.dest,hotel:o.name,img:o.img,offerId:o.id,nights:+o.nights||7,tours:Math.min(+o.nights||7,parseInt(o.golf)||5),incl:inclOf(o),std:'5',basePP:basePP(o),price:+o.price,validFrom:o.from||'',validTo:toOf(o),periods:(Array.isArray(o.periods)?o.periods:[]).filter(p=>p&&p.from&&p.to&&+p.price>0),start:start||undefined,bound:1,board:o.board,pax:{g,n:H.n||0,k:H.k||0},opts:{transfer:1}});
+/* départ : dans la validité de l'offre ou l'une de ses périodes publiées, jamais avant aujourd'hui + 10 jours */
+const validStart=(o,want)=>A.offerStart(o,want,minStart());
+const rngOf=o=>A.offerRange(o,minStart());
+const ended=o=>rngOf(o).ended;
+const fromP=o=>A.offerMin(o,minStart());
 
 /* ---------- état ---------- */
 const S={dest:'algarve',start:startDef(),nuits:7,tours:5,g:2,n:0,std:'5'};
@@ -453,7 +459,12 @@ const menu=on=>{mnu.classList.toggle('on',on);mnu.setAttribute('aria-hidden',!on
 mn.onclick=()=>menu(!mnu.classList.contains('on'));
 const goto=sel=>{const el=$(sel);if(!el)return;if(document.body.classList.contains('v-esp')){location.hash='top';setTimeout(()=>goto(sel),80);return}
   if(HT.open)HT.close(true);
-  window.lenis?window.lenis.scrollTo(el,{offset:-64,duration:1.5}):el.scrollIntoView({behavior:RM?'auto':'smooth'})};
+  /* le contenu au-dessus peut bouger pendant le défilement (rendu du catalogue, images, animations) : on vérifie à l'arrivée et on corrige */
+  const id=++gotoN;let n=0;const fit=()=>{if(id!==gotoN)return;const e=$(sel);if(!e)return;const d=e.getBoundingClientRect().top-64;if(Math.abs(d)<=3||n>5)return;n++;
+    if(window.lenis)window.lenis.scrollTo(e,{offset:-64,duration:n===1&&!RM?1.4:.45,force:true,lock:n===1,onComplete:()=>setTimeout(fit,90)});
+    else{window.scrollTo({top:scrollY+d,behavior:n===1&&!RM?'smooth':'auto'});setTimeout(fit,n===1?900:120)}};
+  window.ScrollTrigger&&ScrollTrigger.refresh();requestAnimationFrame(()=>requestAnimationFrame(fit))};
+let gotoN=0;
 
 /* ---------- recherche globale (en-tête) ---------- */
 const sq=$('#sq'),sqi=$('#sq-i'),sqr=$('#sq-r');let sqAct=-1,sqLast=null;
@@ -602,11 +613,11 @@ const card=o=>{const D=A.DEST[o.dest]||{};
   <div class="ob"><p class="loc">${esc(locOf(o))}${o.stars?`<span class="st">${STAR(o.stars)}</span>`:''}</p><h3>${esc(o.name)}</h3><ul class="spec">${specOf(o).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
   <div class="pz"><div><small>Dès</small><b>${n0(o.price)} €<u>/ pers.</u></b></div><span>${toOf(o)?'Jusqu\'au '+U.fmtD(toOf(o)):''}${D.vol||o.flights?`<br>Vols inclus`:''}</span></div></div></article>`};
 const ccard=o=>{const D=A.DEST[o.dest]||{};
-  return `<article class="cc" data-id="${esc(o.id)}" tabindex="0" aria-label="${esc(o.name)}, ${esc(locOf(o))}, dès ${n0(o.price)} euros par personne">
-  <div class="ph" data-n="${esc(o.name)}">${pic(o.img,o.name)}${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}<button class="hrt" type="button" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter ${esc(o.name)} à mes envies">${HEART}</button></div>
+  return `<article class="cc" data-id="${esc(o.id)}" tabindex="0" aria-label="${esc(o.name)}, ${esc(locOf(o))}, dès ${n0(fromP(o))} euros par personne">
+  <div class="ph" data-n="${esc(o.name)}">${pic(o.img,o.name)}${ended(o)?'<span class="tag end">Offre terminée</span>':o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}<button class="hrt" type="button" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter ${esc(o.name)} à mes envies">${HEART}</button></div>
   <div class="cb"><p class="loc">${esc(locOf(o))}${o.stars?`<span class="st">${STAR(o.stars)}</span>`:''}</p><h3>${esc(o.name)}</h3>
   <ul class="spec">${specOf(o).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
-  <div class="pz"><div><small>Dès</small><b>${n0(o.price)} €<u>/ pers.</u></b></div><span class="cv">${toOf(o)?`Jusqu'au ${U.fmtD(toOf(o))}`:''}${D.vol||o.flights?'<br>Vols inclus':''}</span></div>
+  <div class="pz"><div><small>Dès</small><b>${n0(fromP(o))} €<u>/ pers.</u></b></div><span class="cv">${toOf(o)?`Jusqu'au ${U.fmtD(toOf(o))}`:''}${D.vol||o.flights?'<br>Vols inclus':''}</span></div>
   <span class="cgo">Voir l'offre ${AR}</span></div></article>`};
 function wishClick(h){const id=h.closest('[data-id]').dataset.id,on=!WISH.has(id);on?WISH.add(id):WISH.delete(id);saveWish();$$(`[data-id="${id}"] .hrt`).forEach(x=>x.setAttribute('aria-pressed',on));toast(on?'Ajouté à vos envies.':'Retiré de vos envies.');if(ON)G.fromTo(h,{scale:.7},{scale:1,duration:.6,ease:'back.out(3)'})}
 document.addEventListener('click',e=>{const h=e.target.closest('.of .hrt,.cc .hrt,.sp .hrt');if(h){e.preventDefault();e.stopPropagation();wishClick(h);return}
@@ -614,7 +625,7 @@ document.addEventListener('click',e=>{const h=e.target.closest('.of .hrt,.cc .hr
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.cc,.sp,.of')){e.preventDefault();openHotel(e.target.dataset.id)}});
 
 /* ---------- offres spéciales ---------- */
-function drawSpecial(){const L=OF.filter(o=>o.special).slice(0,5);const box=$('#spx');if(!L.length){box.innerHTML='';return}
+function drawSpecial(){const L=OF.filter(o=>o.special&&!ended(o)).slice(0,5);const box=$('#spx');if(!L.length){box.innerHTML='';return}
   box.innerHTML=L.slice(0,3).map((o,i)=>`<article class="sp sp${i}" data-id="${esc(o.id)}" tabindex="0" aria-label="Offre spéciale : ${esc(o.name)}, dès ${n0(o.price)} euros">
    <div class="ph" data-n="${esc(o.name)}">${pic(o.img,o.name,i>0)}</div><div class="spg"></div>
    <div class="spt"><span class="spk">${esc(o.tag||'Offre spéciale')}</span><p class="loc">${esc(locOf(o))}</p><h3>${esc(o.name)}</h3>
@@ -630,7 +641,7 @@ const inRail=(o,c)=>c==='all'||hasEnv(o,c);
 function filt(){const cards=$$('.of',rail);cards.forEach(el=>{const o=OF.find(x=>x.id===el.dataset.id);el.hidden=!(o&&inRail(o,cf))});pos()}
 function loadOF(){
   OF=A.st().offers.filter(o=>o.published);
-  const L=[...OF].sort((a,b)=>(b.special?1:0)-(a.special?1:0));
+  const L=OF.filter(o=>!ended(o)).sort((a,b)=>(b.special?1:0)-(a.special?1:0));
   rail.innerHTML=L.length?L.map(card).join(''):'<p class="oemp">Nos nouvelles offres arrivent très bientôt.</p>';
   $('#flt').innerHTML=RF.map(c=>[c[0],c[1],c[0]==='all'?OF.length:OF.filter(o=>hasEnv(o,c[0])).length]).filter(c=>c[2]||c[0]==='all').map(c=>`<button class="chip" type="button" data-c="${c[0]}" aria-pressed="${c[0]===cf}">${esc(c[1])}<sup>${c[2]}</sup></button>`).join('');
   $('#o-all').innerHTML=`Voir les ${pl(OF.length,'séjour')} ${AR}`;
@@ -679,7 +690,7 @@ function catSelects(){
   const bd=catList('dur');cs.dur.opts(DUR.map(d=>({v:d[0],l:d[1],n:d[0]?bd.filter(o=>durIn(o,d[0])).length:bd.length})));cs.dur.set(F.dur);
   const bm=catList('mon');cs.mon.opts(months().map(m=>({v:m[0],l:m[1],short:m[0]?'En '+m[1].toLowerCase():m[1],n:m[0]?bm.filter(o=>validIn(o,m[0])).length:bm.length})));cs.mon.set(F.mon);}
 function drawCat(anim){
-  const L=catList().sort(sorters[F.sort]||sorters.rec);
+  const L=catList().sort((a,b)=>(ended(a)?1:0)-(ended(b)?1:0)||(sorters[F.sort]||sorters.rec)(a,b));
   $('#c-n').textContent=L.length;$('#c-nl').textContent=L.length>1?'séjours':'séjour';
   const P=[];if(F.q)P.push(['q',`« ${F.q} »`]);if(F.dest)P.push(['dest',F.dest.startsWith('c:')?F.dest.slice(2):DN(F.dest.slice(2))]);if(F.env)P.push(['env',ENVL[F.env]]);if(F.bud)P.push(['bud',BUD.find(b=>b[0]===F.bud)[1]]);if(F.dur)P.push(['dur',DUR.find(b=>b[0]===F.dur)[1]]);if(F.mon)P.push(['mon','En '+months().find(m=>m[0]===F.mon)?.[1].toLowerCase()]);
   $('#c-pi').innerHTML=P.map(p=>`<button type="button" class="pil" data-rm="${p[0]}" aria-label="Retirer le filtre ${esc(p[1])}">${esc(p[1])}${XI}</button>`).join('')+(P.length>1?'<button type="button" class="pil clr" data-rm="all">Tout effacer</button>':'');
@@ -718,8 +729,16 @@ const destPts=()=>dkeys().filter(k=>A.DEST[k]&&A.DEST[k].lat!=null).map(k=>{cons
 function layMarkers(){const r=$('#dmf').getBoundingClientRect(),sx=Math.max(r.width/VB.w,r.height/VB.h)||1,ox=(r.width-VB.w*sx)/2,oy=(r.height-VB.h*sx)/2,P=destPts().filter(p=>p.n||p.k===dOn);
   /* regroupe les points trop proches à l'échelle courante */
   const C=[];P.forEach(p=>{const X=ox+(p.x-VB.x)*sx,Y=oy+(p.y-VB.y)*sx;const c=C.find(c=>Math.hypot(c.X-X,c.Y-Y)<34&&!c.pts.some(q=>q.k===dOn)&&p.k!==dOn);if(c){c.pts.push(p);c.X=(c.X*(c.pts.length-1)+X)/c.pts.length;c.Y=(c.Y*(c.pts.length-1)+Y)/c.pts.length}else C.push({X,Y,pts:[p]})});
+  /* la destination active n'est jamais regroupée : on écarte ses voisines pour que les pastilles ne se chevauchent pas, et son étiquette passe à gauche si une voisine est à droite */
+  const ac=C.find(c=>c.pts.length===1&&c.pts[0].k===dOn);
+  const relax=()=>{for(let it=0;it<6;it++)C.forEach((a,i)=>C.forEach((b,j)=>{if(j<=i)return;let dx=b.X-a.X,dy=b.Y-a.Y,d=Math.hypot(dx,dy);const m=((a.pts.length>1?36:30)+(b.pts.length>1?36:30))/2+(a===ac||b===ac?8:4);if(d>=m)return;if(d<.5){dx=0;dy=-1;d=1}
+    const ux=dx/d,uy=dy/d,k=m-d,fa=a===ac||a.fx,fb=b===ac||b.fx;if(fa&&fb)return;if(fa){b.X+=ux*k;b.Y+=uy*k}else if(fb){a.X-=ux*k;a.Y-=uy*k}else{a.X-=ux*k/2;a.Y-=uy*k/2;b.X+=ux*k/2;b.Y+=uy*k/2}}))};
+  relax();
+  if(ac){
+    const side=sg=>C.filter(c=>c!==ac&&Math.abs(c.Y-ac.Y)<44&&(sg>0?c.X>ac.X+2&&c.X-ac.X<235:c.X<ac.X-2&&ac.X-c.X<235)),cost=sg=>side(sg).reduce((t,c)=>t+44-Math.abs(c.Y-ac.Y),0);
+    ac.lft=ac.X>250&&cost(-1)<cost(1);side(ac.lft?-1:1).forEach(c=>{c.Y=ac.Y+(c.Y<ac.Y?-44:44);c.fx=1});relax()}
   dml.innerHTML=C.map(c=>{const n=c.pts.reduce((s,p)=>s+p.n,0),one=c.pts.length===1,p=c.pts[0];const out=c.X<-20||c.Y<-20||c.X>r.width+20||c.Y>r.height+20;if(out)return'';
-    return one?`<button type="button" class="mk${p.k===dOn?' on':''}${p.n?'':' z'}" data-d="${p.k}" style="left:${c.X}px;top:${c.Y}px" aria-label="${esc(DN(p.k))}, ${pl(p.n,'séjour')}"><span class="mkd"><b>${p.n||''}</b></span><span class="mkl"><b>${esc(DN(p.k))}</b>${p.min?`<small>dès ${n0(p.min)} €</small>`:''}</span></button>`
+    return one?`<button type="button" class="mk${p.k===dOn?' on':''}${p.n?'':' z'}${c.lft?' lft':''}" data-d="${p.k}" style="left:${c.X}px;top:${c.Y}px" aria-label="${esc(DN(p.k))}, ${pl(p.n,'séjour')}"><span class="mkd"><b>${p.n||''}</b></span><span class="mkl"><b>${esc(DN(p.k))}</b>${p.min?`<small>dès ${n0(p.min)} €</small>`:''}</span></button>`
       :`<button type="button" class="mk cl" data-cl="${c.pts.map(p=>p.k).join(',')}" style="left:${c.X}px;top:${c.Y}px" aria-label="${c.pts.map(p=>DN(p.k)).join(', ')} : ${pl(n,'séjour')}"><span class="mkd"><b>${n}</b></span><span class="mkl"><b>${c.pts.map(p=>esc(DN(p.k))).join(' · ')}</b><small>Cliquer pour zoomer</small></span></button>`}).join('')+hotelPins(r,sx,ox,oy)}
 /* hôtels géolocalisés (offer.geo) : un point discret, visible sur la destination active ou dès que la carte est zoomée */
 function hotelPins(r,sx,ox,oy){return OF.filter(o=>o.geo&&o.geo.lat!=null&&o.geo.lng!=null&&isFinite(+o.geo.lat)&&isFinite(+o.geo.lng)&&(VB.w<999||o.dest===dOn)).map(o=>{const [x,y]=proj(+o.geo.lat,+o.geo.lng),X=ox+(x-VB.x)*sx,Y=oy+(y-VB.y)*sx;
@@ -767,12 +786,12 @@ $('#ft-d').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if
 
 /* ---------- carnet sur mesure ---------- */
 const hot=k=>{const L=A.st().offers.filter(o=>o.dest===k&&o.published);const o=L.filter(x=>+x.nights>=5).sort((a,b)=>a.price-b.price)[0]||L.sort((a,b)=>a.price-b.price)[0];
-  return o?{id:o.id,name:o.name,img:o.img,base:basePP(o),board:o.board}:{id:'',name:'Sélection A Golfing, '+DN(k),img:(A.DEST[k]||{}).img||'hero',base:1200,board:'Logement et petit-déjeuner'}};
+  return o?{id:o.id,name:o.name,img:o.img,base:basePP(o),board:o.board,price:+o.price,validFrom:o.from||'',validTo:toOf(o),periods:Array.isArray(o.periods)?o.periods:[]}:{id:'',name:'Sélection A Golfing, '+DN(k),img:(A.DEST[k]||{}).img||'hero',base:1200,board:'Logement et petit-déjeuner'}};
 const mdSel=Sel($('#m-dest'),{change(v){pickDest(v)}});
 function drawComposerDest(){const ks=dkeys();mdSel.opts(ks.map(k=>{const h=hot(k);return{v:k,l:DN(k),g:grp(k),s:h.id?h.name:'Sur mesure',n:null}}));mdSel.set(S.dest)}
 const md=$('#m-date');md.min=minStart();
 let shownP=0,first=true;
-const cfgOf=()=>{const h=hot(S.dest);return{dest:S.dest,hotel:h.name,img:h.img,offerId:h.id,nights:S.nuits,tours:S.tours,std:S.std,basePP:h.base,board:h.board,pax:{g:S.g,n:S.n,k:H.k||0},opts:{transfer:1},room:'double'}};
+const cfgOf=()=>{const h=hot(S.dest);return{dest:S.dest,hotel:h.name,img:h.img,offerId:h.id,nights:S.nuits,tours:S.tours,std:S.std,basePP:h.base,board:h.board,price:h.price,validFrom:h.validFrom,validTo:h.validTo,periods:h.periods,start:S.start,pax:{g:S.g,n:S.n,k:H.k||0},opts:{transfer:1},room:'double'}};
 $('.chips[data-k=std]').innerHTML=[['5','5 étoiles'],['4','4 étoiles']].map(a=>`<button class="chip" type="button" data-v="${a[0]}" aria-pressed="false">${a[1]}<small>${a[0]==='5'?'le grand confort':'l\'essentiel bien fait'}</small></button>`).join('');
 function draw(){
   if(!A.DEST[S.dest])S.dest='algarve';
@@ -905,35 +924,35 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
   render(){const o=this.o();if(!o){ht.innerHTML=`<div class="htx"><button type="button" class="htb" data-hx>${AL}<span>Retour</span></button></div><div class="in hte"><p class="eyebrow">Offre indisponible</p><h1>Cette offre <em>n'est plus en ligne.</em></h1><p>Nos conseillers vous proposent un séjour équivalent, aux mêmes dates.</p><a class="btn" href="#cat" data-hx>Voir tous nos séjours <i>${AR}</i></a></div>`;return}
     const D=A.DEST[o.dest]||{},Gl=gallery(o),i=clamp(this.i,0,Math.max(0,Gl.length-1)),sv=splitL(o.services),co=splitL(o.courses),inc=splitL(o.inclus),exc=splitL(o.excl),per=Array.isArray(o.periods)?o.periods:[];
     if(!this.start)this.start=validStart(o,H.start);
-    const cfg=cfgOf_(o,this.g),q=A.quote(cfg),sim=OF.filter(x=>x.id!==o.id&&(x.dest===o.dest||(x.rub||[]).some(r=>(o.rub||[]).includes(r)))).sort((a,b)=>(a.dest===o.dest?0:1)-(b.dest===o.dest?0:1)||Math.abs(a.price-o.price)-Math.abs(b.price-o.price)).slice(0,3);
+    const cfg=cfgOf_(o,this.g,this.start),q=A.quote(cfg),end=ended(o),sim=OF.filter(x=>x.id!==o.id&&(x.dest===o.dest||(x.rub||[]).some(r=>(o.rub||[]).includes(r)))).sort((a,b)=>(a.dest===o.dest?0:1)-(b.dest===o.dest?0:1)||Math.abs(a.price-o.price)-Math.abs(b.price-o.price)).slice(0,3);
     const tags=[o.special?(o.tag||'Offre spéciale'):'',...(o.rub||[]).map(r=>(RUB.find(x=>x[0]===r)||[])[2]).filter(Boolean),D.vol||o.flights?'Vols inclus':''].filter((x,k,a)=>x&&a.indexOf(x)===k);
-    const ms=minStart(),mn=o.from&&o.from>ms?o.from:ms,mx=toOf(o)||'';
+    const rg=rngOf(o),mn=rg.min,mx=rg.max||'';
     ht.innerHTML=`<div class="htx"><button type="button" class="htb" data-hx>${AL}<span>Retour aux séjours</span></button><a class="htl" href="#top" data-hx aria-label="A Golfing Experience"><img src="img/logo.png" alt=""></a><div class="htr"><button type="button" class="hrt hth" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter à mes envies">${HEART}</button><button type="button" class="htc" data-hx aria-label="Fermer la fiche">${XI}</button></div></div>
     <div class="htg"><div class="hgs${SWG?' sw':''}" data-n="${esc(o.name)}"><div class="hgr" data-sw${Gl.length?' role="button" tabindex="-1" aria-label="Voir les photos en plein écran"':''}>${Gl.map((p,k)=>`<figure class="${k===i?'on':''}" data-n="${esc(o.name)}" data-fs="${k}">${pic(p,o.name+', photo '+(k+1),k>1)}</figure>`).join('')||`<figure class="on ko" data-n="${esc(o.name)}"></figure>`}</div>
-      <div class="hgo"><p class="loc">${esc(locOf(o))}</p><h1 id="ht-t">${esc(o.name)}</h1><p class="hgs2">${o.stars?`<span class="st">${STAR(o.stars)} étoiles</span>`:''}${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</p></div>
+      <div class="hgo"><p class="loc">${esc(locOf(o))}</p><h1 id="ht-t">${esc(o.name)}</h1><p class="hgs2">${end?'<span class="hend">Offre terminée</span>':''}${o.stars?`<span class="st">${STAR(o.stars)} étoiles</span>`:''}${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</p></div>
       ${Gl.length>1?`<div class="hgn"><button type="button" data-g="-1" aria-label="Photo précédente">${AL}</button><output><b>${String(i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}</output><button type="button" data-g="1" aria-label="Photo suivante">${AR}</button></div><div class="hgd" aria-hidden="true">${Gl.map((p,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`:''}</div>
       ${Gl.length>1?`<div class="hgt" role="group" aria-label="Galerie">${Gl.map((p,k)=>`<button type="button" data-gi="${k}" aria-current="${k===i}" aria-label="Photo ${k+1}" data-n=""><span class="ph" data-n="">${pic(p,'')}</span></button>`).join('')}</div>`:''}</div>
     <div class="in htw"><div class="htm">
       <div class="hti"><p class="eyebrow">L'hôtel</p><p class="htd">${esc(o.description||'')}</p>
-        <dl class="htk"><div><dt>Séjour</dt><dd>${pl(+o.nights,'nuit')}</dd></div><div><dt>Golf</dt><dd>${esc(o.golf||'')}</dd></div><div><dt>Formule</dt><dd>${esc(o.board||'')}</dd></div><div><dt>Validité</dt><dd>${o.from?`${U.fmtD(o.from)} – `:'Jusqu\'au '}${mx?U.fmtD(mx):'sur demande'}</dd></div></dl></div>
+        <dl class="htk"><div><dt>Séjour</dt><dd>${pl(+o.nights,'nuit')}</dd></div><div><dt>Golf</dt><dd>${esc(o.golf||'')}</dd></div><div><dt>Formule</dt><dd>${esc(o.board||'')}</dd></div><div><dt>Validité</dt><dd>${o.from?`${U.fmtD(o.from)} – `:'Jusqu\'au '}${toOf(o)?U.fmtD(toOf(o)):'sur demande'}${end?' · offre terminée':''}</dd></div></dl></div>
       ${sv.length?`<div class="hts2"><h2>Services <em>de l'hôtel</em></h2><ul class="hsv">${sv.map(s=>`<li>${svIco(s)}<span>${esc(s)}</span></li>`).join('')}</ul></div>`:''}
       ${roomsHTML(o)}
       ${co.length?`<div class="hts2"><h2>Les parcours <em>à proximité</em></h2><ol class="hco">${co.map((c,k)=>{const [n,d]=c.split(/\s+—\s+/);return `<li><span class="rn">${String(k+1).padStart(2,'0')}</span><b>${esc(n)}</b><span>${esc(d||'')}</span></li>`}).join('')}</ol><p class="hnote">Distances à vol d'oiseau depuis l'hôtel. Départs réservés à l'avance par nos soins.</p></div>`:''}
       ${planHTML(o,co,this.hole)}
       <div class="hts2 hin"><div><h2>Le prix <em>comprend</em></h2><ul class="hck">${(inc.length?inc:[`${pl(+o.nights,'nuit')}, ${o.golf}, ${String(o.board||'').toLowerCase()}`]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
         <div><h2>Ne comprend <em>pas</em></h2><ul class="hck no">${(exc.length?exc:['Vols, sauf mention contraire','Transferts ou location de voiture, sur demande']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
-      ${per.length?`<div class="hts2"><h2>Périodes <em>et tarifs</em></h2><table class="hpt"><thead><tr><th>Période de séjour</th><th>Dès, par personne</th><th></th></tr></thead><tbody>${per.map(p=>`<tr><td>Du ${U.fmtD(p.from)} au ${U.fmtD(p.to)}</td><td class="n">${n0(p.price)} €</td><td><button type="button" class="pdt" data-pd="${p.from}">Choisir</button></td></tr>`).join('')}</tbody></table><p class="hnote">Prix par personne en chambre double, sous réserve de disponibilité.</p></div>`:''}
+      ${per.length?`<div class="hts2"><h2>Périodes <em>et tarifs</em></h2><table class="hpt"><thead><tr><th>Période de séjour</th><th>Dès, par personne</th><th></th></tr></thead><tbody>${per.map(p=>`<tr><td>Du ${U.fmtD(p.from)} au ${U.fmtD(p.to)}</td><td class="n">${n0(p.price)} €</td><td>${end||p.to<mn?'':`<button type="button" class="pdt" data-pd="${p.from}" data-pt="${p.to}" aria-label="Choisir la période du ${U.fmtD(p.from)} au ${U.fmtD(p.to)}">Choisir</button>`}</td></tr>`).join('')}</tbody></table><p class="hnote">Prix par personne en chambre double, sous réserve de disponibilité.</p></div>`:''}
       ${o.url?`<p class="hsite"><a class="lk" href="${esc(o.url)}" target="_blank" rel="noopener">Site de l'hôtel ${AX}</a></p>`:''}
     </div>
     <aside class="hta"><div class="hab">
-      <p class="hap"><small>Dès</small><b>${n0(o.price)} €</b><u>par personne</u></p>
+      <p class="hap"><small>Dès</small><b>${n0(fromP(o))} €</b><u>par personne</u></p>
       <p class="has">${esc(specOf(o).join(' · '))}</p>
       <div class="haf"><label class="hfd"><span>Départ</span><b id="ht-dl">${esc(longD(this.start).replace(/^\w/,m=>m.toUpperCase()))}</b><input type="date" id="ht-d" min="${mn}" ${mx?`max="${mx}"`:''} value="${this.start}" aria-label="Date de départ"></label>
         <div class="hfg"><span>Golfeurs</span><div class="ms"><button type="button" data-hg="-1" aria-label="Un golfeur de moins" ${this.g<=1?'disabled':''}><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output>${this.g}</output><button type="button" data-hg="1" aria-label="Un golfeur de plus" ${this.g>=40?'disabled':''}><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div></div>
-      <p class="hae">Estimation pour ${pl(this.g,'golfeur')}, transferts compris <b>${n0(q.total)} €</b></p>
+      ${end?`<p class="hae hend2"><b>Offre terminée</b>Cette offre n'est plus réservable. Un conseiller vous propose un séjour équivalent, aux dates de votre choix.</p>`:`<p class="hae">Estimation pour ${pl(this.g,'golfeur')}${cfg.pax.n?` et ${pl(cfg.pax.n,'accompagnant')}`:''}, transferts compris <b>${n0(q.total)} €</b></p>
       <button class="btn hgo1" type="button" data-act="book">Réserver en ligne <i>${AR}</i></button>
-      <button class="btn w hgo2" type="button" data-act="pre">Pré-devis en 1 minute <i>${AR}</i></button>
-      <button class="hcb" type="button" data-act="cb" aria-expanded="${this.cb}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 2.5h3l1.5 4-2 1.3a9 9 0 0 0 4.7 4.7l1.3-2 4 1.5v3a2 2 0 0 1-2 2A14.5 14.5 0 0 1 3 4.5a2 2 0 0 1 2-2z"/></svg>Être rappelé par un conseiller</button>
+      <button class="btn w hgo2" type="button" data-act="pre">Pré-devis en 1 minute <i>${AR}</i></button>`}
+      <button class="hcb${end?' btn':''}" type="button" data-act="cb" aria-expanded="${this.cb}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 2.5h3l1.5 4-2 1.3a9 9 0 0 0 4.7 4.7l1.3-2 4 1.5v3a2 2 0 0 1-2 2A14.5 14.5 0 0 1 3 4.5a2 2 0 0 1 2-2z"/></svg>Être rappelé par un conseiller</button>
       <form class="hcf" id="ht-cf" ${this.cb?'':'hidden'} novalidate>${this.sent?`<div class="hok"><b>C'est noté, ${esc(this.sent.n)}.</b><p>Un conseiller vous appelle au ${esc(this.sent.t)}, ${esc(this.sent.s.toLowerCase())}.</p></div>`:`
         <label class="fl2"><span>Prénom</span><input name="n" autocomplete="given-name" required></label>
         <label class="fl2"><span>Téléphone</span><input name="t" type="tel" autocomplete="tel" required></label>
@@ -979,11 +998,11 @@ ht.addEventListener('click',e=>{const t=e.target;
   const g=t.closest('[data-g]');if(g)return go(HT.i+ +g.dataset.g);
   const gi=t.closest('[data-gi]');if(gi)return go(+gi.dataset.gi);
   const hg=t.closest('[data-hg]');if(hg){HT.g=clamp(HT.g+ +hg.dataset.hg,1,40);H.g=HT.g;drawFind();const y=ht.scrollTop;HT.render();ht.scrollTop=y;return}
-  const pd=t.closest('[data-pd]');if(pd){const o=HT.o();HT.start=validStart(o,pd.dataset.pd);const y=ht.scrollTop;HT.render();ht.scrollTop=y;toast('Date de départ : '+longD(HT.start)+'.');return}
+  const pd=t.closest('[data-pd]');if(pd){const o=HT.o(),mn=rngOf(o).min,a0=pd.dataset.pd,b0=pd.dataset.pt||a0;if(b0<mn){toast('Cette période n\'est plus réservable.');return}HT.start=a0>=mn?a0:mn;const y=ht.scrollTop;HT.render();ht.scrollTop=y;toast('Date de départ : '+longD(HT.start)+'.');return}
   const h=t.closest('.hth');if(h){const id=HT.id,on=!WISH.has(id);on?WISH.add(id):WISH.delete(id);saveWish();h.setAttribute('aria-pressed',on);$$(`[data-id="${id}"] .hrt`).forEach(x=>x.setAttribute('aria-pressed',on));toast(on?'Ajouté à vos envies.':'Retiré de vos envies.');return}
-  const rm=t.closest('[data-room]');if(rm){const o=HT.o(),r=o&&roomsOf(o)[+rm.dataset.room];if(r&&window.BK)window.BK.open({...cfgOf_(o,HT.g),start:HT.start,roomType:String(r.name),roomSupp:roomSupp(r)});return}
+  const rm=t.closest('[data-room]');if(rm){const o=HT.o(),r=o&&roomsOf(o)[+rm.dataset.room];if(o&&ended(o)){toast('Cette offre est terminée.');return}if(r&&window.BK)window.BK.open({...cfgOf_(o,HT.g),start:HT.start,roomType:String(r.name),roomSupp:roomSupp(r)});return}
   const a=t.closest('[data-act]');if(!a)return;const o=HT.o();if(!o)return;
-  if(a.dataset.act==='book'||a.dataset.act==='pre'){const c=cfgOf_(o,HT.g);window.BK&&window.BK.open(a.dataset.act==='book'?{...c,start:HT.start}:{...c,start:HT.start});return}
+  if(a.dataset.act==='book'||a.dataset.act==='pre'){if(ended(o)){toast('Cette offre est terminée.');return}const c=cfgOf_(o,HT.g);window.BK&&window.BK.open(a.dataset.act==='book'?{...c,start:HT.start}:{...c,start:HT.start});return}
   if(a.dataset.act==='cb'){HT.cb=!HT.cb;a.setAttribute('aria-expanded',HT.cb);const f=$('#ht-cf');f.hidden=!HT.cb;if(HT.cb){if(ON)G.fromTo(f,{opacity:0,y:-10},{opacity:1,y:0,duration:.5,ease:'power3.out'});const i=$('input',f);i&&i.focus()}}});
 ht.addEventListener('change',e=>{if(e.target.id==='ht-d'&&e.target.value){HT.start=validStart(HT.o(),e.target.value);const y=ht.scrollTop;HT.render();ht.scrollTop=y}});
 ht.addEventListener('click',e=>{if(e.target.id==='ht-d')picker(e.target)});
@@ -1173,7 +1192,7 @@ addEventListener('load',()=>ST.refresh());
 })();
 
 </script>
-<script src="assets/site-app.js?v=1612j"></script>
-<script src="assets/motion.js?v=1612j"></script>
+<script src="assets/site-app.js?v=1612k"></script>
+<script src="assets/motion.js?v=1612k"></script>
 </body>
 </html>
