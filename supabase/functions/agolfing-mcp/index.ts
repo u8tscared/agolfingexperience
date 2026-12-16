@@ -1254,9 +1254,17 @@ async function handleRpc(m: any) {
   switch (method) {
     case "initialize":
       return ok({
-        protocolVersion: ["2025-06-18", "2025-03-26", "2024-11-05"].includes(params?.protocolVersion) ? params.protocolVersion : "2025-06-18",
+        protocolVersion: ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"].includes(params?.protocolVersion) ? params.protocolVersion : "2025-06-18",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "agolfing-experience", title: "A Golfing Experience", version: "1.0.0" },
+        serverInfo: {
+          name: "agolfing-experience", title: "A Golfing Experience", version: "1.0.0",
+          // logo affiché par les clients MCP qui gèrent les icônes (spécification MCP 2025-11-25)
+          websiteUrl: "https://u8tscared.github.io/agolfingexperience/",
+          icons: [
+            { src: "https://u8tscared.github.io/agolfingexperience/img/app-192.png", mimeType: "image/png", sizes: ["192x192"] },
+            { src: "https://u8tscared.github.io/agolfingexperience/img/app-512.png", mimeType: "image/png", sizes: ["512x512"] },
+          ],
+        },
         instructions: INSTRUCTIONS,
       });
     case "ping": return ok({});
