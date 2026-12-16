@@ -1055,3 +1055,12 @@ button.pill2{box-shadow:inset 0 0 0 1px var(--line);background:#fff}
 }
 .pill2{height:auto;min-height:32px;padding:6px 13px;line-height:1.3}
 @media (max-width:760px){.prof .mono.lg{--s:62px}.prof h3{font-size:30px;margin-top:6px}.prof .muted{font-size:13.5px}}
+
+/* carnet : photos de l'hôtel au doigt */
+.hotl-ph{position:relative}
+.hotl-ph.sw .hotl-r{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hotl-ph.sw .hotl-r::-webkit-scrollbar{display:none}
+.hotl-ph.sw .hotl-r img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;-webkit-user-drag:none;user-select:none}
+.hotl-n{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.hotl-n i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.5);box-shadow:0 1px 4px rgba(2,26,71,.35);transition:width .3s,background .3s}
+.hotl-n i.on{width:18px;background:#fff}

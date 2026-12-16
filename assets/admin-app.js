@@ -112,11 +112,11 @@ const viaTag=a=>{const c=chanOf(a);return `<span class="via ${c}">${ic(CHAN[c][1
 let view='home',memSel=null,tripV='list',stF='all',palSel=0,me=null,open=null,dtab='res',mailSel=null,offSel=null,docSel=null,docEdit=false,docF='all',docTab='docs',teamTab='members',jfP='all',jfC='all',pipeF='all',cq='',oq='',wkOff=0,lastAct=null,mcpTeam=null,instEvt=null;
 const chat=[];
 const V=[
- ['grp','Agence'],['home','Tableau de bord','home'],['trips','Réservations','trips'],['docs','Factures et devis','invoice'],['offers','Offres','offers'],['photos','Photos','image'],['clients','Clients','clients'],['mail','Emails','mail'],['int','Intégrations','plug'],
+ ['grp','Agence'],['home','Tableau de bord','home'],['trips','Réservations','trips'],['docs','Factures et devis','invoice'],['quote','Atelier de devis','pen'],['offers','Offres','offers'],['photos','Photos','image'],['clients','Clients','clients'],['mail','Emails','mail'],['int','Intégrations','plug'],
  ['grp','Équipe'],['@team'],['team','Journal de l\'équipe','clock'],['@claude','Claude','spark']];
-const VN={me:'Mon espace',home:'Tableau de bord',trips:'Réservations',docs:'Factures et devis',offers:'Offres',photos:'Photos',clients:'Clients',mail:'Emails',team:'Journal de l\'équipe',claude:'Claude',int:'Intégrations'};
+const VN={me:'Mon espace',home:'Tableau de bord',trips:'Réservations',docs:'Factures et devis',quote:'Atelier de devis',offers:'Offres',photos:'Photos',clients:'Clients',mail:'Emails',team:'Journal de l\'équipe',claude:'Claude',int:'Intégrations'};
 const TABS=['home','trips','docs','offers'];
-const TITLES={home:['Aujourd\'hui',()=>`Bonjour <em>${esc(me?me.n:'')}</em>`],me:['Équipe',()=>{const M=member(memSel);return M&&M.id!==me.id?`Espace <em>de ${esc(M.n)}</em>`:`Mon <em>espace</em>`}],trips:['Agence',()=>`Réser<em>vations</em>`],clients:['Agence',()=>`Clients`],offers:['Agence',()=>offSel?`Éditer <em>l'offre</em>`:`Offres`],photos:['Agence',()=>`Média<em>thèque</em>`],docs:['Agence',()=>`Factures <em>et devis</em>`],mail:['Agence',()=>`Emails <em>envoyés</em>`],team:['Équipe',()=>`L'<em>équipe</em>`],claude:['Équipe',()=>`Claude <em>et MCP</em>`],int:['Agence',()=>`Intégra<em>tions</em>`]};
+const TITLES={home:['Aujourd\'hui',()=>`Bonjour <em>${esc(me?me.n:'')}</em>`],me:['Équipe',()=>{const M=member(memSel);return M&&M.id!==me.id?`Espace <em>de ${esc(M.n)}</em>`:`Mon <em>espace</em>`}],trips:['Agence',()=>`Réser<em>vations</em>`],clients:['Agence',()=>`Clients`],offers:['Agence',()=>offSel?`Éditer <em>l'offre</em>`:`Offres`],photos:['Agence',()=>`Média<em>thèque</em>`],docs:['Agence',()=>`Factures <em>et devis</em>`],quote:['Agence',()=>`Atelier <em>de devis</em>`],mail:['Agence',()=>`Emails <em>envoyés</em>`],team:['Équipe',()=>`L'<em>équipe</em>`],claude:['Équipe',()=>`Claude <em>et MCP</em>`],int:['Agence',()=>`Intégra<em>tions</em>`]};
 
 /* ---------- tâches ---------- */
 function todos(only){const s=A.st(),T=[],soon=iso(addDays(today(),45));
@@ -124,7 +124,7 @@ function todos(only){const s=A.st(),T=[],soon=iso(addDays(today(),45));
     if(t.callback)T.push({i:'phone',tone:'r',ti:`Rappeler ${cname(c)}`,sub:`${t.callback.slot}${c.phone?' · '+c.phone:''}`,id:t.id,a:'cb',l:'C\'est fait'});
     if(t.status==='demande')T.push({i:'contract',tone:'b',ti:`Préparer le devis de ${cname(c)}`,sub:`${A.DEST[t.dest].n}, ${plural(t.pax.g,'golfeur')}, ${t.nights} nuits`,id:t.id,a:'devis',l:'Envoyer'});
     if(last&&last.from==='client')T.push({i:'chat',tone:'w',ti:`Répondre à ${cname(c)}`,sub:last.text,id:t.id,a:'msg',l:'Répondre'});
-    if(t.status==='signe')T.push({i:'euro',tone:'',ti:`Acompte attendu · ${cname(c)}`,sub:`${eur(Math.round(t.total*.3))}, devis signé ${t.signed?ago(t.signed.at):''}`,id:t.id,a:'remind',l:'Relancer'});
+    if(t.status==='signe')T.push({i:'euro',tone:'',ti:`Acompte attendu · ${cname(c)}`,sub:`${eur(A.payPlan(t).deposit)}, devis signé ${t.signed?ago(t.signed.at):''}`,id:t.id,a:'remind',l:'Relancer'});
     if(t.status==='acompte'&&A.dueDate(t)<=soon)T.push({i:'wallet',tone:'',ti:`Solde à encaisser · ${cname(c)}`,sub:`${eur(t.total-A.paid(t))} avant le ${fmtD(A.dueDate(t))}`,id:t.id,a:'remind',l:'Relancer'})});
   return T}
 const taskHTML=x=>{const t=A.trip(x.id),m=t&&member(t.advisor);return `<div class="task"><span class="ti ${x.tone}">${ic(x.i)}</span><div><b>${esc(x.ti)}</b><span>${esc(x.sub)}</span></div>${m?mono(m,'xs'):''}<button class="btn g s" data-todo="${x.a}" data-id="${x.id}">${esc(x.l)}</button></div>`};
@@ -214,7 +214,9 @@ function render(anim){if(!me)return;navHTML();syncHTML();
 
 /* actions de page, à droite du titre */
 const TACT={home:()=>`<button class="btn g" data-go="docs">${ic('invoice','s')}Factures et devis</button><button class="btn" data-go="trips">${ic('trips','s')}Réservations</button>`,
- trips:()=>`<div class="seg" role="group" aria-label="Affichage"><button data-tv="list" aria-pressed="${tripV==='list'}">${ic('layers','s')}Liste</button><button data-tv="board" aria-pressed="${tripV==='board'}">${ic('more','s')}Tableau</button></div>`,
+ trips:()=>`<div class="seg" role="group" aria-label="Affichage"><button data-tv="list" aria-pressed="${tripV==='list'}">${ic('layers','s')}Liste</button><button data-tv="board" aria-pressed="${tripV==='board'}">${ic('more','s')}Tableau</button></div><button class="btn" data-qnew="">${ic('plus','s')}Devis sur mesure</button>`,
+ docs:()=>`<button class="btn" data-qnew="">${ic('pen','s')}Atelier de devis</button>`,
+ quote:()=>`<span class="pill w">${ic('lock','s')}Paiement : démonstration</span>`,
  me:()=>{const M=member(memSel)||me;return `<button class="btn g" data-go="team" data-tt="journal" data-jpm="${esc(M.id)}">${ic('clock','s')}${M.id===me.id?'Tout mon journal':'Tout son journal'}</button>`}};
 
 /* ---------- recherche rapide (Ctrl K) ---------- */
@@ -249,7 +251,7 @@ VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termi
   const pct=tot?Math.round(paidAct/tot*100):0,next=s.trips.filter(t=>t.status==='acompte').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1)[0];
   const dem=s.trips.filter(t=>t.status==='demande').length,cb=s.trips.filter(t=>t.callback).length,msg=s.trips.filter(t=>{const l=t.messages[t.messages.length-1];return l&&l.from==='client'}).length;
   const deps=s.trips.filter(t=>daysTo(t.start)>=0&&t.status!=='termine').sort((a,b)=>a.start<b.start?-1:1).slice(0,5);
-  const sig=s.trips.filter(t=>t.status==='signe').reduce((a,t)=>a+Math.round(t.total*.3),0),sol=s.trips.filter(t=>t.status==='acompte').reduce((a,t)=>a+t.total-A.paid(t),0);
+  const sig=s.trips.filter(t=>t.status==='signe').reduce((a,t)=>a+A.payPlan(t).deposit,0),sol=s.trips.filter(t=>t.status==='acompte').reduce((a,t)=>a+t.total-A.paid(t),0);
   return `<section class="kpis">
    <div class="kpi dk"><span class="kic">${ic('trend')}</span><span class="lbl">Volume en cours</span>${money(tot)}<p><b>${plural(act.length,'dossier')}</b> ouverts, départs des six prochains mois</p>${bars(mv,months.map(d=>MOS[d.getMonth()].replace('.','')))}</div>
    <div class="kpi"><span class="kic">${ic('wallet')}</span><span class="lbl">Encaissé</span>${money(paidAll)}<p>Acomptes et soldes, <b>12 dernières semaines</b></p>${spark(cum)}</div>
@@ -484,7 +486,7 @@ function docList(){const s=A.st(),D=[];
   return D.sort((a,b)=>a.d<b.d?1:-1)}
 const DTY={devis:['Devis','contract',''],facture:['Facture','invoice','f'],carnet:['Carnet','book','c']};
 function linesOf(t){return (t.invoiceLines||A.quote(t).lines).map(l=>[...l])}
-function editorHTML(t){const L=linesOf(t);return `<table class="ed"><thead><tr><th>Prestation</th><th>Qté</th><th>Prix unitaire</th><th style="text-align:right">Total</th><th></th></tr></thead><tbody>${L.map((l,k)=>`<tr><td class="l"><input class="inp" data-l="${k}" data-f="0" data-t="${t.id}" data-k="l-${t.id}-${k}-0" value="${esc(l[0])}" aria-label="Prestation"><div class="d"><input class="inp" data-l="${k}" data-f="1" data-t="${t.id}" data-k="l-${t.id}-${k}-1" value="${esc(l[1]||'')}" placeholder="Détail (facultatif)" aria-label="Détail"></div></td><td class="q"><input class="inp n" type="number" min="0" data-l="${k}" data-f="2" data-t="${t.id}" data-k="l-${t.id}-${k}-2" value="${l[2]}" aria-label="Quantité"></td><td class="p"><input class="inp n" type="number" min="0" step="5" data-l="${k}" data-f="3" data-t="${t.id}" data-k="l-${t.id}-${k}-3" value="${l[3]}" aria-label="Prix unitaire"></td><td class="tt">${eur(l[2]*l[3])}</td><td class="x"><button class="btn t ib" data-dell="${k}" data-t="${t.id}" aria-label="Supprimer la ligne">${ic('trash','s')}</button></td></tr>`).join('')}</tbody></table>
+function editorHTML(t){const L=linesOf(t);return `<table class="ed"><thead><tr><th>Prestation</th><th>Qté</th><th>Prix unitaire</th><th style="text-align:right">Total</th><th></th></tr></thead><tbody>${L.map((l,k)=>`<tr><td class="l"><input class="inp" data-l="${k}" data-f="0" data-t="${t.id}" data-k="l-${t.id}-${k}-0" value="${esc(l[0])}" aria-label="Prestation"><div class="d"><input class="inp" data-l="${k}" data-f="1" data-t="${t.id}" data-k="l-${t.id}-${k}-1" value="${esc(l[1]||'')}" placeholder="Détail (facultatif)" aria-label="Détail"></div></td><td class="q"><input class="inp n" type="number" min="0" data-l="${k}" data-f="2" data-t="${t.id}" data-k="l-${t.id}-${k}-2" value="${l[2]}" aria-label="Quantité"></td><td class="p"><input class="inp n" type="number" step="5" data-l="${k}" data-f="3" data-t="${t.id}" data-k="l-${t.id}-${k}-3" value="${l[3]}" aria-label="Prix unitaire"></td><td class="tt">${eur(l[2]*l[3])}</td><td class="x"><button class="btn t ib" data-dell="${k}" data-t="${t.id}" aria-label="Supprimer la ligne">${ic('trash','s')}</button></td></tr>`).join('')}</tbody></table>
   <div class="ed-f"><button class="btn g s" data-addl="${t.id}">${ic('plus','s')}Ajouter une ligne</button>${t.invoiceLines?`<button class="btn t s" data-resetl="${t.id}">${ic('refresh','s')}Revenir au calcul automatique</button>`:''}<div class="tot"><span class="lbl m">Total TTC</span>${money(L.reduce((a,l)=>a+l[2]*l[3],0))}</div></div>`}
 const pdfURL=(t,ty)=>`doc.html?ref=${encodeURIComponent(t.id)}&type=${ty}`;
 VIEWS.docs=()=>{const s=A.st();
@@ -566,46 +568,218 @@ VIEWS.int=()=>{const s=A.st(),lv=A.live&&A.live.on,mon=addDays(today(),-((today(
   <section class="card" style="margin-top:18px"><div class="card-h"><div><span class="lbl">Aperçu du classement SharePoint</span><h3>Documents <em>de l'agence</em></h3></div><span class="pill w">À connecter</span></div>
    <div class="tree"><div>${ic('folder','s')}<b>A Golfing Experience</b></div><div class="l2">${ic('folder','s')}Dossiers clients</div>${ex.map(t=>`<div class="l3 f">${ic('folder','s')}${esc(t.id)} · ${esc(cname(A.client(t.clientId)))}</div><div class="l4">${ic('file','s')}Devis ${esc(t.id.replace('AGE','DV'))}.pdf</div>${['signe','acompte','solde','voyage','termine'].includes(t.status)?`<div class="l4">${ic('file','s')}Facture ${esc(t.id.replace('AGE','FA'))}.pdf</div>`:''}`).join('')}<div class="l2">${ic('folder','s')}Offres et contrats hôtels</div></div></section>`};
 
+/* ---------- atelier de devis sur mesure ---------- */
+let qd=null;
+const QSUG=d=>{const D=A.DEST[d.dest]||{},g=d.g,px=d.g+d.n,base=d.basePP||0;return [
+ ['flag','Green fee supplémentaire','Départ réservé, parcours au choix',g,D.gf||90],
+ ['tool','Voiturettes','Une voiturette pour deux golfeurs, par parcours',Math.ceil(g/2)*Math.min(5,d.nights),40],
+ ['trips','Transferts privés','Aéroport, hôtel et parcours, berline avec chauffeur',px,45],
+ ['plane','Vols aller-retour','Depuis Lyon ou Paris, bagage golf inclus',px,290],
+ ['moon','Nuit supplémentaire',d.hotel||'Même hôtel, même chambre',px,Math.max(60,Math.round(base/7/5)*5||120)],
+ ['lock','Assurance annulation multirisque','4,5 % du voyage',1,'ins'],
+ ['meal','Dîner gastronomique','Menu dégustation, hors boissons',px,85],
+ ['star','Location de clubs','Série complète, pour le séjour',g,120],
+ ['user','Leçon avec le pro du club','45 minutes, vidéo du swing',1,90],
+ ['image','Surclassement vue mer','Pour tout le séjour',1,240]]};
+const qPos=L=>L.filter(l=>!l.pct&&l.u>0).reduce((a,l)=>a+l.q*l.u,0);
+const qSum=L=>L.reduce((a,l)=>a+l.q*l.u,0);
+function qFix(){qd.lines.forEach(l=>{if(l.pct)l.u=-Math.round(qPos(qd.lines.filter(x=>x!==l))*l.pct/100)})}
+function qCfg(){const o=A.st().offers.find(x=>x.id===qd.offerId);return{dest:qd.dest,hotel:qd.hotel||'Hôtel à préciser',img:qd.img||(o&&o.img)||(A.DEST[qd.dest]||{}).img||'hero',offerId:qd.offerId||'',nights:qd.nights,tours:Math.min(qd.nights,qd.tours||5),std:'5',pax:{g:qd.g,n:qd.n},room:qd.room,board:qd.board||'Logement et petit-déjeuner',basePP:qd.basePP||0,opts:qd.opts||{}}}
+function qAuto(){const q=A.quote(qCfg());qd.lines=q.lines.map(l=>({l:l[0],d:l[1]||'',q:+l[2],u:+l[3]}));qd.auto=true}
+function qBase(oid){const o=A.st().offers.find(x=>x.id===oid);if(!o)return;Object.assign(qd,{offerId:o.id,hotel:o.name,dest:o.dest,img:o.img,board:o.board,basePP:Math.round(o.price*(o.nights===3?7/3*.62:1)),nights:qd.touchedN?qd.nights:o.nights})}
+function qNew(cid){const o=A.st().offers.find(x=>x.published)||A.st().offers[0];
+  qd={id:null,cmode:'ex',clientId:cid||(A.st().clients[0]||{}).id||'',nc:{first:'',last:'',email:'',phone:''},base:'offer',offerId:'',hotel:'',dest:'algarve',img:'',board:'',basePP:0,start:iso(addDays(today(),60)),nights:7,tours:5,g:2,n:0,room:'double',opts:{transfer:1},lines:[],auto:true,pay:{...A.PAY_DEF},payTouched:false,dirty:false,saved:null};
+  if(o)qBase(o.id);qAuto()}
+function qFromTrip(t){qd={id:t.id,cmode:'ex',clientId:t.clientId,nc:{first:'',last:'',email:'',phone:''},base:t.offerId?'offer':'free',offerId:t.offerId||'',hotel:t.hotel,dest:t.dest,img:t.img,board:t.board,basePP:t.basePP||0,start:t.start,nights:t.nights,tours:t.tours||5,g:t.pax.g,n:t.pax.n||0,room:t.room||'double',opts:{...(t.opts||{})},
+  lines:linesOf(t).map(l=>{const m=+l[3]<0&&/^(\d+(?:[.,]\d+)?)\s?%/.exec(l[1]||'');return{l:l[0],d:l[1]||'',q:+l[2],u:+l[3],pct:m?parseFloat(m[1].replace(',','.')):0}}),auto:!t.invoiceLines,pay:{...A.PAY_DEF,...(t.pay||{})},payTouched:!!t.pay,dirty:false,saved:t.id}}
+function qTrip(){const s=A.st(),cfg=qCfg(),old=qd.id&&A.trip(qd.id),L=qd.lines.map(l=>[l.l,l.d,l.q,l.u]);
+  return{...(old||{}),id:qd.id||`AGE-27-0${s.seq+1}`,clientId:qd.cmode==='new'?'__qnew':qd.clientId,...cfg,start:qd.start,days:A.buildDays(cfg,qd.start),total:qSum(qd.lines),status:old?old.status:'devis',advisor:old?old.advisor:me.id,created:old?old.created:nowISO(),payments:old?old.payments:[],messages:old?old.messages:[],signed:old?old.signed:null,invoiceLines:L,pay:{...qd.pay}}}
+function qDoc(){const s=A.st(),t=qTrip();let tmp=null;if(qd.cmode==='new'){tmp={id:'__qnew',first:qd.nc.first||'Nouveau',last:qd.nc.last||'client',email:qd.nc.email||'adresse à renseigner',phone:qd.nc.phone,city:''};s.clients.push(tmp)}
+  try{return A.doc(t,'devis')}finally{if(tmp)s.clients.splice(s.clients.indexOf(tmp),1)}}
+const qMg=()=>{try{return localStorage.getItem('age.q.mg')==='1'}catch(e){return false}};
+const qCost=()=>{try{return +(localStorage.getItem('age.q.cost')||80)}catch(e){return 80}};
+function qTotHTML(){const L=qd.lines,pos=L.filter(l=>l.u>0).reduce((a,l)=>a+l.q*l.u,0),neg=L.filter(l=>l.u<0).reduce((a,l)=>a+l.q*l.u,0),tot=pos+neg,px=Math.max(1,qd.g+qd.n),P=A.payPlan({total:tot,payments:[],pay:qd.pay,start:qd.start});
+  const cost=Math.round(pos*qCost()/100),mg=tot-cost;
+  return `<p><span>Prestations</span><b class="tn">${eur(pos)}</b></p>${neg?`<p class="neg"><span>Remises</span><b class="tn">− ${eur(-neg)}</b></p>`:''}<p class="tot"><span>Total TTC</span>${money(tot)}</p><p class="pp"><span>${plural(px,'voyageur')}</span><b class="tn">${eur(Math.round(tot/px))} / pers.</b></p><p><span>Acompte ${P.pct} %</span><b class="tn">${eur(P.deposit)}</b></p>
+   <div class="qmg ${qMg()?'on':''}"><button class="lnk2" data-qa="mg">${qMg()?'Masquer':'Afficher'} la marge indicative</button>${qMg()?`<div class="mg-b"><label>Coût fournisseurs estimé <input class="inp n" type="number" min="0" max="100" data-qc="cost" data-k="q-cost" value="${qCost()}"> %</label><p><span>Coût estimé</span><b class="tn">${eur(cost)}</b></p><p><span>Marge</span><b class="tn ${mg<0?'r':''}">${eur(mg)} · ${tot?Math.round(mg/tot*100):0} %</b></p><small>Visible seulement dans le Studio, jamais par le client.</small></div>`:''}</div>`}
+function qLinesHTML(){return `<div class="ql">${qd.lines.map((l,k)=>`<div class="qr ${l.u<0?'neg':''}" data-qk="${k}"><div class="qr-mv"><button data-qa="up" data-i="${k}" aria-label="Monter" ${k?'':'disabled'}>${ic('left','s')}</button><button data-qa="down" data-i="${k}" aria-label="Descendre" ${k<qd.lines.length-1?'':'disabled'}>${ic('right','s')}</button></div>
+   <div class="qr-t"><input class="inp" data-ql="l" data-i="${k}" data-k="ql-${k}-l" value="${esc(l.l)}" aria-label="Libellé"><input class="inp d" data-ql="d" data-i="${k}" data-k="ql-${k}-d" value="${esc(l.d)}" placeholder="Détail (facultatif)" aria-label="Détail"></div>
+   <label class="qr-n"><small>Qté</small><input class="inp n" type="number" min="0" data-ql="q" data-i="${k}" data-k="ql-${k}-q" value="${l.q}"></label>
+   <label class="qr-n"><small>${l.pct?'Remise':'Prix unit.'}</small><input class="inp n" type="number" step="5" data-ql="u" data-i="${k}" data-k="ql-${k}-u" value="${l.u}" ${l.pct?'readonly':''}></label>
+   <b class="qr-tt tn" data-qtt="${k}">${eur(l.q*l.u)}</b>
+   <div class="qr-x"><button data-qa="dup" data-i="${k}" aria-label="Dupliquer">${ic('dup','s')}</button><button data-qa="del" data-i="${k}" aria-label="Supprimer">${ic('trash','s')}</button></div></div>`).join('')||`<div class="empty">${ic('invoice')}Aucune ligne : ajoutez une prestation.</div>`}</div>`}
+VIEWS.quote=()=>{if(!qd)qNew();const s=A.st(),off=s.offers.slice().sort((a,b)=>a.name<b.name?-1:1),cl=s.clients.slice().sort((a,b)=>cname(a)<cname(b)?-1:1),ed=qd.id&&A.trip(qd.id);
+  const sg=QSUG(qd);
+  return `<div class="qa-top"><div class="seg"><button data-qa="new" aria-pressed="${!qd.id}">${ic('plus','s')}Nouveau devis</button>${ed?`<button aria-pressed="true">${ic('pen','s')}${esc(ed.id)} · ${esc(cname(A.client(ed.clientId)))}</button>`:''}</div>
+   <label class="qa-pick"><span>Reprendre un dossier</span><select class="inp" data-qc="load" data-k="q-load"><option value="">Choisir…</option>${s.trips.filter(t=>t.status!=='termine').map(t=>`<option value="${t.id}" ${qd.id===t.id?'selected':''}>${esc(t.id)} · ${esc(cname(A.client(t.clientId)))} · ${esc(t.hotel)}</option>`).join('')}</select></label>
+   <span class="pill ${qd.auto?'n':'b'}">${qd.auto?'Calcul automatique':'Lignes sur mesure'}</span></div>
+  <div class="qa"><div class="qa-ed">
+   <section class="card"><div class="qh"><span class="qn">1</span><div><span class="lbl">Client</span><h3 class="h3">Pour <em>qui</em> ?</h3></div><div class="seg"><button data-qa="cm" data-v="ex" aria-pressed="${qd.cmode==='ex'}">Client existant</button><button data-qa="cm" data-v="new" aria-pressed="${qd.cmode==='new'}" ${qd.id?'disabled':''}>Nouveau client</button></div></div>
+    ${qd.cmode==='ex'?`<label class="field"><span>Client</span><select class="inp" data-qc="clientId" data-k="q-cl">${cl.map(c=>`<option value="${c.id}" ${qd.clientId===c.id?'selected':''}>${esc(cname(c))} · ${esc(c.email)}</option>`).join('')}</select></label>${(()=>{const c=A.client(qd.clientId);const sm=c&&A.pfSummary(c,true);return sm?`<div class="tgs" style="margin-top:10px">${sm.split(' · ').map(x=>`<span class="tg">${esc(x)}</span>`).join('')}</div>`:''})()}`
+    :`<div class="frm">${[['first','Prénom'],['last','Nom'],['email','Email'],['phone','Téléphone']].map(f=>`<label class="field"><span>${f[1]}</span><input class="inp" data-qn="${f[0]}" data-k="q-nc-${f[0]}" value="${esc(qd.nc[f[0]])}" ${f[0]==='email'?'type="email"':''}></label>`).join('')}</div>`}</section>
+   <section class="card"><div class="qh"><span class="qn">2</span><div><span class="lbl">Le voyage</span><h3 class="h3">Point <em>de départ</em></h3></div><div class="seg"><button data-qa="base" data-v="offer" aria-pressed="${qd.base==='offer'}">D'une offre</button><button data-qa="base" data-v="free" aria-pressed="${qd.base==='free'}">De zéro</button></div></div>
+    <div class="frm">${qd.base==='offer'?`<label class="field c6"><span>Offre du catalogue</span><select class="inp" data-qc="offerId" data-k="q-of">${off.map(o=>`<option value="${o.id}" ${qd.offerId===o.id?'selected':''}>${esc(o.name)} · ${esc(o.place||'')} · dès ${eur(o.price)}</option>`).join('')}</select></label>`
+     :`<label class="field"><span>Hôtel ou programme</span><input class="inp" data-qc="hotel" data-k="q-ho" value="${esc(qd.hotel)}" placeholder="Nom de l'hôtel"></label><label class="field"><span>Destination</span><select class="inp" data-qc="dest" data-k="q-de">${Object.entries(A.DEST).map(([k,d])=>`<option value="${k}" ${qd.dest===k?'selected':''}>${esc(d.n)}</option>`).join('')}</select></label>`}
+     <label class="field"><span>Départ</span><input class="inp" type="date" data-qc="start" data-k="q-st" value="${qd.start}"></label>
+     <div class="field"><span>Nuits</span><div class="stp"><button type="button" data-qa="st" data-f="nights" data-v="-1" aria-label="Moins">${ic('minus','s')}</button><input type="number" min="1" max="30" data-qc="nights" data-k="q-ni" value="${qd.nights}"><button type="button" data-qa="st" data-f="nights" data-v="1" aria-label="Plus">${ic('plus','s')}</button></div></div>
+     <div class="field"><span>Golfeurs</span><div class="stp"><button type="button" data-qa="st" data-f="g" data-v="-1" aria-label="Moins">${ic('minus','s')}</button><input type="number" min="1" data-qc="g" data-k="q-g" value="${qd.g}"><button type="button" data-qa="st" data-f="g" data-v="1" aria-label="Plus">${ic('plus','s')}</button></div></div>
+     <div class="field"><span>Accompagnants</span><div class="stp"><button type="button" data-qa="st" data-f="n" data-v="-1" aria-label="Moins">${ic('minus','s')}</button><input type="number" min="0" data-qc="n" data-k="q-n" value="${qd.n}"><button type="button" data-qa="st" data-f="n" data-v="1" aria-label="Plus">${ic('plus','s')}</button></div></div>
+     <label class="field"><span>Chambre</span><select class="inp" data-qc="room" data-k="q-ro"><option value="double" ${qd.room!=='single'?'selected':''}>Double ou twin</option><option value="single" ${qd.room==='single'?'selected':''}>Individuelle</option></select></label></div>
+    ${!qd.auto?`<p class="mute sm" style="margin-top:10px">Lignes sur mesure : changer le séjour ne modifie plus les prix. <button class="lnk2" data-qa="auto">Revenir au calcul automatique</button></p>`:''}</section>
+   <section class="card"><div class="qh"><span class="qn">3</span><div><span class="lbl">Prestations</span><h3 class="h3">Les <em>lignes</em></h3></div><button class="btn g s" data-qa="add">${ic('plus','s')}Ligne libre</button></div>
+    ${qLinesHTML()}
+    <p class="lbl m" style="margin:18px 0 10px">Ajouter en un clic</p><div class="qs">${sg.map((x,k)=>`<button data-qa="sug" data-i="${k}">${ic(x[0],'s')}<span>${x[1]}</span><small class="tn">${x[4]==='ins'?'4,5 %':eur(x[4])}</small></button>`).join('')}</div>
+    <div class="qd"><span class="lbl m">Remise</span><input class="inp" data-qd="label" data-k="q-dl" value="${esc(qd.dl||'Remise fidélité')}" aria-label="Libellé de la remise"><input class="inp n" type="number" min="0" data-qd="v" data-k="q-dv" value="${esc(qd.dv||10)}" aria-label="Valeur"><div class="seg"><button data-qa="dt" data-v="pct" aria-pressed="${(qd.dt||'pct')==='pct'}">%</button><button data-qa="dt" data-v="eur" aria-pressed="${qd.dt==='eur'}">€</button></div><button class="btn s" data-qa="disc">${ic('minus','s')}Appliquer</button></div></section>
+   <section class="card"><div class="qh"><span class="qn">4</span><div><span class="lbl">Paiement</span><h3 class="h3">Acompte <em>et solde</em></h3></div><span class="pill w">Démonstration</span></div>
+    <div class="frm"><label class="field"><span>Acompte (%)</span><input class="inp" type="number" min="0" max="100" step="5" data-qp="depositPct" data-k="q-pp" value="${qd.pay.depositPct}"></label><label class="field"><span>Ou montant fixe (€)</span><input class="inp" type="number" min="0" step="10" data-qp="depositAmt" data-k="q-pa" value="${qd.pay.depositAmt??''}" placeholder="—"></label>
+     <label class="field"><span>Acompte avant le</span><input class="inp" type="date" data-qp="depositDue" data-k="q-pd" value="${qd.pay.depositDue||''}"></label><label class="field"><span>Solde, jours avant départ</span><input class="inp" type="number" min="0" max="120" data-qp="balanceDays" data-k="q-pb" value="${qd.pay.balanceDays}"></label>
+     <div class="field c6"><span>Moyens</span><div class="chips">${[['virement','Virement'],['lien','Lien de paiement en ligne'],['cb','Carte par téléphone']].map(m=>`<button class="chip" data-qa="meth" data-v="${m[0]}" aria-pressed="${qd.pay.methods.includes(m[0])}">${m[1]}</button>`).join('')}</div></div></div></section>
+  </div>
+  <aside class="qa-pv"><section class="card qa-sum"><span class="lbl">Total</span><div id="qtot">${qTotHTML()}</div>
+    <div class="qa-act">${cta(qd.id?'Enregistrer et envoyer':'Créer et envoyer au client','data-qa="send"')}<button class="btn g" data-qa="save">${ic('check','s')}${qd.id?'Enregistrer':'Enregistrer le brouillon'}</button>${qd.auto?'':`<button class="btn t s" data-qa="auto">${ic('refresh','s')}Revenir au calcul automatique</button>`}${qd.id?`<button class="btn t s" data-opent="${qd.id}">${ic('trips','s')}Ouvrir le dossier</button>`:''}</div></section>
+   <div class="qa-doc"><p class="lbl m">Aperçu · ce que reçoit le client</p><div class="paper-in" id="qpv">${qDoc()}</div></div></aside></div>`};
+function qLive(){qFix();const t=$('#qtot');if(t){t.innerHTML=qTotHTML()}const p=$('#qpv');if(p)p.innerHTML=qDoc();qd.lines.forEach((l,k)=>{const e=$(`[data-qtt="${k}"]`);if(e)e.textContent=eur(l.q*l.u);const u=$(`[data-ql="u"][data-i="${k}"]`);if(u&&l.pct&&document.activeElement!==u)u.value=l.u})}
+function qSet(f,v){if(f==='nights'||f==='g'||f==='n'){v=Math.max(f==='n'?0:1,Math.min(f==='nights'?30:99,+v||0));if(f==='nights')qd.touchedN=1}
+  if(f==='offerId'){qd.touchedN=0;qBase(v)}else qd[f]=v;
+  if(f==='hotel'&&!qd.auto&&qd.lines[0]&&/^Séjour/.test(qd.lines[0].l))qd.lines[0].l=`Séjour ${qd.nights} nuits, ${v}`;
+  if(qd.auto&&['offerId','nights','g','n','room','dest','start'].includes(f))qAuto();
+  qFix();qd.dirty=true}
+function qSave(send){const s=A.st();
+  if(qd.cmode==='new'&&(!qd.nc.first.trim()||!qd.nc.email.trim())){toast('Indiquez au moins le prénom et l\'email du client','x');return}
+  if(!qd.lines.length){toast('Ajoutez au moins une ligne','x');return}
+  by('studio',()=>{let c;
+    if(qd.cmode==='new'){c=s.clients.find(x=>x.email.toLowerCase()===qd.nc.email.trim().toLowerCase());if(!c){c={id:uid('c'),first:qd.nc.first.trim(),last:qd.nc.last.trim(),email:qd.nc.email.trim(),phone:qd.nc.phone.trim(),city:'',pw:'',since:nowISO(),idx:''};s.clients.push(c);A.logAct(`Nouveau client créé dans l'atelier : ${cname(c)}`,'compte')}qd.cmode='ex';qd.clientId=c.id}
+    else c=A.client(qd.clientId);
+    const cfg=qCfg(),L=qd.lines.map(l=>[l.l,l.d,+l.q,+l.u]),tot=qSum(qd.lines),disc=qd.lines.filter(l=>l.u<0);let t=qd.id&&A.trip(qd.id);
+    if(!t){t={id:`AGE-27-0${++s.seq}`,clientId:c.id,...cfg,start:qd.start,days:A.buildDays(cfg,qd.start),total:tot,status:'demande',advisor:me.id,created:nowISO(),payments:[],messages:[],signed:null,callback:null};s.trips.push(t);qd.id=t.id}
+    else{const re=t.start!==qd.start||t.nights!==cfg.nights||t.dest!==cfg.dest;Object.assign(t,cfg,{clientId:c.id,start:qd.start});if(re)t.days=A.buildDays(t,t.start)}
+    if(qd.auto){delete t.invoiceLines;t.total=A.quote(t).total}else{t.invoiceLines=L;t.total=tot}
+    if(qd.payTouched)t.pay={...A.PAY_DEF,...(t.pay||{}),...qd.pay};
+    A.logAct(`Devis sur mesure ${qd.saved?'mis à jour':'créé'} pour ${cname(c)} : ${t.hotel}, ${eur(t.total)}${qd.auto?'':` (${plural(L.length,'ligne')}${disc.length?', '+disc.map(l=>l.l).join(', '):''})`}`,'devis',t.id);
+    qd.saved=t.id;qd.dirty=false;A.save();
+    if(send){if(['demande','devis'].includes(t.status))A.setStatus(t.id,'devis');else{s.emails.unshift({id:uid('e'),tripId:t.id,clientId:t.clientId,kind:'devis',at:nowISO()});A.logAct(`Devis mis à jour renvoyé à ${cname(c)}`,'devis',t.id);A.save()}toast(`Devis envoyé à ${cname(c)}`,'send')}
+    else toast('Devis enregistré')})}
+function qGo(id,cid){if(id){const t=A.trip(id);if(t)qFromTrip(t)}else qNew(cid);closeAll();offSel=null;view='';go('quote')}
+
 /* ---------- tiroir : dossier ou client ---------- */
 const STEPS=['demande','devis','signe','acompte','solde','voyage','termine'];
 function drawer(keep){const dr=$('#dr');if(!open)return;
   const keepM=$('#dmi')?$('#dmi').value:'';
-  if(open.type==='client'){const c=A.client(open.id);if(!c)return closeAll();dr.classList.add('wide');dr.innerHTML=clientHTML(c)}
-  else{const t=A.trip(open.id);if(!t)return closeAll();dr.classList.remove('wide');dr.innerHTML=tripHTML(t)}
+  if(open.type==='client'){const c=A.client(open.id);if(!c)return closeAll();dr.classList.add('wide','full');dr.innerHTML=clientHTML(c)}
+  else{const t=A.trip(open.id);if(!t)return closeAll();dr.classList.remove('wide');dr.classList.add('full');dr.innerHTML=tripHTML(t)}
   if($('#dmi'))$('#dmi').value=keepM;const ch=$('.msgs');if(ch&&!keep)ch.scrollTop=ch.scrollHeight;
   if(!keep){dr.classList.add('on');$('#scrim').classList.add('on');document.body.style.overflow='hidden';if(ON)G.from('#dr .db>*',{opacity:0,y:16,duration:.7,stagger:.04,delay:.15,ease:'expo.out',clearProps:'all'})}}
 function openTrip(id,tab){open={type:'trip',id};dtab=tab||'res';drawer()}
 function openClient(id){open={type:'client',id};drawer()}
 function closeAll(){open=null;$('#dr').classList.remove('on');$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');document.body.style.overflow=''}
-function tripHTML(t){const c=A.client(t.clientId),D=A.DEST[t.dest],cur=STEPS.indexOf(t.status),m=member(t.advisor),end=iso(addDays(parse(t.start),t.nights));
+/* ---------- dossier voyage, façon espace client ---------- */
+const FRISE=[['devis','Devis'],['signe','Signé'],['acompte','Acompte'],['solde','Solde'],['voyage','Départ']];
+const FRI={demande:-1,devis:0,signe:1,acompte:2,solde:3,voyage:4,termine:5};
+const docURL=(t,ty)=>`doc.html?type=${ty}&ref=${encodeURIComponent(t.id)}`;
+const cta=(label,attrs,cls='')=>`<button class="btn cta ${cls}" ${attrs}><span>${label}</span><i>${ic('arrow','s')}</i></button>`;
+const ring=(pct,lbl,sz=74)=>{const r=sz/2-5,C=2*Math.PI*r;return `<span class="ring" style="--s:${sz}px"><svg viewBox="0 0 ${sz} ${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" class="bg"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(100,Math.max(0,pct))/100)}"/></svg><b>${Math.round(pct)}<small>%</small></b>${lbl?`<em>${lbl}</em>`:''}</span>`};
+function nextOf(t,c){const P=A.payPlan(t),D=A.DEST[t.dest]||{n:''};
+  return{demande:['À faire','Préparer le devis sur mesure',`${D.n} · ${plural(t.pax.g,'golfeur')} · ${t.nights} nuits${t.callback?' · rappel demandé : '+t.callback.slot.toLowerCase():''}`,cta('Ouvrir l\'atelier de devis',`data-qopen="${t.id}"`)],
+   devis:['En attente du client','Signature du devis en ligne',`${eur(t.total)} · envoyé ${ago(t.created)} · valable 7 jours`,cta(`Écrire à ${esc(c.first)}`,'data-dt="msg"')],
+   signe:['À encaisser',`Acompte de ${eur(Math.max(0,P.deposit-P.paid))} · ${P.pct} %`,P.link?`Lien de paiement envoyé ${ago(P.link.sentAt)} · démonstration`:`${P.depositDue?'Au plus tard le '+fmtD(P.depositDue):'À la signature'} · virement ou paiement en ligne`,cta('Envoyer un lien de paiement',`data-plink="${t.id}"`)],
+   acompte:['À encaisser',`Solde de ${eur(P.rest)} avant le ${fmtD(A.dueDate(t))}`,`Échéance ${inDays(A.dueDate(t))} · ${P.balanceDays} jours avant le départ`,cta('Relancer le solde','data-a="remind"')],
+   solde:['Tout est prêt','Le carnet de voyage est disponible',`Départ ${inDays(t.start)} · ${esc(t.hotel)}`,`<a class="btn cta" href="${docURL(t,'carnet')}" target="_blank" rel="noopener"><span>Ouvrir le carnet</span><i>${ic('arrow','s')}</i></a>`],
+   voyage:['En voyage',`${esc(c.first)} est à ${esc(D.n)}`,'Assistance 7j/7 au 04 78 39 48 20',cta(`Écrire à ${esc(c.first)}`,'data-dt="msg"')],
+   termine:['Voyage terminé','Demander un avis et proposer le prochain voyage','Le client garde son profil et ses préférences',cta('Nouveau devis pour ce client',`data-qnew="${c.id}"`)]}[t.status]||['','','','']}
+const DTABS=[['res','Aperçu'],['fac','Devis et facture'],['pay','Paiements'],['prg','Programme'],['car','Carnet'],['msg','Messages'],['pf','Profil client'],['docs','Documents'],['log','Journal']];
+function payTab(t,c){const P=A.payPlan(t),p={...A.PAY_DEF,...(t.pay||{})},pays=t.payments.slice().sort((a,b)=>a.at<b.at?1:-1),pct=t.total?P.paid/t.total*100:0,L=P.link;
+  const depOk=t.payments.some(x=>x.kind==='acompte'),solOk=P.rest<=0&&t.total>0;
+  return `<div class="demo-b">${ic('lock','s')}<span><b>Démonstration.</b> Les liens, le RIB et la page de paiement sont factices : aucun argent ne circule.</span></div>
+  <section class="card pz"><div class="pz-h">${ring(pct,'réglé',96)}<div><span class="lbl">Échéancier</span><h3>${eur(P.paid)} <em>réglés sur ${eur(t.total)}</em></h3><p class="mute sm">${P.custom?'Conditions sur mesure':'Conditions standard : 30 % à la signature, solde 30 jours avant le départ'}</p></div></div>
+   <ol class="pz-l"><li class="${depOk?'ok':''}"><span class="d">${depOk?ic('check','s'):'1'}</span><div><b>Acompte · ${P.pct} %</b><small>${depOk?'Réglé':P.depositDue?'Au plus tard le '+fmtD(P.depositDue):'À la signature du devis'}</small></div><b class="tn">${eur(P.deposit)}</b><span class="pill ${depOk?'ok':t.status==='signe'?'w':'n'}">${depOk?'Réglé':t.status==='signe'?'À régler':'À venir'}</span></li>
+   <li class="${solOk?'ok':''}"><span class="d">${solOk?ic('check','s'):'2'}</span><div><b>Solde · ${100-P.pct} %</b><small>${solOk?'Réglé':'Avant le '+fmtD(A.dueDate(t))+' · '+P.balanceDays+' jours avant le départ'}</small></div><b class="tn">${eur(P.balance)}</b><span class="pill ${solOk?'ok':depOk?'w':'n'}">${solOk?'Réglé':depOk?'À régler':'À venir'}</span></li></ol></section>
+  <div class="pz-g">
+  <section class="card"><span class="lbl">Conditions</span><h3 class="h3">Acompte <em>et échéances</em></h3>
+   <div class="frm" style="margin-top:14px"><div class="field c6"><span>Acompte</span><div class="seg"><button data-paym="pct" aria-pressed="${p.depositAmt==null||p.depositAmt===''}">En %</button><button data-paym="amt" aria-pressed="${p.depositAmt!=null&&p.depositAmt!==''}">Montant fixe</button></div></div>
+    ${p.depositAmt!=null&&p.depositAmt!==''?`<label class="field"><span>Montant de l'acompte (€)</span><input class="inp" type="number" min="0" step="10" data-pay="depositAmt" data-k="py-${t.id}-amt" value="${esc(p.depositAmt)}"></label>`:`<label class="field"><span>Pourcentage</span><div class="pct"><input class="inp" type="number" min="0" max="100" step="5" data-pay="depositPct" data-k="py-${t.id}-pct" value="${esc(p.depositPct)}"><em>%</em></div></label>`}
+    <label class="field"><span>Acompte à régler avant</span><input class="inp" type="date" data-pay="depositDue" data-k="py-${t.id}-dd" value="${esc(p.depositDue||'')}"></label>
+    <label class="field"><span>Solde, jours avant le départ</span><input class="inp" type="number" min="0" max="120" data-pay="balanceDays" data-k="py-${t.id}-bd" value="${esc(p.balanceDays)}"></label>
+    <div class="field"><span>Moyens proposés</span><div class="chips">${[['virement','Virement'],['lien','Lien de paiement en ligne'],['cb','Carte par téléphone']].map(m=>`<button class="chip" data-paymeth="${m[0]}" aria-pressed="${(p.methods||[]).includes(m[0])}">${m[1]}</button>`).join('')}</div></div>
+    <label class="field c6"><span>Note sur le devis (facultatif)</span><input class="inp" data-pay="note" data-k="py-${t.id}-note" value="${esc(p.note||'')}" placeholder="Ex. solde en deux fois possible"></label></div>
+   <p class="mute sm" style="margin-top:12px">Le devis, la facture et les emails du client suivent ces conditions.${t.pay?` <button class="lnk2" data-payreset="${t.id}">Revenir aux conditions standard</button>`:''}</p></section>
+  <section class="card plk"><span class="lbl">Paiement en ligne</span><h3 class="h3">Lien <em>de paiement</em></h3>
+   ${L?`<div class="plk-u"><code>${esc(L.url)}</code><button class="btn g s" data-copy="${esc(L.url)}" data-copymsg="Lien copié">${ic('copy','s')}Copier</button></div><p class="mute sm">${L.kind==='solde'?'Solde':'Acompte'} de <b>${eur(L.amount)}</b> · envoyé ${ago(L.sentAt)} à ${esc(c.email)}</p>`:`<p class="mute sm" style="margin:8px 0 14px">Un lien sécurisé façon Stripe, envoyé par email : carte, Apple Pay ou Google Pay.</p>`}
+   <div class="quick">${cta(L?'Renvoyer un lien':'Générer et envoyer le lien',`data-plink="${t.id}"`)}<button class="btn g s" data-pv="mail" data-t="${t.id}">${ic('mail','s')}Aperçu de l'email</button><button class="btn g s" data-pv="page" data-t="${t.id}">${ic('card','s')}Page de paiement</button></div>
+   <div class="rib"><span class="lbl m">Virement bancaire</span><p><b>A Golfing Experience SARL</b></p><p class="tn">IBAN FR76 •••• •••• •••• •••• •••• ••• <i>à renseigner</i></p><p class="tn">BIC •••••••• <i>à renseigner</i></p><p class="mute sm">Référence à indiquer : <b>${esc(t.id)}</b></p></div></section></div>
+  <section class="card"><span class="lbl">Encaissements</span><h3 class="h3">Enregistrer <em>un paiement reçu</em></h3>
+   <form class="frm payrec" id="prf" style="margin-top:14px"><label class="field"><span>Type</span><select class="inp" name="k"><option value="acompte" ${depOk?'':'selected'}>Acompte</option><option value="solde" ${depOk?'selected':''}>Solde</option></select></label>
+    <label class="field"><span>Montant (€)</span><input class="inp" name="a" type="number" min="0" step="1" value="${depOk?P.rest:Math.max(0,P.deposit-P.paid)}"></label>
+    <label class="field"><span>Moyen</span><select class="inp" name="m">${['Virement','Lien de paiement','Carte bancaire','Chèque'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+    <div class="field"><span>&nbsp;</span><button class="btn">${ic('check','s')}Enregistrer</button></div></form>
+   <ul class="pay-h">${pays.map(x=>`<li><span class="ti">${ic(x.kind==='acompte'?'euro':'wallet')}</span><div><b>${x.kind==='acompte'?'Acompte':'Solde'} · ${esc(x.method||'')}</b><small>${fmtD(x.at.slice(0,10))} · ${ago(x.at)}</small></div><b class="tn">${eur(x.amount)}</b></li>`).join('')||`<li class="mute sm">Aucun paiement reçu pour l'instant.</li>`}</ul></section>`}
+function pfTab(c){const p=A.profile(c),L=A.pfLabel,X=A.PFX,done=A.pfDone(p);
+  const row=(k,v)=>`<div><span class="lbl m">${k}</span><b>${v||'<span class="mute">—</span>'}</b></div>`;
+  const tags=a=>a.filter(Boolean).map(x=>`<span class="tg">${esc(x)}</span>`).join('');
+  return `<section class="card pf-h"><div class="pf-idx"><span class="lbl">Index</span><b class="fig">${A.idxFmt(p.idx)}</b><p>${A.idxCat(p.idx)}${p.club?' · '+esc(p.club):''}</p></div>${ring(done,'profil',96)}<div class="pf-s"><span class="lbl m">En une ligne</span><p>${esc(A.pfSummary(c))||'Profil à compléter avec le client.'}</p></div></section>
+  <div class="pf-g"><section class="card"><span class="lbl">Le golf</span><div class="kv2">${row('Fréquence',esc(L(X.FREQ,p.freq)))}${row('Départs',esc(L(X.TEE,p.tee)))}${row('Voiturette',p.cart==null?'':p.cart?'Oui':'Non')}${row('Clubs',p.rent?'Location ('+(p.hand==='gaucher'?'gaucher':'droitier')+')':'Les siens')}</div><div class="tgs">${tags(p.style.map(x=>L(X.STYLE,x)))}</div></section>
+  <section class="card"><span class="lbl">La chambre</span><div class="kv2">${row('Lit',esc(L(X.BED,p.bed)))}${row('Étage',esc(L(X.FLOOR,p.floor)))}${row('Vue',esc(L(X.VIEW,p.view)))}${row('Occasion',esc(L(X.OCC,p.occ))+(p.occDate?' · '+fmtD(p.occDate):''))}</div></section>
+  <section class="card"><span class="lbl">Table et voyage</span><div class="kv2">${row('Aéroport',esc(L(X.AIR,p.air)))}${row('Classe',esc(L(X.CLS,p.cls)))}${row('Allergie',esc(p.allergy))}${row('Accompagnants',p.nong?plural(p.nong,'non-golfeur'):'')}</div><div class="tgs">${tags(p.diet.map(x=>L(X.DIET,x)))}</div></section>
+  <section class="card"><span class="lbl">Notes de l'équipe</span><textarea class="inp" data-cnote="${c.id}" data-k="cn2-${c.id}" rows="5" style="margin-top:10px" placeholder="Préférences, habitudes, partenaires de jeu…">${esc(c.notes||'')}</textarea><p class="mute sm" style="margin-top:6px">Le client remplit son profil depuis son espace ; Claude le lit aussi.</p></section></div>`}
+function docsTab(t){const em=A.st().emails.filter(e=>e.tripId===t.id),cnf=['signe','acompte','solde','voyage','termine'].includes(t.status);
+  const D=[['devis','Devis',t.id.replace('AGE','DV'),'contract',t.status!=='demande'],['facture','Facture',t.id.replace('AGE','FA'),'invoice',cnf],['carnet','Carnet de voyage',t.id,'book',['solde','voyage','termine'].includes(t.status)]];
+  return `<div class="dcs">${D.map(d=>`<div class="dc ${d[4]?'':'off'}"><span class="dc-i">${ic(d[3])}</span><div><b>${d[1]}</b><small>N° ${esc(d[2])} · ${d[4]?'visible par le client':'pas encore envoyé'}</small></div><a class="btn g s" href="${docURL(t,d[0])}" target="_blank" rel="noopener">${ic('eye','s')}Ouvrir</a></div>`).join('')}</div>
+  <section class="card" style="margin-top:16px"><span class="lbl">Emails</span><h3 class="h3">Envoyés <em>au client</em></h3><ul class="pay-h">${em.map(e=>`<li><span class="ti">${ic('mail')}</span><div><b>${esc((A.MAILS[e.kind]||['Message'])[0])}</b><small>${fmtD(e.at.slice(0,10))} · ${ago(e.at)}</small></div><button class="btn g s" data-emv="${e.id}">${ic('eye','s')}Lire</button></li>`).join('')||'<li class="mute sm">Aucun email.</li>'}</ul></section>`}
+function tripHTML(t){const c=A.client(t.clientId)||{first:'',last:'',email:''},D=A.DEST[t.dest]||{n:'',country:''},m=member(t.advisor),end=iso(addDays(parse(t.start),t.nights)),fi=FRI[t.status]??-1,P=A.payPlan(t),dl=daysTo(t.start),nx=nextOf(t,c);
   const acts=[];if(t.status==='demande')acts.push(['devis','Envoyer le devis','send']);if(t.status==='devis')acts.push(['sign','Marquer comme signé','contract']);if(t.status==='signe')acts.push(['payA','Acompte reçu','euro']);if(t.status==='acompte')acts.push(['remind','Relancer le solde','bell'],['payS','Solde reçu','wallet']);if(t.callback)acts.push(['cb','Rappel effectué','phone']);
+  const o=t.opts||{},opts=[o.transfer&&'Transferts privés',o.cart&&'Voiturettes',o.flights&&'Vols',o.insurance&&'Assurance annulation'].filter(Boolean);
   const tabs={
-   res:`<div class="kv"><div><span class="lbl m">Client</span><div class="who" style="margin-top:4px">${cmono(c,'sm')}<div><b>${esc(cname(c))}</b><span>${esc(c.email)}</span></div></div><div class="quick" style="margin-top:10px">${c.phone?`<a class="btn g s" href="tel:${esc(c.phone.replace(/\s/g,''))}">${ic('phone','s')}${esc(c.phone)}</a>`:''}<button class="btn g s" data-client="${c.id}">${ic('user','s')}Fiche</button></div></div>
-     <div><span class="lbl m">Séjour</span><b>${fmtD(t.start)}</b><p>au ${fmtD(end)} · ${t.nights} nuits</p><p>${plural(t.pax.g,'golfeur')}${t.pax.n?`, ${plural(t.pax.n,'accompagnant')}`:''}</p></div>
-     <div><span class="lbl m">Montant</span>${money(t.total)}<div class="prog" style="margin-top:10px"><i style="width:${t.total?Math.min(100,A.paid(t)/t.total*100):0}%"></i></div><p style="margin-top:6px">Réglé ${eur(A.paid(t))} · reste ${eur(t.total-A.paid(t))}</p></div>
-     <div><span class="lbl m">Conseiller</span><div class="who" style="margin-top:4px">${mono(m,'sm')}<div><b>${esc(m?m.n:'')}</b><span>${t.signed?'Signé le '+fmtD(t.signed.at.slice(0,10)):'Non signé'}</span></div></div></div></div>
-     <h4 style="font-size:22px;margin:26px 0 14px">Modifier <em>le dossier</em></h4>
-     <div class="frm"><label class="field"><span>Date de départ</span><input class="inp" type="date" data-tf="start" data-k="tf-${t.id}-start" value="${t.start}"></label>
+   res:`<section class="card"><span class="lbl">Le séjour</span><div class="kv2" style="margin-top:12px"><div><span class="lbl m">Dates</span><b>${fmtD(t.start)}</b><p>au ${fmtD(end)} · ${t.nights} nuits</p></div><div><span class="lbl m">Voyageurs</span><b>${plural(t.pax.g,'golfeur')}</b><p>${t.pax.n?plural(t.pax.n,'accompagnant'):'Chambre '+(t.room==='single'?'individuelle':'double ou twin')}</p></div><div><span class="lbl m">Hôtel</span><b>${esc(t.hotel)}</b><p>${esc(t.board||'')}</p></div><div><span class="lbl m">Golf</span><b>${plural(t.days.filter(d=>d.g).length,'parcours','parcours')}</b><p>${opts.join(', ')||'Sans option'}</p></div></div></section>
+     <section class="card"><span class="lbl">Modifier</span><h3 class="h3">Le <em>dossier</em></h3>
+     <div class="frm" style="margin-top:14px"><label class="field"><span>Date de départ</span><input class="inp" type="date" data-tf="start" data-k="tf-${t.id}-start" value="${t.start}"></label>
       <div class="field"><span>Nuits</span><div class="stp"><button type="button" data-tstep="nights:-1" aria-label="Une nuit de moins">${ic('minus','s')}</button><input type="number" min="1" max="30" data-tf="nights" data-k="tf-${t.id}-n" value="${t.nights}" aria-label="Nuits"><button type="button" data-tstep="nights:1" aria-label="Une nuit de plus">${ic('plus','s')}</button></div></div>
       <div class="field"><span>Golfeurs</span><div class="stp"><button type="button" data-tstep="g:-1" aria-label="Un golfeur de moins">${ic('minus','s')}</button><input type="number" min="1" data-tf="g" data-k="tf-${t.id}-g" value="${t.pax.g}" aria-label="Golfeurs"><button type="button" data-tstep="g:1" aria-label="Un golfeur de plus">${ic('plus','s')}</button></div></div>
       <div class="field"><span>Accompagnants</span><div class="stp"><button type="button" data-tstep="n:-1" aria-label="Un accompagnant de moins">${ic('minus','s')}</button><input type="number" min="0" data-tf="n" data-k="tf-${t.id}-na" value="${t.pax.n||0}" aria-label="Accompagnants"><button type="button" data-tstep="n:1" aria-label="Un accompagnant de plus">${ic('plus','s')}</button></div></div>
       <label class="field"><span>Conseiller</span><select class="inp" data-tf="advisor" data-k="tf-${t.id}-adv">${team().map(x=>`<option value="${x.id}" ${t.advisor===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>
       <label class="field"><span>Étape</span><select class="inp" data-tf="status" data-k="tf-${t.id}-st">${A.STATUS.map(x=>`<option value="${x[0]}" ${t.status===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select></label></div>
-     <p class="mute sm" style="margin-top:10px">${t.invoiceLines?'La facture a des lignes modifiées à la main : son total ne change pas avec le séjour.':'Le prix se recalcule tout seul quand le séjour change.'}</p>`,
-   prg:`<ul class="prg">${t.days.map(d=>`<li class="${d.g?'g':''}"><small>${fmtDS(d.d)}</small>${ic(d.g?'flag':'pin','s')}<span>${esc(d.t)}</span>${d.tee?`<i>Départ ${d.tee}</i>`:'<span></span>'}</li>`).join('')}</ul>`,
-   fac:`<p class="mute sm" style="margin-bottom:14px">Modifiez une ligne : la facture et le devis du client se mettent à jour aussitôt.</p>${editorHTML(t)}
-     <div class="quick" style="margin-top:18px">${['devis','facture','carnet'].map(k=>`<button class="btn g s" data-docgo="${t.id}|${k}">${ic(DTY[k][1],'s')}${DTY[k][0]}</button>`).join('')}<a class="btn s" href="${pdfURL(t,['signe','acompte','solde','voyage','termine'].includes(t.status)?'facture':'devis')}" target="_blank" rel="noopener">${ic('download','s')}PDF</a></div>`,
-   msg:`<div class="msgs">${t.messages.map(x=>{const w=x.from==='agence'?member(x.who):null;return `<div class="msg ${x.from==='agence'?'ag':'cl'}">${esc(x.text)}<small>${x.from==='agence'?esc(w?w.n:'Agence'):esc(c.first)} · ${ago(x.at)}</small></div>`}).join('')||`<div class="empty">${ic('chat')}Aucun message.</div>`}</div><form class="cin" id="dmf"><input class="inp" id="dmi" data-k="dmi-${t.id}" placeholder="Répondre à ${esc(c.first)}…" autocomplete="off" aria-label="Réponse"><button class="btn" aria-label="Envoyer">${ic('send','s')}</button></form>`,
-   log:`<ul class="feed">${A.st().activity.filter(a=>a.tripId===t.id).map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul>`};
+     <p class="mute sm" style="margin-top:10px">${t.invoiceLines?'Le devis a des lignes sur mesure : son total ne change pas avec le séjour.':'Le prix se recalcule tout seul quand le séjour change.'}</p></section>
+     <section class="card"><span class="lbl">Récemment</span><ul class="feed" style="margin-top:6px">${A.st().activity.filter(a=>a.tripId===t.id).slice(0,4).map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul></section>`,
+   fac:`<section class="card"><div class="fac-h"><div><span class="lbl">${t.invoiceLines?'Sur mesure':'Calcul automatique'}</span><h3 class="h3">Lignes <em>du devis</em></h3><p class="mute sm">Chaque modification met à jour le devis et la facture du client, aussitôt.</p></div>${cta('Ouvrir dans l\'atelier',`data-qopen="${t.id}"`)}</div>${editorHTML(t)}</section>
+     <div class="quick" style="margin:16px 0">${['devis','facture','carnet'].map(k=>`<button class="btn g s" data-docgo="${t.id}|${k}">${ic(DTY[k][1],'s')}${DTY[k][0]}</button>`).join('')}<a class="btn s" href="${pdfURL(t,['signe','acompte','solde','voyage','termine'].includes(t.status)?'facture':'devis')}" target="_blank" rel="noopener">${ic('download','s')}PDF</a></div>
+     <div class="paper-in">${A.doc(t,['signe','acompte','solde','voyage','termine'].includes(t.status)?'facture':'devis')}</div>`,
+   pay:payTab(t,c),
+   prg:`<section class="card"><span class="lbl">Jour après jour</span><h3 class="h3">Le <em>programme</em></h3><ul class="prg2">${t.days.map((d,k)=>{const x=parse(d.d);return `<li class="${d.g?'g':''}"><span class="d"><b class="tn">${x.getDate()}</b><small>${fmtDS(d.d).split(' ')[0]}</small></span><span class="dot">${ic(d.g?'flag':'pin','s')}</span><div><b>${esc(d.t)}</b><small>Jour ${k+1}</small></div>${d.tee?`<i class="tn">Départ ${d.tee}</i>`:'<span></span>'}</li>`}).join('')}</ul></section>`,
+   car:`<div class="fac-h" style="margin-bottom:14px"><div><span class="lbl">Carnet de voyage</span><h3 class="h3">Ce que <em>${esc(c.first)}</em> emporte</h3><p class="mute sm">${['solde','voyage','termine'].includes(t.status)?'Disponible dans son espace client.':'Il sera envoyé au client dès le solde réglé.'}</p></div><a class="btn cta" href="${docURL(t,'carnet')}" target="_blank" rel="noopener"><span>Ouvrir le carnet</span><i>${ic('arrow','s')}</i></a></div><div class="paper-in">${A.doc(t,'carnet')}</div>`,
+   msg:`<section class="card"><div class="msgs">${t.messages.map(x=>{const w=x.from==='agence'?member(x.who):null;return `<div class="msg ${x.from==='agence'?'ag':'cl'}">${esc(x.text)}<small>${x.from==='agence'?esc(w?w.n:'Agence'):esc(c.first)} · ${ago(x.at)}</small></div>`}).join('')||`<div class="empty">${ic('chat')}Aucun message.</div>`}</div><form class="cin" id="dmf"><input class="inp" id="dmi" data-k="dmi-${t.id}" placeholder="Répondre à ${esc(c.first)}…" autocomplete="off" aria-label="Réponse"><button class="btn" aria-label="Envoyer">${ic('send','s')}</button></form></section>`,
+   pf:pfTab(c),
+   docs:docsTab(t),
+   log:`<section class="card"><span class="lbl">Journal du dossier</span><h3 class="h3">Qui a fait <em>quoi</em></h3><ul class="feed" style="margin-top:8px">${A.st().activity.filter(a=>a.tripId===t.id).map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul></section>`};
   if(!tabs[dtab])dtab='res';
-  return `<div class="dh"><img src="${esc(AGE.img(t.img))}" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in"><div><p class="k">${esc(t.id)} <span class="pill ${({demande:'r',devis:'w',signe:'w',solde:'ok',voyage:'ok'})[t.status]||'b'}">${esc(A.SL[t.status])}</span></p><h2>${esc(cname(c))}</h2><p>${esc(t.hotel)}, ${esc(D.n)} · ${fmtD(t.start)}</p></div>${money(t.total)}</div></div>
-  <div class="db"><div class="steps">${STEPS.map((k,i)=>`<div class="${i<=cur?'on':''} ${i===cur?'cur':''}">${esc(A.SL[k])}</div>`).join('')}</div>
-   ${acts.length?`<div class="acts">${acts.map(a=>`<button class="btn s" data-a="${a[0]}">${ic(a[2],'s')}${a[1]}</button>`).join('')}</div>`:''}
-   <div class="tabs">${[['res','Dossier'],['prg','Programme'],['fac','Facture'],['msg','Messages'],['log','Journal']].map(x=>`<button data-dt="${x[0]}" aria-pressed="${dtab===x[0]}">${x[1]}${x[0]==='msg'&&t.messages.length?` · ${t.messages.length}`:''}</button>`).join('')}</div><div id="dtc">${tabs[dtab]}</div></div>`}
+  const unread=t.messages.length&&t.messages[t.messages.length-1].from==='client';
+  return `<div class="db dz"><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button>
+  <section class="dz-hero"><img src="${esc(AGE.img(t.img))}" alt=""><div class="dz-top"><span class="dz-st">${esc(A.SL[t.status])}</span>${dl>=0&&t.status!=='termine'?`<span class="dz-cd"><b class="tn">${dl}</b><small>jour${dl>1?'s':''} avant<br>le départ</small></span>`:''}</div>
+   <div class="dz-bot"><span class="dz-k">${esc(t.id)} · ${esc(D.n)}</span><h2>${esc(t.hotel)}</h2><p>${esc(cname(c))} · ${fmtD(t.start)} → ${fmtD(end)} · ${t.nights} nuits · ${plural(t.pax.g,'golfeur')}${t.pax.n?' + '+t.pax.n:''}</p>
+    <div class="dz-fr">${FRISE.map(([k,l],i)=>`<div class="${i<=fi?'on':''} ${i===fi?'cur':''}"><i></i><span>${l}</span></div>`).join('')}</div></div>
+   <div class="dz-amt">${money(t.total)}<small>${P.paid?eur(P.paid)+' réglés':'Rien de réglé'}</small></div></section>
+  <div class="dz-g"><div class="dz-main">
+   <section class="card dz-nx"><span class="ti">${ic(t.status==='signe'||t.status==='acompte'?'wallet':t.status==='demande'?'contract':'flag')}</span><div><span class="lbl">${nx[0]}</span><h3>${nx[1]}</h3><p>${nx[2]}</p></div>${nx[3]}</section>
+   ${acts.length?`<div class="acts">${acts.map(a=>`<button class="btn s g" data-a="${a[0]}">${ic(a[2],'s')}${a[1]}</button>`).join('')}</div>`:''}
+   <div class="tabs dz-tabs" role="tablist">${DTABS.map(x=>`<button data-dt="${x[0]}" aria-pressed="${dtab===x[0]}">${x[1]}${x[0]==='msg'&&t.messages.length?`<span class="n ${unread?'h':''}">${t.messages.length}</span>`:''}</button>`).join('')}</div>
+   <div id="dtc">${tabs[dtab]}</div></div>
+  <aside class="dz-side">
+   <section class="card dz-cl"><div class="who">${cmono(c,'lg')}<div><span class="lbl">Client</span><b>${esc(cname(c))}</b><span>${esc(c.city||'')}${A.profile(c).idx!=null?' · index '+A.idxFmt(A.profile(c).idx):''}</span></div></div>
+    <p class="dz-ln">${ic('mail','s')}<span>${esc(c.email||'')}</span></p>${c.phone?`<p class="dz-ln">${ic('phone','s')}<a href="tel:${esc(c.phone.replace(/\s/g,''))}">${esc(c.phone)}</a></p>`:''}
+    ${A.pfSummary(c,true)?`<div class="tgs">${A.pfSummary(c,true).split(' · ').map(x=>`<span class="tg">${esc(x)}</span>`).join('')}</div>`:''}
+    <div class="quick"><button class="btn g s" data-client="${c.id}">${ic('user','s')}Fiche</button><button class="btn g s" data-act="seeas" data-c="${c.id}">${ic('eye','s')}Son espace</button></div></section>
+   <section class="card dz-adv"><div class="who">${mono(m,'lg',true)}<div><span class="lbl">Conseiller</span><b>${esc(m?m.n:'')}</b><span>${t.signed?'Signé le '+fmtD(t.signed.at.slice(0,10)):'Devis non signé'}</span></div></div></section>
+   <section class="card dz-sum"><span class="lbl">En bref</span><div class="dz-pay">${ring(t.total?P.paid/t.total*100:0,'réglé',84)}<div><p><span>Total TTC</span><b class="tn">${eur(t.total)}</b></p><p><span>Acompte ${P.pct} %</span><b class="tn">${eur(P.deposit)}</b></p><p><span>Reste</span><b class="tn">${eur(P.rest)}</b></p></div></div></section>
+   <section class="card dz-qa"><span class="lbl">Actions rapides</span><div class="qa-l">
+    <button data-sendq="${t.id}">${ic('send')}<span>Envoyer le devis</span>${ic('right','s')}</button>
+    <button data-a="remind">${ic('bell')}<span>Relancer le solde</span>${ic('right','s')}</button>
+    <button data-plink="${t.id}">${ic('link')}<span>Envoyer un lien de paiement</span>${ic('right','s')}</button>
+    <a href="${docURL(t,'carnet')}" target="_blank" rel="noopener">${ic('book')}<span>Ouvrir le carnet</span>${ic('ext','s')}</a>
+    <button data-dt="msg">${ic('chat')}<span>Écrire au client</span>${ic('right','s')}</button>
+    <button data-qopen="${t.id}">${ic('pen')}<span>Atelier de devis</span>${ic('right','s')}</button></div></section>
+  </aside></div></div>`}
+
 function clientHTML(c){const ts=A.tripsOf(c.id),v=ts.reduce((a,t)=>a+t.total,0),p=ts.reduce((a,t)=>a+A.paid(t),0),img=(ts[ts.length-1]||{}).img||'couple';
   const log=A.st().activity.filter(a=>ts.some(t=>t.id===a.tripId)||a.who==='client:'+c.id).slice(0,12);
   return `<div class="dh"><img src="${esc(AGE.img(img))}" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in">${cmono(c,'xl')}<div><p class="k">Client ${c.group?'· groupe':''} · ${since(c.since)}</p><h2>${esc(cname(c))}</h2><p>${esc(c.city||'')}${c.idx?' · index '+esc(c.idx):''}</p></div></div></div>
-  <div class="db"><div class="quick" style="margin-top:0">${c.phone?`<a class="btn s" href="tel:${esc(c.phone.replace(/\s/g,''))}">${ic('phone','s')}Appeler</a>`:''}<a class="btn g s" href="mailto:${esc(c.email)}">${ic('mail','s')}Écrire</a>${ts.length?`<button class="btn g s" data-opent="${ts[ts.length-1].id}" data-tab="msg">${ic('chat','s')}Messages</button>`:''}<button class="btn g s" data-act="seeas" data-c="${c.id}">${ic('eye','s')}Voir son espace</button></div>
+  <div class="db"><div class="quick" style="margin-top:0">${c.phone?`<a class="btn s" href="tel:${esc(c.phone.replace(/\s/g,''))}">${ic('phone','s')}Appeler</a>`:''}<a class="btn g s" href="mailto:${esc(c.email)}">${ic('mail','s')}Écrire</a>${ts.length?`<button class="btn g s" data-opent="${ts[ts.length-1].id}" data-tab="msg">${ic('chat','s')}Messages</button>`:''}<button class="btn g s" data-act="seeas" data-c="${c.id}">${ic('eye','s')}Voir son espace</button><button class="btn s" data-qnew="${c.id}">${ic('pen','s')}Nouveau devis</button></div>
    <div class="cl-st"><div><span class="lbl m">Voyages</span><span class="fig">${ts.length}</span></div><div><span class="lbl m">Volume total</span>${money(v)}</div><div><span class="lbl m">Réglé</span>${money(p)}</div></div>
    <div class="docs" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)"><div>
     <h4 style="font-size:22px;margin-bottom:10px">Voyages</h4>${ts.map(t=>`<div class="cl-tr" data-opent="${t.id}"><img src="${esc(AGE.img(t.img))}" alt=""><div><h4>${esc(t.hotel)}</h4><p>${fmtD(t.start)} · ${t.nights} nuits · ${esc(A.SL[t.status])}</p></div>${money(t.total)}</div>`).join('')||`<div class="empty">${ic('trips')}Pas encore de voyage.</div>`}
@@ -619,7 +793,7 @@ function closeSheet(){$('#sheet').classList.remove('on');if(!open)$('#scrim').cl
 function moreSheet(){const ios=/iphone|ipad/i.test(navigator.userAgent),st=matchMedia('(display-mode:standalone)').matches;
   sheet(`<div class="sh-h"><div><span class="lbl">AGE Studio</span><h3>${esc(me.n)}<em>, que voulez-vous ouvrir ?</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
   <div class="sh-b"><button class="more-q" data-act="pal">${ic('search','s')}<span>Rechercher un client, un dossier…</span></button>
-  <p class="more-g">Agence</p><div class="more">${[['clients','Clients','clients'],['photos','Photos','image'],['mail','Emails','mail'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}" aria-current="${view===x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a></div>
+  <p class="more-g">Agence</p><div class="more">${[['quote','Atelier de devis','pen'],['clients','Clients','clients'],['photos','Photos','image'],['mail','Emails','mail'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}" aria-current="${view===x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a></div>
   <p class="more-g">Équipe</p><div class="more-t">${team().map(m=>`<button data-go="me" data-gm="${esc(m.id)}">${mono(m,'sm dk',true)}<span>${esc(m.n)}${m.id===me.id?'<small>vous</small>':''}</span></button>`).join('')}<button data-go="team" data-tt="journal">${ic('clock')}<span>Journal</span></button><button data-act="invite">${ic('plus')}<span>Inviter</span></button></div>
   <p class="more-g">Données</p><div class="mode-m"><div class="mode" role="group" aria-label="Données affichées"><button data-act="mode" aria-pressed="${A.mode()==='demo'}" ${A.mode()==='demo'?'disabled':''}>Démo</button><button data-act="mode" aria-pressed="${A.mode()==='live'}" ${A.mode()==='live'?'disabled':''}>Réel</button></div><span class="mute sm">${A.mode()==='live'?(A.live&&A.live.on?'Version réelle, en direct':'Version réelle'):'Démonstration : rien n\'est envoyé aux clients'}</span></div>
   <button class="more-x" data-act="leave">${ic('logout','s')}Changer de membre</button>
@@ -680,7 +854,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
     if(a==='payS'){A.pay(t.id,'solde','Virement');toast('Solde enregistré, carnet envoyé')}
     if(a==='remind'){A.remind(t.id);toast('Relance envoyée')}
     if(a==='cb')doTodo('cb',t.id);return}
-  if(d.dt){dtab=d.dt;drawer(true);$('.db').scrollTop=0;return}
+  if(d.dt){dtab=d.dt;const db0=$('#dr .db'),y0=db0?db0.scrollTop:0;drawer(true);const db=$('#dr .db'),tb=$('.dz-tabs');if(db){db.scrollTop=tb?Math.min(y0,Math.max(0,tb.offsetTop-16)):0}return}
   if(d.todo){doTodo(d.todo,d.id);return}
   if(d.payk){const t=A.trip(d.id),c=A.client(t.clientId);if(d.payk==='acompte'&&!t.signed)t.signed={at:nowISO(),name:cname(c)};A.pay(d.id,d.payk,'Virement');toast(d.payk==='acompte'?'Acompte enregistré':'Solde enregistré, carnet envoyé');return}
   if(d.open){if(b.closest('#dr')&&open&&open.type==='trip'&&open.id===d.open)return;openTrip(d.open);return}
@@ -724,7 +898,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.con
 document.addEventListener('change',e=>{const i=e.target;if(!me)return;
   if(i.dataset.limp!==undefined||i.dataset.gimp!==undefined){const fs=[...i.files];i.value='';importFiles(fs,i.dataset.gimp||null);return}
   if(i.dataset.tagf){const o=curOffer();if(o&&i.value.trim()){const v=i.value;i.value='';addTag(o,i.dataset.tagf,v)}return}
-  if(i.dataset.l!==undefined&&i.dataset.t){const t=A.trip(i.dataset.t),L=linesOf(t),f=+i.dataset.f;L[+i.dataset.l][f]=f>=2?Math.max(0,+i.value||0):i.value;setLines(t,L);A.logAct(`Facture ${t.id.replace('AGE','FA')} modifiée : ${L[+i.dataset.l][0]} (${eur(t.total)})`,'facture',t.id);A.save();toast('Facture mise à jour chez le client');return}
+  if(i.dataset.l!==undefined&&i.dataset.t){const t=A.trip(i.dataset.t),L=linesOf(t),f=+i.dataset.f;L[+i.dataset.l][f]=f===2?Math.max(0,+i.value||0):f===3?(+i.value||0):i.value;setLines(t,L);A.logAct(`Facture ${t.id.replace('AGE','FA')} modifiée : ${L[+i.dataset.l][0]} (${eur(t.total)})`,'facture',t.id);A.save();toast('Facture mise à jour chez le client');return}
   if(i.dataset.of){const f=i.dataset.of;commitOffer(f,i.type==='checkbox'?i.checked:i.type==='number'?Math.max(0,+i.value||0):i.value);return}
   if(i.dataset.tf){tripField(i.dataset.tf,i.value);return}
   if(i.dataset.cnote){const c=A.client(i.dataset.cnote);if((c.notes||'')===i.value)return;c.notes=i.value;A.logAct(`Notes mises à jour sur la fiche de ${cname(c)}`,'client');A.save();toast('Notes enregistrées');return}});
@@ -808,6 +982,61 @@ function answer(q){const s=A.st(),n=norm(q),T=x=>`<span class="tcall">${ic('tool
     return `${T(`envoyer_message({ref:"${t.id}"})`)}Message envoyé à ${esc(cname(c))} : « ${esc(txt)} ». Il apparaît dans son espace client.`}
   if(/resum|journee|aujourd|activit/.test(n)){const T2=todos(),dm=s.trips.find(t=>t.status==='demande');return `${T('tableau_de_bord()')}${T('activite_recente({limite:20})')}Voici la journée :<ul><li>${plural(s.trips.filter(t=>t.status==='demande').length,'nouvelle demande','nouvelles demandes')}${dm?`, dont ${esc(cname(A.client(dm.clientId)))}`:''}</li><li>${plural(s.trips.filter(t=>t.callback).length,'rappel demandé','rappels demandés')}</li><li>${eur(s.trips.reduce((a,t)=>a+A.paid(t),0))} encaissés au total</li><li>${plural(T2.length,'tâche')} dans « Aujourd'hui »</li></ul>`}
   return 'Je peux par exemple résumer la journée, retrouver une facture, la modifier, relancer les soldes, changer le prix d\'une offre ou écrire à un client.'}
+
+/* ---------- atelier, paiements et dossier : événements ---------- */
+const PVW=(title,k,html)=>sheet(`<div class="sh-h"><div><span class="lbl">${k}</span><h3>${title}</h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div><div class="sh-b pv-b">${html}</div>`);
+function payPage(t){const c=A.client(t.clientId)||{},P=A.payPlan(t),L=P.link||{kind:P.paid>=P.deposit?'solde':'acompte',amount:P.paid>=P.deposit?P.rest:P.deposit-P.paid};
+  return `<div class="demo-b">${ic('lock','s')}<span><b>Démonstration.</b> Page factice : aucun paiement n'est possible.</span></div>
+  <div class="spay"><div class="spay-l"><img src="img/logo.png" alt="A Golfing Experience"><p class="mute sm">${L.kind==='solde'?'Solde':'Acompte'} · dossier ${esc(t.id)}</p><b class="fig">${eur(L.amount||0)}</b><div class="spay-h"><img src="${esc(AGE.img(t.img))}" alt=""><div><b>${esc(t.hotel)}</b><small>${fmtD(t.start)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</small></div></div><p class="mute sm">Total du voyage ${eur(t.total)} · déjà réglé ${eur(P.paid)}</p></div>
+  <div class="spay-r"><div class="spay-w"><span>Apple Pay</span><span>Google Pay</span></div><p class="spay-or">ou par carte</p><label>Email<input class="inp" value="${esc(c.email||'')}" disabled></label><label>Carte<input class="inp" value="4242 4242 4242 4242" disabled></label><div class="spay-2"><label>Expiration<input class="inp" value="12 / 29" disabled></label><label>CVC<input class="inp" value="•••" disabled></label></div><button class="btn spay-b" disabled>Payer ${eur(L.amount||0)}</button><p class="spay-s">${ic('lock','s')} Paiement sécurisé · page de démonstration</p></div></div>`}
+function sendLink(id){const t=A.trip(id);if(!t)return;const c=A.client(t.clientId);let L;by('studio',()=>{L=A.payLink(id)});toast(`Lien de paiement envoyé à ${c.first} (démonstration)`,'link');
+  if(open&&open.type==='trip'){dtab='pay';drawer(true)}}
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b||!me||b.closest('#gate'))return;const d=b.dataset;
+  if(d.qopen!==undefined){qGo(d.qopen);return}
+  if(d.qnew!==undefined){qGo(null,d.qnew);return}
+  if(d.sendq){const t=A.trip(d.sendq),c=A.client(t.clientId);by('studio',()=>{if(['demande','devis'].includes(t.status))A.setStatus(t.id,'devis');else{A.st().emails.unshift({id:uid('e'),tripId:t.id,clientId:t.clientId,kind:'devis',at:nowISO()});A.logAct(`Devis renvoyé à ${cname(c)}`,'devis',t.id);A.save()}});toast(`Devis envoyé à ${cname(c)}`,'send');return}
+  if(d.plink){sendLink(d.plink);return}
+  if(d.pv){const t=A.trip(d.t);if(!t)return;if(d.pv==='page'){PVW('Page de <em>paiement</em>','Côté client',payPage(t));return}
+    let em=A.st().emails.find(x=>x.tripId===t.id&&x.kind==='lien');const tmp=em?null:{id:'__pv',tripId:t.id,clientId:t.clientId,kind:'lien',at:nowISO()};PVW('Email <em>du lien de paiement</em>','Aperçu',`${em?'':'<p class="mute sm" style="margin-bottom:12px">Aperçu : le lien n\'a pas encore été envoyé.</p>'}${A.emailHTML(em||tmp)}`);return}
+  if(d.emv){const em=A.st().emails.find(x=>x.id===d.emv);if(em)PVW(esc((A.MAILS[em.kind]||['Email'])[0]),'Email envoyé',A.emailHTML(em));return}
+  if(d.payreset){by('studio',()=>A.clearPay(d.payreset));toast('Conditions standard rétablies');return}
+  if(d.paym&&open){const t=A.trip(open.id);by('studio',()=>A.setPay(t.id,d.paym==='amt'?{depositAmt:A.payPlan(t).deposit}:{depositAmt:null}));return}
+  if(d.paymeth&&open){const t=A.trip(open.id),M=[...((t.pay||A.PAY_DEF).methods||[])],i=M.indexOf(d.paymeth);i>-1?M.splice(i,1):M.push(d.paymeth);by('studio',()=>A.setPay(t.id,{methods:M},`Moyens de paiement de ${t.id} : ${M.join(', ')||'aucun'}`));return}
+  if(d.qa&&view==='quote'&&qd){const a=d.qa,i=+d.i;
+    if(a==='new'){qNew();render(true);return}
+    if(a==='cm'){qd.cmode=d.v;render();return}
+    if(a==='base'){qd.base=d.v;if(d.v==='free'){qd.offerId='';qd.basePP=0;qd.hotel=qd.hotel||'';qd.auto=false;qd.lines=[{l:`Séjour ${qd.nights} nuits, ${qd.hotel||'hôtel à préciser'}`,d:'Chambre double ou twin, petit-déjeuner',q:qd.g,u:0}]}else{qBase((A.st().offers.find(o=>o.published)||A.st().offers[0]).id);qAuto()}render();return}
+    if(a==='st'){qSet(d.f,(+qd[d.f]||0)+(+d.v));render();return}
+    if(a==='add'){qd.lines.push({l:'Nouvelle prestation',d:'',q:1,u:0});qd.auto=false;qFix();render();setTimeout(()=>{const n=$(`[data-k="ql-${qd.lines.length-1}-l"]`);n&&(n.focus(),n.select())},30);return}
+    if(a==='sug'){const x=QSUG(qd)[i];const u=x[4]==='ins'?Math.round(qPos(qd.lines)*.045):x[4];qd.lines.push({l:x[1],d:x[2],q:x[3],u});qd.auto=false;qFix();render();toast(`${x[1]} ajouté`);return}
+    if(a==='up'||a==='down'){const j=a==='up'?i-1:i+1;if(j<0||j>=qd.lines.length)return;[qd.lines[i],qd.lines[j]]=[qd.lines[j],qd.lines[i]];qd.auto=false;render();return}
+    if(a==='dup'){qd.lines.splice(i+1,0,{...qd.lines[i]});qd.auto=false;qFix();render();return}
+    if(a==='del'){qd.lines.splice(i,1);qd.auto=false;qFix();render();return}
+    if(a==='dt'){qd.dt=d.v;render();return}
+    if(a==='disc'){const v=+qd.dv||+(($('[data-qd=v]')||{}).value)||0,lb=(qd.dl||'Remise fidélité').trim();if(v<=0){toast('Indiquez une remise','x');return}
+      if((qd.dt||'pct')==='pct')qd.lines.push({l:`${lb} −${String(v).replace('.',',')} %`,d:`${String(v).replace('.',',')} % sur les prestations`,q:1,u:0,pct:v});else qd.lines.push({l:lb,d:'Remise accordée par votre conseiller',q:1,u:-Math.round(v)});
+      qd.auto=false;qFix();render();toast('Remise appliquée');return}
+    if(a==='meth'){const M=qd.pay.methods,k=M.indexOf(d.v);k>-1?M.splice(k,1):M.push(d.v);qd.payTouched=true;render();return}
+    if(a==='auto'){qAuto();render();toast('Calcul automatique rétabli');return}
+    if(a==='mg'){try{localStorage.setItem('age.q.mg',qMg()?'0':'1')}catch(_){}qLive();return}
+    if(a==='save'||a==='send'){qSave(a==='send');return}}
+},true);
+document.addEventListener('input',e=>{const i=e.target;if(!qd||view!=='quote')return;
+  if(i.dataset.ql){const l=qd.lines[+i.dataset.i];if(!l)return;const f=i.dataset.ql;l[f]=f==='q'||f==='u'?(+i.value||0):i.value;qd.auto=false;qd.dirty=true;qLive();return}
+  if(i.dataset.qn){qd.nc[i.dataset.qn]=i.value;qLive();return}
+  if(i.dataset.qd){qd[i.dataset.qd==='label'?'dl':'dv']=i.value;return}
+  if(i.dataset.qp){const f=i.dataset.qp;qd.pay[f]=f==='depositDue'?(i.value||null):f==='depositAmt'?(i.value===''?null:+i.value):+i.value||0;qd.payTouched=true;qLive();return}
+  if(i.dataset.qc==='cost'){try{localStorage.setItem('age.q.cost',i.value)}catch(_){}const t=$('#qtot');qLive();return}
+  if(i.dataset.qc==='hotel'){qSet('hotel',i.value);qLive();return}});
+document.addEventListener('change',e=>{const i=e.target;if(!me)return;
+  if(i.dataset.pay&&open&&open.type==='trip'){const t=A.trip(open.id),f=i.dataset.pay;let v=i.value;if(f==='depositPct'||f==='balanceDays')v=Math.max(0,Math.min(f==='depositPct'?100:365,+v||0));if(f==='depositAmt')v=v===''?null:Math.max(0,+v||0);if(f==='depositDue')v=v||null;
+    if(t.pay&&t.pay[f]===v)return;by('studio',()=>A.setPay(t.id,{[f]:v}));toast('Conditions de paiement mises à jour chez le client');return}
+  if(!qd||view!=='quote')return;
+  if(i.dataset.qc==='load'){if(i.value)qGo(i.value);return}
+  if(i.dataset.qc&&i.dataset.qc!=='cost'&&i.dataset.qc!=='hotel'){qSet(i.dataset.qc,i.type==='number'?+i.value:i.value);setTimeout(render,0);return}});
+document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='prf'||!open)return;e.preventDefault();e.stopImmediatePropagation();const t=A.trip(open.id),amt=Math.max(0,+f.a.value||0),k=f.k.value,c=A.client(t.clientId);
+  if(!amt){toast('Indiquez un montant','x');return}if(k==='acompte'&&!t.signed)t.signed={at:nowISO(),name:cname(c)};
+  by('studio',()=>A.pay(t.id,k,f.m.value,amt));toast(`Paiement de ${eur(amt)} enregistré`)},true);
 
 /* ---------- application installable ---------- */
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});

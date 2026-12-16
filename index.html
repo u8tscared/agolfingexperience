@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Taviraj:ital,wght@0,300;0,400;0,500;1,200;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero.webp">
-<link rel="stylesheet" href="assets/site.css?v=1612c">
-<link rel="stylesheet" href="assets/site-app.css?v=1612c">
+<link rel="stylesheet" href="assets/site.css?v=1612e">
+<link rel="stylesheet" href="assets/site-app.css?v=1612e">
 </head>
 <body class="nojs">
 <div id="ld" aria-hidden="true"><div class="sw"><div class="swm" id="ld-sw"></div><svg viewBox="0 0 600 420"><path id="swp" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path id="swt" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round"/><circle id="swb" r="6" fill="#fff"/></svg><img src="img/logo-w.png" alt=""><p>Voyages de golf sur mesure</p></div></div>
@@ -320,9 +320,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="assets/store.js?v=1612c"></script>
-<script src="assets/age-supabase.js?v=1612c" onerror="this.remove()"></script>
-<script src="assets/swing.js?v=1612c" onerror="this.remove()"></script>
+<script src="assets/store.js?v=1612e"></script>
+<script src="assets/age-supabase.js?v=1612e" onerror="this.remove()"></script>
+<script src="assets/swing.js?v=1612e" onerror="this.remove()"></script>
 <script>
 (()=>{
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
@@ -880,9 +880,9 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
     const tags=[o.special?(o.tag||'Offre spéciale'):'',...(o.rub||[]).map(r=>(RUB.find(x=>x[0]===r)||[])[2]).filter(Boolean),D.vol||o.flights?'Vols inclus':''].filter((x,k,a)=>x&&a.indexOf(x)===k);
     const ms=minStart(),mn=o.from&&o.from>ms?o.from:ms,mx=toOf(o)||'';
     ht.innerHTML=`<div class="htx"><button type="button" class="htb" data-hx>${AL}<span>Retour aux séjours</span></button><a class="htl" href="#top" data-hx aria-label="A Golfing Experience"><img src="img/logo.png" alt=""></a><div class="htr"><button type="button" class="hrt hth" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter à mes envies">${HEART}</button><button type="button" class="htc" data-hx aria-label="Fermer la fiche">${XI}</button></div></div>
-    <div class="htg"><div class="hgs" data-n="${esc(o.name)}">${Gl.map((p,k)=>`<figure class="${k===i?'on':''}" data-n="${esc(o.name)}">${pic(p,o.name+', photo '+(k+1),k>1)}</figure>`).join('')||`<figure class="on ko" data-n="${esc(o.name)}"></figure>`}
+    <div class="htg"><div class="hgs${SWG?' sw':''}" data-n="${esc(o.name)}"><div class="hgr" data-sw${Gl.length?' role="button" tabindex="-1" aria-label="Voir les photos en plein écran"':''}>${Gl.map((p,k)=>`<figure class="${k===i?'on':''}" data-n="${esc(o.name)}" data-fs="${k}">${pic(p,o.name+', photo '+(k+1),k>1)}</figure>`).join('')||`<figure class="on ko" data-n="${esc(o.name)}"></figure>`}</div>
       <div class="hgo"><p class="loc">${esc(locOf(o))}</p><h1 id="ht-t">${esc(o.name)}</h1><p class="hgs2">${o.stars?`<span class="st">${STAR(o.stars)} étoiles</span>`:''}${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</p></div>
-      ${Gl.length>1?`<div class="hgn"><button type="button" data-g="-1" aria-label="Photo précédente">${AL}</button><output><b>${String(i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}</output><button type="button" data-g="1" aria-label="Photo suivante">${AR}</button></div>`:''}</div>
+      ${Gl.length>1?`<div class="hgn"><button type="button" data-g="-1" aria-label="Photo précédente">${AL}</button><output><b>${String(i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}</output><button type="button" data-g="1" aria-label="Photo suivante">${AR}</button></div><div class="hgd" aria-hidden="true">${Gl.map((p,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`:''}</div>
       ${Gl.length>1?`<div class="hgt" role="group" aria-label="Galerie">${Gl.map((p,k)=>`<button type="button" data-gi="${k}" aria-current="${k===i}" aria-label="Photo ${k+1}" data-n=""><span class="ph" data-n="">${pic(p,'')}</span></button>`).join('')}</div>`:''}</div>
     <div class="in htw"><div class="htm">
       <div class="hti"><p class="eyebrow">L'hôtel</p><p class="htd">${esc(o.description||'')}</p>
@@ -912,21 +912,29 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
       <p class="hat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1.5l5.5 2v4c0 3.5-2.4 6-5.5 7-3.1-1-5.5-3.5-5.5-7v-4z"/><path d="M5.5 8l1.8 1.8L10.8 6"/></svg>Agence immatriculée Atout France · Paiement sécurisé</p>
     </div></aside></div>
     ${sim.length?`<div class="in hsm"><p class="eyebrow">Dans la même veine</p><div class="hsg">${sim.map(x=>`<article class="hso" data-id="${esc(x.id)}" tabindex="0"><span class="ph" data-n="${esc(x.name)}">${pic(x.img,x.name)}</span><span><small>${esc(locOf(x))}</small><b>${esc(x.name)}</b><em>Dès ${n0(x.price)} €</em></span></article>`).join('')}</div></div>`:''}`;
+    gTrack();
     if($('#ht-slot'))this.slot=Sel($('#ht-slot'),{opts:SLOTS.map(s=>({v:s,l:s})),value:this.slotV||SLOTS[0],change:v=>this.slotV=v});},
   show(id){const same=this.id===id;this.id=id;if(!same){this.i=0;this.start=null;this.cb=false;this.sent=null;this.hole=1}this.g=H.g;this.render();
-    if(!this.open){this.open=true;ht.hidden=false;lockScroll(true);requestAnimationFrame(()=>ht.classList.add('on'));ht.scrollTop=0;
+    if(!this.open){this.open=true;ht.hidden=false;gTrack();lockScroll(true);requestAnimationFrame(()=>ht.classList.add('on'));ht.scrollTop=0;
       if(ON){G.fromTo(ht,{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)',duration:.9,ease:'expo.inOut'});G.fromTo('#ht .hgs figure.on img',{scale:1.25},{scale:1,duration:1.8,ease:'expo.out'});G.fromTo('#ht .hgo>*',{opacity:0,y:30},{opacity:1,y:0,duration:1.1,stagger:.08,delay:.35,ease:'expo.out'});G.fromTo('#ht .hab,#ht .htm>*',{opacity:0,y:40},{opacity:1,y:0,duration:1.1,stagger:.06,delay:.5,ease:'expo.out'})}
       setTimeout(()=>{const b=$('#ht .htb');b&&b.focus({preventScroll:true})},60)}
     else ht.scrollTo({top:0,behavior:RM?'auto':'smooth'})},
-  close(quiet){if(!this.open)return;this.open=false;const end=()=>{ht.hidden=true;ht.classList.remove('on');if(!$('#bk.on')&&!mnu.classList.contains('on'))lockScroll(false)};
+  close(quiet){if(!this.open)return;this.open=false;if(!lbx.hidden){lbx.hidden=true;lbx.classList.remove('on');lbx.innerHTML=''}const end=()=>{ht.hidden=true;ht.classList.remove('on');if(!$('#bk.on')&&!mnu.classList.contains('on'))lockScroll(false)};
     if(/^#hotel-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
     if(ON&&!quiet)G.to(ht,{clipPath:'inset(0 0 100% 0)',duration:.7,ease:'expo.inOut',onComplete(){G.set(ht,{clearProps:'clipPath'});end()}});else end();
     const c=this.from&&document.querySelector(`[data-id="${CSS.escape(this.id)}"]`);c&&c.focus&&c.focus({preventScroll:true})}};
 function openHotel(id){if(!id)return;HT.from=document.activeElement;if(location.hash!=='#hotel-'+id)location.hash='hotel-'+id;else HT.show(id)}
 function route(){const m=location.hash.match(/^#hotel-(.+)$/);if(m)HT.show(decodeURIComponent(m[1]));else if(HT.open)HT.close(true)}
 addEventListener('hashchange',route);
-const go=(n)=>{const o=HT.o(),Gl=gallery(o);if(Gl.length<2)return;const prev=HT.i;HT.i=(n+Gl.length)%Gl.length;const F_=$$('#ht .hgs figure');F_.forEach((f,k)=>f.classList.toggle('on',k===HT.i));
-  $$('#ht .hgt button').forEach((b,k)=>b.setAttribute('aria-current',k===HT.i));const out=$('#ht .hgn output');out&&(out.innerHTML=`<b>${String(HT.i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}`);
+/* galerie : sur écran tactile, les photos défilent au doigt (scroll-snap natif, inertie du système) ; à la souris, fondu au clic */
+const SWG=matchMedia('(hover:none),(pointer:coarse)').matches;
+const gTrack=()=>{const r=$('#ht .hgs.sw .hgr');if(r&&r.clientWidth)r.scrollLeft=HT.i*r.clientWidth};
+const gSync=n=>{const F_=$$('#ht .hgs figure');F_.forEach((f,k)=>f.classList.toggle('on',k===HT.i));$$('#ht .hgd i').forEach((d,k)=>d.classList.toggle('on',k===HT.i));
+  $$('#ht .hgt button').forEach((b,k)=>b.setAttribute('aria-current',k===HT.i));const out=$('#ht .hgn output');out&&(out.innerHTML=`<b>${String(HT.i+1).padStart(2,'0')}</b> / ${String(n).padStart(2,'0')}`);
+  const t=$('#ht .hgt'),b=t&&$$('button',t)[HT.i];if(b){const x=b.offsetLeft-(t.clientWidth-b.offsetWidth)/2;t.scrollTo({left:Math.max(0,x),behavior:RM?'auto':'smooth'})}};
+const go=(n)=>{const o=HT.o(),Gl=gallery(o);if(Gl.length<2)return;const prev=HT.i;HT.i=(n+Gl.length)%Gl.length;
+  const r=$('#ht .hgs.sw .hgr');if(r){r.scrollTo({left:HT.i*r.clientWidth,behavior:RM?'auto':'smooth'});gSync(Gl.length);return}
+  const F_=$$('#ht .hgs figure');gSync(Gl.length);
   if(ON){const f=F_[HT.i];G.fromTo(f,{clipPath:HT.i>prev?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',duration:.9,ease:'expo.inOut'});G.fromTo($('img',f)||f,{scale:1.15},{scale:1,duration:1.4,ease:'expo.out'})}};
 const pickHole=n=>{const o=HT.o();if(!o)return;n=((n-1+18)%18)+1;if(n===HT.hole&&$('#ht-plan .cph.on'))return;HT.hole=n;const el=$('#ht-plan');if(!el)return;const f=document.activeElement&&document.activeElement.closest('#ht-plan')?(document.activeElement.dataset.hole?'[data-hole]':document.activeElement.dataset.hn?`[data-hn="${document.activeElement.dataset.hn}"]`:''):'';
   const isSvg=document.activeElement&&document.activeElement.closest('.cpv');el.outerHTML=planHTML(o,splitL(o.courses),n);if(f){const t=isSvg?$(`#ht-plan .cph[data-hole="${n}"]`):f==='[data-hole]'?$(`#ht-plan .hpls [data-hole="${n}"]`):$('#ht-plan '+f);t&&t.focus({preventScroll:true})}
@@ -937,6 +945,7 @@ ht.addEventListener('click',e=>{const t=e.target;
   const hh=t.closest('#ht-plan [data-hole]');if(hh)return pickHole(+hh.dataset.hole);
   const hn=t.closest('#ht-plan [data-hn]');if(hn)return pickHole((HT.hole||1)+ +hn.dataset.hn);
   if(t.closest('[data-hx]')){e.preventDefault();const a=t.closest('a[href="#cat"]');HT.close();if(a)goto('#cat');return}
+  const fs=t.closest('[data-fs]');if(fs)return lbOpen(+fs.dataset.fs);
   const g=t.closest('[data-g]');if(g)return go(HT.i+ +g.dataset.g);
   const gi=t.closest('[data-gi]');if(gi)return go(+gi.dataset.gi);
   const hg=t.closest('[data-hg]');if(hg){HT.g=clamp(HT.g+ +hg.dataset.hg,1,40);H.g=HT.g;drawFind();const y=ht.scrollTop;HT.render();ht.scrollTop=y;return}
@@ -953,7 +962,23 @@ ht.addEventListener('submit',e=>{if(e.target.id!=='ht-cf')return;e.preventDefaul
   if(me&&tr.length){A.callback(tr[tr.length-1].id,`${s} · au sujet de ${o.name}`)}
   else{A.logAct(`Demande de rappel : ${n}, ${t}, ${o.name} (${DN(o.dest)}), créneau ${s.toLowerCase()}`,'rappel');A.save()}
   HT.sent={n,t,s};HT.cb=true;const y=ht.scrollTop;HT.render();ht.scrollTop=y;toast('Demande de rappel envoyée à nos conseillers.')});
-document.addEventListener('keydown',e=>{if(!HT.open||$('#bk.on')||!sq.hidden)return;if(e.key==='Escape'&&!e.target.closest('.sel.op')){HT.close()}
+/* galerie tactile : la position suit le doigt */
+ht.addEventListener('scroll',e=>{const r=e.target;if(!r.classList||!r.classList.contains('hgr')||!r.clientWidth)return;const n=r.children.length,k=clamp(Math.round(r.scrollLeft/r.clientWidth),0,n-1);if(k!==HT.i){HT.i=k;gSync(n)}},{capture:true,passive:true});
+/* plein écran : photos en grand, défilement au doigt, flèches au clavier */
+const lbx=document.createElement('div');lbx.id='lbx';lbx.setAttribute('role','dialog');lbx.setAttribute('aria-modal','true');lbx.setAttribute('aria-label','Photos');lbx.hidden=true;lbx.setAttribute('data-lenis-prevent','');document.body.appendChild(lbx);
+let lbFrom=null;
+const lbSync=()=>{const r=$('.lbr',lbx);if(!r||!r.clientWidth)return 0;const n=r.children.length,k=clamp(Math.round(r.scrollLeft/r.clientWidth),0,n-1);$('output',lbx).innerHTML=`<b>${String(k+1).padStart(2,'0')}</b> / ${String(n).padStart(2,'0')}`;return k};
+function lbOpen(k){const o=HT.o();if(!o)return;const Gl=gallery(o);if(!Gl.length)return;lbFrom=document.activeElement;
+  lbx.innerHTML=`<div class="lbt"><output></output><b>${esc(o.name)}</b><button type="button" class="htc" data-lbx aria-label="Fermer les photos">${XI}</button></div><div class="lbr">${Gl.map((p,j)=>`<figure data-n="${esc(o.name)}">${pic(p,o.name+', photo '+(j+1),Math.abs(j-k)>1)}</figure>`).join('')}</div>${Gl.length>1?`<button type="button" class="lbg lbp" data-lg="-1" aria-label="Photo précédente">${AL}</button><button type="button" class="lbg lbn" data-lg="1" aria-label="Photo suivante">${AR}</button>`:''}`;
+  lbx.hidden=false;const r=$('.lbr',lbx);r.scrollLeft=k*r.clientWidth;lbSync();requestAnimationFrame(()=>lbx.classList.add('on'));$('.htc',lbx).focus({preventScroll:true});
+  r.addEventListener('scroll',()=>requestAnimationFrame(lbSync),{passive:true})}
+function lbClose(){if(lbx.hidden)return;const k=lbSync(),o=HT.o(),n=o?gallery(o).length:0;lbx.classList.remove('on');lbx.hidden=true;lbx.innerHTML='';
+  if(n>1&&k!==HT.i){const r=$('#ht .hgs.sw .hgr');if(r){HT.i=k;r.scrollLeft=k*r.clientWidth;gSync(n)}else go(k)}lbFrom&&lbFrom.focus&&lbFrom.focus({preventScroll:true})}
+const lbStep=d=>{const r=$('.lbr',lbx);if(!r)return;const n=r.children.length,k=(lbSync()+d+n)%n;r.scrollTo({left:k*r.clientWidth,behavior:RM?'auto':'smooth'})};
+lbx.addEventListener('click',e=>{if(e.target.closest('[data-lbx]'))return lbClose();const g=e.target.closest('[data-lg]');if(g)return lbStep(+g.dataset.lg)});
+document.addEventListener('keydown',e=>{if(lbx.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();lbClose()}else if(e.key==='ArrowRight'){e.preventDefault();lbStep(1)}else if(e.key==='ArrowLeft'){e.preventDefault();lbStep(-1)}
+  else if(e.key==='Tab'){const f=$$('button',lbx);if(f.length){const i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}}});
+document.addEventListener('keydown',e=>{if(!HT.open||$('#bk.on')||!sq.hidden||!lbx.hidden)return;if(e.key==='Escape'&&!e.target.closest('.sel.op')){HT.close()}
   if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){if(e.key==='ArrowRight')go(HT.i+1);if(e.key==='ArrowLeft')go(HT.i-1)}});
 
 /* ---------- mentions légales et pages réglementaires ---------- */
@@ -1008,7 +1033,7 @@ if(!ON){$('#ft-fl')&&$('#ft-fl').setAttribute('opacity','1');return}
 
 /* ================= MOTION ================= */
 G.registerPlugin(ST);
-if(window.Lenis){const l=window.lenis=new Lenis({lerp:.09});l.on('scroll',ST.update);G.ticker.add(t=>l.raf(t*1000));G.ticker.lagSmoothing(0)}
+if(window.Lenis){const l=window.lenis=new Lenis({lerp:.09,prevent:n=>n.matches&&n.matches('.ov,[role=dialog],#mnu,#sq,#ht,#lgl,#lbx')});l.on('scroll',ST.update);G.ticker.add(t=>l.raf(t*1000));G.ticker.lagSmoothing(0)}
 const E='expo.out';
 
 /* arc du swing (repli si assets/swing.js est absent) */
@@ -1117,6 +1142,6 @@ addEventListener('load',()=>ST.refresh());
 })();
 
 </script>
-<script src="assets/site-app.js?v=1612c"></script>
+<script src="assets/site-app.js?v=1612e"></script>
 </body>
 </html>

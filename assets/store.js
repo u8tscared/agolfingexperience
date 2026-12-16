@@ -657,3 +657,61 @@ A.doc=(t,kind,base='')=>{if(kind!=='carnet')return doc0(t,kind,base);
   <div class="cv-sec"><p class="doc-lb">Contacts utiles</p><div class="cv-g2"><div class="cv-card"><span class="h">Votre conseiller</span><b>${esc(adv.n)} · 04 78 39 48 20</b><br>Assistance pendant tout le séjour. Dossier ${esc(t.id)}.</div><div class="cv-card"><span class="h">Sur place</span>${EU.includes(t.dest)?'<b>Urgences : 112</b><br>':''}Le numéro de votre chauffeur vous est envoyé la veille du départ. La réception de l'hôtel répond jour et nuit.</div></div></div>
   </div><div class="doc-ft"><b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221<br>Carnet établi pour ${esc(c.first)} ${esc(c.last)} · Les horaires peuvent évoluer : la version de votre espace fait foi<br>04 78 39 48 20 · agolfingexperience.com</div></div>`};
 })();
+
+/* ---------- conditions de paiement sur mesure (trip.pay) et lien de paiement ----------
+   Ajout : aucune fonction existante n'est modifiée ; A.pay, A.dueDate, A.doc et A.emailHTML
+   sont enveloppées et ne changent de comportement que si trip.pay existe.
+   trip.pay = {depositPct:30, depositAmt:null, depositDue:'YYYY-MM-DD'|null, balanceDays:30,
+               methods:['virement','lien'], link:{url,sentAt,amount,kind}|null, note:''} */
+(()=>{
+const A=window.AGE;if(!A)return;
+const {esc,eur,fmtD,iso,parse,addDays,uid}=A.util;
+const NB=n=>eur(n).replace(/\s€$/,' €');
+A.PAY_DEF={depositPct:30,depositAmt:null,depositDue:null,balanceDays:30,methods:['virement','lien'],link:null,note:''};
+A.MAILS.lien=['Votre lien de paiement','Votre conseiller vous a préparé un lien de paiement sécurisé. Vous pouvez aussi régler par virement.'];
+const due0=A.dueDate;
+A.dueDate=t=>t&&t.pay&&t.pay.balanceDays!=null&&t.start?iso(addDays(parse(t.start),-(+t.pay.balanceDays||0))):due0(t);
+/* l'échéancier tel que le client le voit */
+A.payPlan=t=>{const p={...A.PAY_DEF,...(t.pay||{})},tot=t.total||0,dep=(t.payments||[]).find(x=>x.kind==='acompte');
+  const fixed=p.depositAmt!=null&&p.depositAmt!==''&&+p.depositAmt>0;
+  const deposit=dep?dep.amount:fixed?Math.min(tot,Math.round(+p.depositAmt)):Math.round(tot*(+p.depositPct||0)/100);
+  const pct=tot?Math.round(deposit/tot*100):(+p.depositPct||0);
+  return{custom:!!t.pay,pct,deposit,balance:Math.max(0,tot-deposit),depositDue:p.depositDue||null,balanceDue:A.dueDate(t),balanceDays:+p.balanceDays||0,
+    methods:p.methods||[],link:p.link||null,note:p.note||'',paid:A.paid(t),rest:Math.max(0,tot-A.paid(t)),fixed}};
+A.setPay=(id,patch,text)=>{const t=A.trip(id);if(!t)return null;t.pay={...A.PAY_DEF,...(t.pay||{}),...patch};
+  A.logAct(text||`Conditions de paiement de ${id} : acompte ${A.payPlan(t).pct} %, solde ${t.pay.balanceDays} jours avant le départ`,'paiement',id);A.save();return t.pay};
+A.clearPay=id=>{const t=A.trip(id);if(!t||!t.pay)return;delete t.pay;A.logAct(`Conditions de paiement de ${id} : retour aux conditions standard (30 %)`,'paiement',id);A.save()};
+/* lien de paiement : démonstration, aucun paiement réel */
+A.payLink=(id,kind)=>{const t=A.trip(id);if(!t)return null;const P=A.payPlan(t),k=kind||(P.paid>=P.deposit?'solde':'acompte'),amount=k==='acompte'?Math.max(0,P.deposit-P.paid):P.rest;
+  const url=`https://paiement.agolfingexperience.com/demo/${t.id}-${Math.random().toString(36).slice(2,8)}`;
+  t.pay={...A.PAY_DEF,...(t.pay||{}),link:{url,sentAt:new Date().toISOString(),amount,kind:k}};
+  A.st().emails.unshift({id:uid('e'),tripId:t.id,clientId:t.clientId,kind:'lien',at:new Date().toISOString()});
+  const c=A.client(t.clientId)||{first:'',last:''};A.logAct(`Lien de paiement envoyé à ${c.first} ${c.last} : ${k} de ${eur(amount)} (démonstration)`,'paiement',id);A.save();return t.pay.link};
+/* A.pay(id,kind,method[,amount]) : acompte selon trip.pay ; montant libre facultatif */
+const pay0=A.pay;
+A.pay=(id,kind,method,amount)=>{const t=A.trip(id);if(!t)return 0;const custom=amount!=null||(!!t.pay&&kind==='acompte');
+  const want=amount!=null?Math.round(+amount):custom?A.payPlan(t).deposit:null;const n=t.payments.length;const got=pay0(id,kind,method);
+  if(!custom||t.payments.length<=n)return got;const p=t.payments[t.payments.length-1];p.amount=want;
+  const a=A.st().activity[0];if(a&&a.tripId===id&&/^Paiement reçu/.test(a.text))a.text=a.text.replace(eur(got),eur(want));
+  if(kind!=='acompte'&&A.paid(t)<t.total)t.status=t.payments.some(x=>x.kind==='acompte')?'acompte':t.status;
+  A.save();return want};
+/* documents : l'échéancier suit trip.pay */
+const doc1=A.doc;
+A.doc=(t,kind,base='')=>{let h=doc1(t,kind,base);if(!t||!t.pay||(kind!=='devis'&&kind!=='facture'))return h;
+  const P=A.payPlan(t),pays=(t.payments||[]).slice().sort((a,b)=>a.at<b.at?-1:1),dep=pays.find(p=>p.kind==='acompte');
+  const solPaid=pays.filter(p=>p.kind!=='acompte').reduce((s,p)=>s+p.amount,0),solLast=pays.filter(p=>p.kind!=='acompte').slice(-1)[0];
+  const pill=(ok,txt,w)=>`<span class="doc-pill ${ok?'':w?'w':'f'}">${txt}</span>`;
+  const sched=`<div class="doc-sec"><p class="doc-lb">Échéancier</p><table class="doc-sch"><tbody>
+   <tr><td><b>Acompte · ${P.pct} %</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}${dep.method?', '+esc(dep.method.toLowerCase()):''}`:P.depositDue?`Au plus tard le ${fmtD(P.depositDue)}`:'À la signature du devis'}</small></td><td class="n">${NB(P.deposit)}</td><td class="n">${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</td></tr>
+   <tr><td><b>Solde · ${100-P.pct} %</b><small>${solPaid>=P.balance&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}${solLast.method?', '+esc(solLast.method.toLowerCase()):''}`:`Au plus tard le ${fmtD(P.balanceDue)}, ${P.balanceDays} jours avant le départ`}</small></td><td class="n">${NB(P.balance)}</td><td class="n">${solPaid>=P.balance&&P.balance>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(P.balance-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</td></tr></tbody></table>
+   ${P.methods.length?`<p style="margin:12px 0 0;font-size:12.5px;color:#5d6b88">Règlement ${P.methods.map(m=>m==='virement'?'par virement bancaire':m==='lien'?'en ligne, par lien de paiement sécurisé':m==='cb'?'par carte bancaire':esc(m)).join(' ou ')}.${P.note?' '+esc(P.note):''}</p>`:''}</div>`;
+  h=h.replace(/<div class="doc-sec"><p class="doc-lb">Échéancier<\/p>[\s\S]*?<\/tbody><\/table><\/div>/,sched);
+  h=h.replace('Acompte de 30 % à la signature, solde 30 jours avant le départ.',`Acompte de ${P.pct} % ${P.depositDue?'au plus tard le '+fmtD(P.depositDue):'à la signature'}, solde ${P.balanceDays} jours avant le départ.`);
+  return h};
+const em0=A.emailHTML;
+A.emailHTML=(e,base='')=>{let h=em0(e,base);const t=e&&e.tripId?A.trip(e.tripId):null;if(!t||!t.pay)return h;const P=A.payPlan(t);
+  h=h.replace(/30 % du voyage/g,`${P.pct} % du voyage`).replace(/30 % à la signature/g,`${P.pct} % à la signature`).replace(/Acompte de 30 %/g,`Acompte de ${P.pct} %`);
+  if(e.kind==='signe')h=h.replace(NB(Math.round(t.total*.3)),NB(P.deposit));
+  if(e.kind==='lien'){const L=P.link||{};h=h.replace(/>Ouvrir mon espace</,'>Régler en ligne<').replace(/<small>Montant du voyage<\/small><b class="em-n">[^<]*<\/b>[^<]*/,`<small>${L.kind==='solde'?'Solde à régler':'Acompte à régler'}</small><b class="em-n">${NB(L.amount||P.deposit)}</b>${L.kind==='solde'?'Avant le '+fmtD(P.balanceDue):P.pct+' % du voyage'}`)}
+  return h};
+})();
