@@ -1,0 +1,33 @@
+# Le journal (blog SEO) : régénère les pages statiques des articles, le sitemap et le flux RSS
+# à partir des articles publiés en direct (écrits par Claude via le serveur MCP ou dans AGE Studio).
+name: Journal (blog SEO)
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["blog/src/**", "blog/config.json", "tools/build-blog.mjs", "assets/store.js"]
+permissions:
+  contents: write
+concurrency:
+  group: blog
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Générer les pages du journal
+        run: node tools/build-blog.mjs --api "https://sdeaihcpcqbqxrrbrxmx.supabase.co/functions/v1/agolfing-mcp/api/blog"
+      - name: Publier si quelque chose a changé
+        run: |
+          git add -A blog sitemap.xml robots.txt
+          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+          git config user.name "Journal A Golfing Experience"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Journal : pages régénérées depuis les articles en direct"
+          git pull --rebase origin main && git push origin HEAD:main

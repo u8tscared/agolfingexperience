@@ -26,7 +26,7 @@ const ICO={pl:CL+'<path d="M2.5 11.5l15-6-4.5 12-3-4.5z"/><path d="M10 13l-1.5 4
   su:CL+'<circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>'};
 
 /* ---------- textes libres : paragraphes, *italique*, **gras**, [lien](#page-…) ---------- */
-const safeHref=h=>{h=String(h||'').trim();return /^(#|https?:\/\/|mailto:|tel:)/i.test(h)?h:'#'};
+const safeHref=h=>{h=String(h||'').trim();return /^(#|https?:\/\/|mailto:|tel:|blog\/)/i.test(h)?h:'#'};
 const ext=h=>/^https?:/i.test(h);
 const inline=t=>esc(t).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,(m,a,h)=>{const u=safeHref(h.replace(/&amp;/g,'&'));return `<a class="tl" href="${esc(u)}"${ext(u)?' target="_blank" rel="noopener"':''}>${a}</a>`});
 const paras=t=>String(t??'').trim().split(/\n\s*\n/).filter(Boolean).map(p=>`<p>${inline(p).replace(/\n/g,'<br>')}</p>`).join('');

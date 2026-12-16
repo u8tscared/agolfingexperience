@@ -8,6 +8,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import * as core from "./core.js";
 import { makeGestion, GESTION_INSTRUCTIONS } from "./gestion.ts";
 import { makeSite } from "./site.ts";
+import { makeBlog, BLOG_INSTRUCTIONS } from "./blog.ts";
 const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, today, eur, fmtD } = core as any;
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 });
@@ -1144,6 +1145,11 @@ TOOLS.push(...GEST.tools);
 const SITE = makeSite({ sql, log, me, nrm, need, findOffer, findClient, team, resetTeam: () => { teamAt = 0; }, DEST, S, str, int });
 TOOLS.push(...SITE.tools);
 
+// ---------- le journal (blog SEO) : rédiger, publier, auditer les articles (blog.ts) ----------
+const BLOG = makeBlog({ sql, log, me, need, DEST, S, str, int,
+  siteUrl: () => String(CFG.site_url || "https://u8tscared.github.io/agolfingexperience/").replace(/[?#].*$/, "").replace(/index\.html$/, "") });
+TOOLS.push(...BLOG.tools);
+
 async function cfgFrom(a: any) {
   let o: any = null;
   if (a.offre) o = await findOffer(a.offre);
@@ -1278,7 +1284,7 @@ Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve) ; chaque perso
 - Structure du site aussi : destinations (créer un pays ou une région, la masquer), rubriques (thèmes d'offres), pages_site (vraies pages avec sections, brouillon puis publier) et menus_site (méga-menu principal et pied de page). Suppressions (supprimer_offre, supprimer_client, retirer_membre, pages) : uniquement avec confirmer: true après accord explicite de la personne ; préférer masquer quand c'est possible.
 - Si un nom de client correspond à plusieurs voyages, l'outil liste les références : choisis la bonne ou demande, et n'agis jamais sur un voyage au hasard.
 - Pour montrer une facture : voir_facture, et donne le lien de téléchargement.
-- Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).${GESTION_INSTRUCTIONS}`;
+- Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).${GESTION_INSTRUCTIONS}${BLOG_INSTRUCTIONS}`;
 
 async function handleRpc(m: any) {
   const { id, method, params } = m;
@@ -1344,6 +1350,8 @@ Deno.serve(async (req) => {
         return out ? json(out) : new Response(null, { status: 202, headers: CORS });
       });
     }
+    // articles publiés du journal : public (ce sont des pages du site), lu par tools/build-blog.mjs
+    if (path.endsWith("/api/blog") && req.method === "GET" && !url.searchParams.get("all")) return json(await BLOG.publicList(false));
     if (path.includes("/api/")) {
       if (!SITE_KEY || (key !== SITE_KEY && key !== MCP_KEY)) return json({ error: "Clé d'accès invalide" }, 401);
       if (path.endsWith("/api/state")) return json(await loadState());
@@ -1356,9 +1364,15 @@ Deno.serve(async (req) => {
       }
       if (path.endsWith("/api/reset") && req.method === "POST") { await reseed(); return json({ ok: true }); }
       if (path.endsWith("/api/gestion")) return json(await GEST.loadG());
+      if (path.endsWith("/api/blog")) return json(await BLOG.publicList(true));
       if (path.endsWith("/api/tool") && req.method === "POST") {
         const b = await req.json();
         const m = (await team()).find((t: any) => t.id === b.who);
+        const bt = BLOG.tools.find((t: any) => t.name === String(b.name));
+        if (bt) {
+          try { return json({ ok: true, result: await actor.run(m ? { who: m.id, n: m.n } : { who: null, n: "Studio" }, () => bt.run(b.arguments ?? {})) }); }
+          catch (e) { return json({ ok: false, error: (e as Error).message }); }
+        }
         try { return json({ ok: true, result: await GEST.runTool(String(b.name), b.arguments ?? {}, m ? { who: m.id, n: m.n } : { who: null, n: "Studio" }) }); }
         catch (e) { return json({ ok: false, error: (e as Error).message }); }
       }

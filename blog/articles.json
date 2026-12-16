@@ -1,0 +1,936 @@
+{
+ "site": "https://u8tscared.github.io/agolfingexperience/",
+ "categories": {
+  "destinations": {
+   "n": "Destinations",
+   "t": "Nos guides de destinations golf : les parcours à jouer, la meilleure saison, où dormir et comment s'organiser."
+  },
+  "saisons": {
+   "n": "Où jouer et quand",
+   "t": "Mois par mois, les destinations où le golf est le plus agréable, au soleil et au bon prix."
+  },
+  "conseils": {
+   "n": "Conseils de voyage",
+   "t": "Sac de golf en avion, voyage en groupe, premier séjour, golfeur et non-golfeur : nos conseils pratiques."
+  },
+  "selections": {
+   "n": "Nos sélections",
+   "t": "Les plus beaux resorts, les meilleurs golfs-spas et nos coups de cœur, choisis par nos conseillers."
+  }
+ },
+ "articles": [
+  {
+   "slug": "ou-jouer-au-golf-en-janvier",
+   "title": "Où jouer au golf en janvier ? 7 destinations au soleil",
+   "seo_title": "",
+   "description": "Canaries, Algarve, Marrakech, mer Rouge, Almería, Casa de Campo, île Maurice : nos destinations préférées pour jouer au golf au soleil en janvier.",
+   "category": "saisons",
+   "dest": [
+    "canaries",
+    "algarve",
+    "maroc",
+    "egypte",
+    "andalousie",
+    "dominicaine",
+    "maurice"
+   ],
+   "offers": [
+    "salobre-serenity",
+    "o1",
+    "o5",
+    "steigenberger-makadi"
+   ],
+   "tags": [
+    "hiver",
+    "soleil"
+   ],
+   "keyword": "où jouer au golf en janvier",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Salobre-Hotel-Resort-Serenity.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-12-14",
+   "updated": "2026-12-14",
+   "status": "publie",
+   "body": "Janvier est souvent le mois le plus difficile pour les golfeurs : parcours détrempés, gelées matinales, journées courtes. C'est aussi le meilleur moment pour partir. Voici nos sept destinations préférées pour jouer au soleil, de la plus proche à la plus lointaine.\n\n## 1. L'Algarve, la valeur sûre\n\nDeux heures et demie de vol, 15 à 18 degrés l'après-midi, et plus de trente parcours. Janvier est calme et les tarifs plus doux qu'au printemps. Notre conseil : un resort avec son parcours, comme [Penina](hotel:o1), et des départs à partir de 10 heures, quand la rosée a séché. Tout savoir dans notre [guide de l'Algarve](article:golf-algarve-guide).\n\n## 2. Almería et la Costa Tropical\n\nL'endroit le plus ensoleillé d'Espagne, avec des resorts au bord de leur parcours et des prix très doux. Idéal pour une semaine au calme. Lisez notre [guide d'Almería](article:golf-almeria-costa-tropical).\n\n## 3. Marrakech\n\nDes après-midi à 20 degrés, l'Atlas enneigé à l'horizon et une ville extraordinaire. Les matinées sont fraîches : on joue à partir de 9 h 30. Un hôtel de golf comme le [PickAlbatros](hotel:o5) permet de tout faire sur place. Voir [notre guide de Marrakech](article:golf-marrakech-en-hiver).\n\n## 4. Les Canaries\n\nLe printemps en plein hiver : 20 à 24 degrés, quatre heures de vol, une heure de décalage. C'est la destination la plus sûre de janvier. À Grande Canarie, [Salobre Serenity](hotel:salobre-serenity) est au milieu de ses deux parcours. Notre [guide des Canaries](article:golf-iles-canaries) vous aide à choisir votre île.\n\n## 5. La mer Rouge\n\n22 à 25 degrés, de la plongée en plus, et des tarifs très compétitifs. Les parcours de Makadi et de Soma Bay sont au bord de la mer. Voir [notre guide de la mer Rouge](article:golf-mer-rouge-egypte).\n\n## 6. Casa de Campo\n\nPour un grand voyage : la saison sèche des Caraïbes, le Teeth of the Dog de Pete Dye et un tout compris au bord de la mer. Neuf heures de vol, mais quel décor. Lisez [notre guide de Casa de Campo](article:golf-republique-dominicaine-casa-de-campo).\n\n## 7. L'île Maurice\n\nJanvier est l'été austral à Maurice : chaud, humide, avec un risque de cyclone. Ce n'est pas le meilleur mois pour le golf, mais pour les amoureux de la chaleur, le golf illimité de la côte Est reste une belle option. Lisez [notre guide de Maurice](article:golf-ile-maurice-golf-illimite) pour choisir la meilleure période.\n\n## Nos conseils pour janvier\n\n- Réservez tôt les vacances de février, très demandées dans toutes ces destinations.\n- Prévoyez des couches : les matinées sont fraîches même au soleil.\n- Les journées sont courtes : un parcours par jour, pas plus, sauf aux Canaries.\n\n## Questions fréquentes\n\n### Où fait-il le plus chaud pour jouer au golf en janvier en Europe ?\nAux Canaries, avec 20 à 24 degrés l'après-midi, puis à Almería et sur la Costa del Sol.\n\n### Où jouer au golf en janvier à moins de trois heures de vol ?\nL'Algarve, Marrakech, Almería et la Costa del Sol sont à moins de trois heures de vol des grandes villes françaises.\n\n### Faut-il réserver tôt un séjour golf en janvier ?\nPour les vacances de février, oui. Pour janvier, quelques semaines suffisent souvent, et les tarifs sont plus doux.",
+   "words": 544,
+   "minutes": 2
+  },
+  {
+   "slug": "plus-beaux-golfs-en-bord-de-mer",
+   "title": "Les plus beaux golfs en bord de mer : 8 parcours à jouer une fois",
+   "seo_title": "",
+   "description": "Teeth of the Dog, The Bay Course, El Saler, Oitavos Dunes, Portmarnock, Alcanada : notre sélection des plus beaux parcours de golf au bord de la mer.",
+   "category": "selections",
+   "dest": [
+    "dominicaine",
+    "grece",
+    "valence",
+    "lisbonne",
+    "irlande",
+    "majorque",
+    "maurice",
+    "normandie"
+   ],
+   "offers": [
+    "casa-de-campo",
+    "o10",
+    "parador-el-saler",
+    "kimpton-quinta-da-marinha",
+    "o3"
+   ],
+   "tags": [
+    "mer",
+    "links",
+    "coup-de-coeur"
+   ],
+   "keyword": "golf bord de mer",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/casa-de-campo-resort-entrance.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-12-11",
+   "updated": "2026-12-11",
+   "status": "publie",
+   "body": "Il y a quelque chose de particulier à jouer au bord de la mer : le vent qui change tout, la lumière, le bruit des vagues au départ. Voici huit parcours que nos conseillers recommandent de jouer au moins une fois, du plus lointain au plus proche.\n\n## 1. Teeth of the Dog, République dominicaine\n\nLe chef-d'œuvre de Pete Dye, avec sept trous au bord des Caraïbes. Le plus beau parcours de la région. Lire notre [guide de Casa de Campo](article:golf-republique-dominicaine-casa-de-campo).\n\n## 2. Anahita, île Maurice\n\nLe parcours d'Ernie Els longe le lagon de la côte Est, avec plusieurs trous où la mer est en jeu. Lire notre [guide de Maurice](article:golf-ile-maurice-golf-illimite).\n\n## 3. The Bay Course, Costa Navarino\n\nDes greens perchés au-dessus de la baie de Navarin, et la mer Ionienne à chaque coup d'œil. Séjour idéal au [Westin Costa Navarino](hotel:o10). Lire notre [guide de Costa Navarino](article:costa-navarino-quel-parcours-choisir).\n\n## 4. El Saler, Valence\n\nUn links authentique, entre dunes et pinède, dessiné par Javier Arana. Le [Parador El Saler](hotel:parador-el-saler) est au milieu du parcours. Lire notre [guide de la Costa Blanca](article:golf-costa-blanca-alicante-valence).\n\n## 5. Oitavos Dunes, Cascais\n\nLe vent de l'Atlantique, la forêt de pins et les dunes : un parcours qui ne se joue jamais deux fois de la même façon. Lire notre [guide de Lisbonne](article:golf-lisbonne-cascais).\n\n## 6. Portmarnock, Irlande\n\nUn monument du golf de links, au nord de Dublin, à combiner avec un séjour au [K Club](hotel:o3). Lire notre [guide de l'Irlande](article:golf-irlande-autour-de-dublin).\n\n## 7. Alcanada, Majorque\n\nChaque trou regarde la baie d'Alcúdia et son phare : l'un des parcours les plus photogéniques de Méditerranée. Lire notre [guide de Majorque](article:golf-majorque).\n\n## 8. Étretat, Normandie\n\nAu sommet des falaises de la Côte d'Albâtre, face à l'aiguille, à une heure de Deauville. Lire notre [guide de Deauville](article:week-end-golf-deauville).\n\n## Jouer au bord de la mer : nos conseils\n\n- Le vent se lève souvent l'après-midi : réservez les départs du matin.\n- Jouez bas : un coup roulé se contrôle mieux qu'une balle haute dans le vent.\n- Prenez un club de plus face au vent, un de moins vent arrière.\n\n## Questions fréquentes\n\n### Quel est le plus beau golf en bord de mer ?\nPour nos conseillers, le Teeth of the Dog en République dominicaine, puis The Bay Course à Costa Navarino et Oitavos Dunes à Cascais.\n\n### Où jouer un links en Europe ?\nEn Irlande (Portmarnock, The European Club), au Portugal (Oitavos Dunes) et en Espagne (El Saler).\n\n### Y a-t-il de beaux golfs en bord de mer en France ?\nOui, Étretat en Normandie, au sommet des falaises, est l'un des plus beaux.",
+   "words": 464,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-iles-canaries",
+   "title": "Golf aux Canaries : Tenerife et Grande Canarie, le printemps toute l'année",
+   "seo_title": "",
+   "description": "Abama, Buenavista, Salobre, Meloneras : où jouer au golf aux Canaries, quelle île choisir et pourquoi c'est la destination idéale de l'hiver.",
+   "category": "destinations",
+   "dest": [
+    "canaries"
+   ],
+   "offers": [
+    "salobre-serenity",
+    "don-gregory-by-dunas",
+    "the-salmar"
+   ],
+   "tags": [
+    "espagne",
+    "hiver",
+    "soleil"
+   ],
+   "keyword": "golf canaries",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Salobre-Hotel-Resort-Serenity.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-12-09",
+   "updated": "2026-12-09",
+   "status": "publie",
+   "body": "Quand il pleut à Paris en janvier, il fait 22 degrés à Tenerife. Les Canaries sont la destination la plus sûre de l'hiver européen : quatre heures de vol, pas de décalage horaire avec le Royaume-Uni et une heure seulement avec la France, et des parcours ouverts douze mois par an.\n\n## Tenerife ou Grande Canarie ?\n\n**Tenerife** offre les parcours les plus spectaculaires. Au sud, Abama surplombe l'océan avec La Gomera en face, Costa Adeje et Golf del Sur sont de grands classiques, Las Américas est à deux pas des hôtels. Au nord-ouest, Buenavista, dessiné par Seve Ballesteros, joue au bord de falaises noires battues par l'Atlantique.\n\n**La Grande Canarie** est plus compacte. Au sud de l'île, Salobre aligne deux parcours, Old et New, creusés dans des ravins volcaniques ; Meloneras et Maspalomas, au bord des dunes, et Anfi Tauro complètent l'offre. Tout se joue à moins de vingt minutes de l'hôtel.\n\nNos clients qui reviennent chaque hiver alternent souvent : une année sur chaque île.\n\n## Où séjourner ?\n\n- [Salobre Serenity](hotel:salobre-serenity) : au milieu des parcours de Salobre, pour jouer sans prendre la voiture, avec une vue sur l'océan.\n- [Don Gregory by Dunas](hotel:don-gregory-by-dunas) : en bord de mer, en demi-pension, à quelques minutes de Maspalomas et de Meloneras.\n- [The Salmar](hotel:the-salmar) : une adresse adulte et contemporaine pour un séjour plus détendu.\n\n## Quand partir ?\n\nToute l'année. L'hiver, de novembre à mars, est la haute saison : il fait entre 20 et 24 degrés, et les départs du matin se réservent tôt. L'été est chaud mais ventilé par les alizés. Les vacances scolaires de février et Noël sont les périodes les plus demandées.\n\n## Bon à savoir\n\n- Le sud des îles est le plus ensoleillé ; le nord est plus vert et parfois nuageux.\n- Le vent est un paramètre de jeu : il souffle souvent l'après-midi, prévoyez un club de plus.\n- Gardez une journée pour le Teide à Tenerife, ou pour les villages de pêcheurs de la côte ouest de Grande Canarie.\n\nSi vous comparez les destinations d'hiver, lisez [Où jouer au golf en janvier](article:ou-jouer-au-golf-en-janvier).\n\n## Questions fréquentes\n\n### Quelle île des Canaries choisir pour le golf ?\nTenerife pour les parcours les plus spectaculaires, dont Abama et Buenavista ; la Grande Canarie pour des parcours très proches les uns des autres autour de Salobre et Maspalomas.\n\n### Quel temps fait-il aux Canaries en hiver ?\nEntre 20 et 24 degrés l'après-midi de novembre à mars, avec beaucoup de soleil sur le sud des îles.\n\n### Combien de temps de vol jusqu'aux Canaries ?\nEnviron quatre heures depuis Paris, avec de nombreux vols directs en hiver.",
+   "words": 438,
+   "minutes": 2
+  },
+  {
+   "slug": "sac-de-golf-en-avion-conseils",
+   "title": "Sac de golf en avion : comment voyager avec ses clubs sans souci",
+   "seo_title": "",
+   "description": "Housse, poids, réservation du bagage, assurance, location sur place : nos conseils pratiques pour voyager en avion avec son sac de golf.",
+   "category": "conseils",
+   "dest": [],
+   "offers": [],
+   "tags": [
+    "pratique",
+    "avion"
+   ],
+   "keyword": "sac de golf avion",
+   "cover": "hero",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-12-07",
+   "updated": "2026-12-07",
+   "status": "publie",
+   "body": "C'est la question que nos clients nous posent le plus souvent avant un premier voyage golf : comment transporter ses clubs sans mauvaise surprise ? Voici ce que trente ans de départs nous ont appris.\n\n## Déclarer son sac à l'avance\n\nUn sac de golf est un bagage spécial. Selon les compagnies, il est compris dans la franchise bagage, facturé comme un bagage supplémentaire ou soumis à un tarif « équipement sportif ». Dans tous les cas, **il faut l'ajouter à la réservation avant le départ** : c'est presque toujours moins cher qu'à l'aéroport, et cela garantit sa place en soute. Quand nous réservons vos vols, nous l'ajoutons pour vous et l'indiquons sur votre carnet de voyage.\n\nLes règles changent souvent et diffèrent selon les tarifs : vérifiez le poids maximum autorisé pour votre billet, souvent compris entre 15 et 23 kilos.\n\n## Choisir la bonne housse\n\n- **La housse rigide** protège le mieux, mais elle est lourde et encombrante dans une voiture de location.\n- **La housse souple rembourrée** est le meilleur compromis, surtout avec des roulettes.\n- Dans tous les cas, mettez une étiquette avec votre nom, votre téléphone et l'adresse de l'hôtel.\n\n## Protéger ses clubs\n\nLe point faible, ce sont les têtes de driver et de bois. Retirez la tête du driver si elle se dévisse, et rangez-la dans un vêtement. Glissez un manche plus long que vos clubs, ou une barre de protection, au centre du sac : en cas de choc, c'est lui qui prend le coup. Profitez des espaces vides pour vos chaussures et vos vêtements de pluie, ce qui allège la valise.\n\n## En arrivant\n\nLes sacs de golf arrivent souvent au guichet des bagages hors format, pas sur le tapis. Prenez le temps de vérifier le sac avant de quitter l'aéroport : en cas de dommage, faites une déclaration immédiatement au comptoir de la compagnie.\n\n## Et si l'on ne prend pas ses clubs ?\n\nLa location est possible dans presque tous les golfs, avec du matériel récent. C'est une bonne solution pour un week-end, un voyage avec plusieurs vols, ou une destination lointaine. Nous pouvons la réserver à l'avance, avec vos préférences (gaucher, manches, flex). Pensez tout de même à emporter vos chaussures, votre gant et vos balles préférées.\n\n## L'assurance\n\nVérifiez que votre assurance voyage couvre le matériel de golf, en cas de perte, de vol ou de casse. Certaines assurances de cartes bancaires le prévoient, avec des plafonds. Nos assurances voyage peuvent être ajoutées au devis.\n\nVous préparez votre premier séjour ? Lisez aussi nos [conseils pour un premier voyage golf](article:premier-voyage-golf-conseils).\n\n## Questions fréquentes\n\n### Le sac de golf est-il gratuit en avion ?\nCela dépend de la compagnie et du tarif : il peut être compris dans la franchise, facturé comme bagage supplémentaire ou comme équipement sportif. Ajoutez-le toujours à la réservation avant le départ.\n\n### Quel poids maximum pour un sac de golf en avion ?\nSouvent entre 15 et 23 kilos selon la compagnie et le billet : vérifiez les conditions de votre réservation.\n\n### Vaut-il mieux louer des clubs sur place ?\nPour un week-end ou un voyage avec plusieurs vols, la location est souvent plus simple. Pour une semaine de golf, la plupart des joueurs préfèrent leurs propres clubs.",
+   "words": 529,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-algarve-guide",
+   "title": "Golf en Algarve : le guide complet pour choisir ses parcours et son hôtel",
+   "seo_title": "",
+   "description": "Les parcours incontournables de l'Algarve, la meilleure saison pour jouer, où séjourner entre Lagos et Tavira, et nos conseils pour un séjour golf réussi.",
+   "category": "destinations",
+   "dest": [
+    "algarve"
+   ],
+   "offers": [
+    "o1",
+    "dona-filipa",
+    "nau-morgado",
+    "kimpton-atlantico"
+   ],
+   "tags": [
+    "portugal",
+    "hiver",
+    "soleil"
+   ],
+   "keyword": "golf algarve",
+   "cover": "penina",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-12-02",
+   "updated": "2026-12-02",
+   "status": "publie",
+   "body": "L'Algarve est la destination golf la plus demandée à l'agence, et ce n'est pas un hasard. Plus de trente parcours tiennent sur cent cinquante kilomètres de côte, l'aéroport de Faro est à deux heures et demie de Paris ou de Lyon, et le soleil d'hiver y est le plus fiable d'Europe. Reste à faire les bons choix, car tous les parcours ne se valent pas et la région change beaucoup d'est en ouest.\n\n## Trois Algarve en une\n\n**À l'ouest, autour de Lagos et Portimão**, la côte est faite de falaises ocre et de criques. C'est là que se trouvent [Penina](hotel:o1), le premier parcours de la région, dessiné par Sir Henry Cotton et ouvert en 1966, ainsi que Palmares, qui joue entre la ria d'Alvor et la mer, Boavista et Espiche. L'ambiance y est plus authentique, les villes plus vivantes le soir.\n\n**Au centre, le « triangle d'or »** de Vilamoura, Vale do Lobo et Quinta do Lago concentre les parcours les plus célèbres : le Vilamoura Old Course, tracé entre les pins parasols, le Royal de Vale do Lobo et son par 3 au-dessus des falaises, et Quinta do Lago South, plusieurs fois hôte de l'Open du Portugal. C'est aussi là que se trouve l'hôtel [Dona Filipa](hotel:dona-filipa), à deux pas de la plage.\n\n**À l'est, vers Tavira**, l'Algarve devient plus calme et plus plate, avec la réserve naturelle de la Ria Formosa et Monte Rei, signé Jack Nicklaus, souvent cité comme le plus beau parcours du Portugal.\n\n## Quand partir jouer en Algarve ?\n\nLa saison idéale court d'octobre à mai. En janvier et février, comptez 15 à 18 degrés l'après-midi, des matinées fraîches et très peu de pluie : c'est parfait pour jouer deux parcours dans la journée. Mars, avril et octobre sont les mois les plus demandés, avec des départs de groupe qui se remplissent tôt : réservez vos départs de golf deux à trois mois à l'avance. L'été est possible, à condition de jouer tôt le matin.\n\nPour comparer avec d'autres destinations d'hiver, lisez notre article [Où jouer au golf en janvier](article:ou-jouer-au-golf-en-janvier).\n\n## Combien de parcours prévoir ?\n\nSur une semaine, nous conseillons cinq parcours : assez pour varier les styles sans courir. Un bon équilibre :\n\n1. Un parcours mythique (Monte Rei, Quinta do Lago South ou le Royal de Vale do Lobo).\n2. Un parcours historique comme Penina ou le Old Course de Vilamoura.\n3. Un parcours de bord de mer, Palmares par exemple.\n4. Deux parcours plus abordables proches de l'hôtel, pour limiter les transferts.\n\nLes départs sont réservés par nos soins avant votre arrivée, aux horaires que vous choisissez, et nous indiquons pour chaque parcours le handicap maximum demandé.\n\n## Où dormir ?\n\nTout dépend de votre envie. Pour jouer sans prendre la voiture, un resort avec son propre parcours, comme [Penina Resort](hotel:o1) ou [Nau Morgado](hotel:nau-morgado), est imbattable. Pour mêler golf, plage et restaurants, le triangle d'or ou la marina de Vilamoura conviennent mieux. Les couples avec un non-golfeur apprécieront les hôtels avec un grand spa, comme le [Kimpton Atlantico](hotel:kimpton-atlantico).\n\n## Nos conseils de conseillers\n\n- Louez une voiture : les parcours sont proches, mais rarement reliés en transport en commun.\n- Prévoyez un coupe-vent : l'après-midi, la brise de mer se lève sur les parcours de bord de falaise.\n- Gardez une demi-journée pour Lagos ou Tavira et un déjeuner de poisson grillé à Alvor.\n\n## Questions fréquentes\n\n### Quelle est la meilleure période pour jouer au golf en Algarve ?\nD'octobre à mai. Mars, avril et octobre offrent les meilleures conditions, janvier et février sont plus calmes et moins chers, avec un soleil très régulier.\n\n### Faut-il un handicap pour jouer en Algarve ?\nOui, la plupart des parcours demandent un certificat de handicap : en général 28 pour les hommes et 36 pour les femmes sur les parcours les plus prestigieux, parfois plus souple ailleurs.\n\n### Combien de temps de vol depuis la France ?\nEnviron deux heures trente de vol jusqu'à Faro depuis Paris, Lyon, Nantes ou Bordeaux, avec de nombreux vols directs toute l'année.",
+   "words": 676,
+   "minutes": 3
+  },
+  {
+   "slug": "golf-mer-rouge-egypte",
+   "title": "Golf en Égypte : jouer au bord de la mer Rouge en hiver",
+   "seo_title": "",
+   "description": "Makadi Bay, Soma Bay, El Gouna : le golf au bord de la mer Rouge, la meilleure saison et nos conseils pour un séjour golf et plongée en Égypte.",
+   "category": "destinations",
+   "dest": [
+    "egypte"
+   ],
+   "offers": [
+    "steigenberger-makadi"
+   ],
+   "tags": [
+    "hiver",
+    "soleil",
+    "plongee"
+   ],
+   "keyword": "golf egypte mer rouge",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Steigenberger-Makadi-Egypt-Pool.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-30",
+   "updated": "2026-11-30",
+   "status": "publie",
+   "body": "Des fairways verts entre le désert et une mer turquoise : la mer Rouge offre un décor que l'on n'oublie pas. À environ cinq heures de vol de Paris, c'est l'une des destinations d'hiver les plus chaudes et les plus abordables, idéale pour combiner golf et plongée.\n\n## Les parcours\n\nAutour d'Hurghada, trois secteurs réunissent les principaux parcours :\n\n- **Makadi Bay**, au sud d'Hurghada, avec le parcours de Madinat Makadi, large et agréable, bordé de lacs et de palmiers.\n- **Soma Bay**, sur une presqu'île, avec Cascades, l'un des plus beaux parcours du pays, où plusieurs trous longent la mer.\n- **El Gouna**, au nord, une ville-lagune très animée, avec son propre parcours.\n\nLe séjour idéal combine quatre à cinq parcours sur une semaine, en jouant le matin et en profitant de la mer l'après-midi.\n\n## Où séjourner ?\n\nLe [Steigenberger Makadi](hotel:steigenberger-makadi), à Makadi Bay, est à quelques minutes du parcours, en demi-pension, avec une plage et un récif accessibles depuis l'hôtel.\n\n## Quand partir ?\n\nD'octobre à avril. En plein hiver, il fait entre 22 et 25 degrés l'après-midi, sans pluie. Les soirées sont plus fraîches en décembre et en janvier, et le vent peut se lever. L'été est trop chaud pour jouer.\n\n## Golf et plongée\n\nLa mer Rouge est l'une des plus belles destinations de plongée au monde. Même sans brevet, un baptême ou une sortie en masque et tuba sur les récifs de Makadi ou de Soma Bay est un moment fort du voyage. Nous l'organisons volontiers pour les accompagnants non golfeurs.\n\n## Formalités\n\nUn passeport valable plus de six mois après la date de retour et un visa, qui s'obtient en ligne avant le départ ou à l'arrivée, sont nécessaires. Nous vous rappelons ces formalités lors de la confirmation.\n\nPour comparer avec d'autres destinations d'hiver, lisez [Où jouer au golf en janvier](article:ou-jouer-au-golf-en-janvier) et notre guide de [Marrakech](article:golf-marrakech-en-hiver).\n\n## Questions fréquentes\n\n### Où jouer au golf en Égypte ?\nAu bord de la mer Rouge, autour d'Hurghada : Makadi Bay, Soma Bay et El Gouna.\n\n### Quand partir jouer au golf en mer Rouge ?\nD'octobre à avril : il fait entre 22 et 25 degrés en plein hiver.\n\n### Faut-il un visa pour un séjour golf en Égypte ?\nOui, un visa est nécessaire ; il s'obtient en ligne avant le départ ou à l'arrivée, avec un passeport valable plus de six mois.",
+   "words": 397,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-almeria-costa-tropical",
+   "title": "Golf à Almería et sur la Costa Tropical : le soleil le plus sûr d'Espagne",
+   "seo_title": "",
+   "description": "La Envía, Valle del Este, Desert Springs, Playa Granada : où jouer au golf entre Almería et Grenade, la région la plus ensoleillée d'Espagne.",
+   "category": "destinations",
+   "dest": [
+    "andalousie"
+   ],
+   "offers": [
+    "envia-almeria-spa-golf",
+    "valle-del-este",
+    "impressive-playa-granada"
+   ],
+   "tags": [
+    "espagne",
+    "hiver",
+    "prix-doux"
+   ],
+   "keyword": "golf almeria",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/La-Envia-Almeria-6.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-26",
+   "updated": "2026-11-26",
+   "status": "publie",
+   "body": "Almería est la région la plus ensoleillée d'Europe continentale, avec environ trois mille heures de soleil par an. On y trouve des paysages quasi désertiques, la Sierra Nevada en toile de fond, et des resorts de golf au bord de leur parcours à des tarifs parmi les plus doux d'Espagne.\n\n## Autour d'Almería\n\n- **La Envía**, à Vícar, joue dans les collines avec des vues sur la mer et la sierra. L'[Envia Almería Spa & Golf](hotel:envia-almeria-spa-golf) est sur le parcours, avec un grand spa.\n- **Almerimar**, au bord de la marina, est plat et agréable.\n- **Valle del Este**, à Vera, est un parcours vallonné et spectaculaire ; le [Valle del Este](hotel:valle-del-este) se trouve au bord, en demi-pension.\n- **Desert Springs**, à Cuevas del Almanzora, est un parcours de type désert, avec cactus et sable, très rare en Europe.\n- **Cortijo Grande**, dans une vallée, complète l'offre.\n\n## La Costa Tropical\n\nEntre Almería et Málaga, la côte de Grenade s'appelle Costa Tropical, pour son climat qui permet de cultiver avocats et mangues. Près de Motril, l'[Impressive Playa Granada](hotel:impressive-playa-granada) est au bord de la mer et de son parcours, et Los Moriscos est à quelques minutes. Grenade et l'Alhambra sont à une heure de route.\n\n## Pour qui ?\n\nPour les golfeurs qui veulent du soleil garanti, des parcours calmes et un budget maîtrisé. Pour les couples, la Costa Tropical permet d'ajouter une journée à Grenade. Pour les groupes, les resorts d'Almería offrent des départs faciles à obtenir.\n\n## Quand partir ?\n\nD'octobre à mai. L'hiver est doux et presque sans pluie, entre 16 et 19 degrés. L'été est très chaud.\n\n## Au-delà du golf\n\n- L'Alhambra de Grenade, à réserver longtemps à l'avance.\n- Le désert de Tabernas, où furent tournés de nombreux westerns.\n- Le parc naturel du Cabo de Gata, ses criques et ses villages blancs.\n\n## Comment y aller ?\n\nL'aéroport d'Almería est à une vingtaine de minutes de La Envía. Pour la Costa Tropical, Málaga et Grenade sont à environ une heure.\n\nPour comparer, lisez nos guides de la [Costa del Sol](article:golf-costa-del-sol) et de la [Costa de la Luz](article:golf-costa-de-la-luz-jerez).\n\n## Questions fréquentes\n\n### Pourquoi jouer au golf à Almería ?\nPour un soleil presque garanti en hiver, des resorts au bord de leur parcours et des tarifs parmi les plus doux d'Espagne.\n\n### Qu'est-ce que Desert Springs ?\nUn parcours de type désert, avec cactus et zones sablonneuses, à Cuevas del Almanzora, très rare en Europe.\n\n### Peut-on visiter l'Alhambra pendant un séjour golf ?\nOui : depuis la Costa Tropical, Grenade est à une heure de route. Réservez la visite longtemps à l'avance.",
+   "words": 442,
+   "minutes": 2
+  },
+  {
+   "slug": "costa-navarino-quel-parcours-choisir",
+   "title": "Costa Navarino : The Dunes, The Bay ou les nouveaux parcours, lequel jouer ?",
+   "seo_title": "",
+   "description": "Quatre parcours face à la mer Ionienne, trois grands resorts : notre guide pour organiser un séjour golf à Costa Navarino, dans le Péloponnèse.",
+   "category": "destinations",
+   "dest": [
+    "grece"
+   ],
+   "offers": [
+    "o4",
+    "o10",
+    "the-romanos-costa-navarino"
+   ],
+   "tags": [
+    "grece",
+    "luxe",
+    "mer"
+   ],
+   "keyword": "golf costa navarino",
+   "cover": "wnavarino",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-24",
+   "updated": "2026-11-24",
+   "status": "publie",
+   "body": "En quinze ans, Costa Navarino est passée du statut de curiosité à celui de grande destination golf européenne. Dans le sud-ouest du Péloponnèse, entre oliveraies et baie de Navarin, le domaine réunit aujourd'hui quatre parcours de championnat et plusieurs des plus beaux hôtels de Grèce. Voici comment en profiter.\n\n## Les quatre parcours\n\n**The Dunes Course**, ouvert en 2010 et dessiné par Bernhard Langer, a lancé l'aventure. Il serpente entre les dunes et les oliviers centenaires, avec la mer en toile de fond sur plusieurs trous. C'est le parcours le plus accessible des quatre, idéal pour se mettre en jambes.\n\n**The Bay Course**, signé Robert Trent Jones Jr., est plus spectaculaire : il joue le long de la baie, avec des trous en bord d'eau et des greens perchés qui demandent de la précision. C'est le parcours que nos clients citent le plus souvent au retour.\n\n**Les deux parcours les plus récents**, l'International Olympic Academy et Navarino Hills, ont ouvert au début des années 2020 dans les collines. Plus vallonnés, plus exigeants, ils offrent des vues plongeantes sur la mer Ionienne. À réserver aux joueurs en forme : la voiturette est vivement conseillée.\n\n## Combien de temps rester ?\n\nUne semaine permet de jouer chacun des quatre parcours, et de rejouer celui qui vous a le plus plu. Nous conseillons cinq parcours sur sept nuits, avec une journée libre pour la baie de Voïdokilia, l'une des plus belles plages de Grèce, et un dîner dans une taverne de Pylos.\n\n## Quel hôtel choisir ?\n\n- [W Costa Navarino](hotel:o4) : le plus moderne, avec des villas à piscine privée et une ambiance jeune, à côté des parcours des collines.\n- [The Westin Costa Navarino](hotel:o10) : le plus familial, directement sur la plage et à quelques minutes du Dunes Course.\n- [The Romanos](hotel:the-romanos-costa-navarino) : la version la plus luxueuse, avec un spa remarquable, parfait pour un couple dont l'un ne joue pas.\n\nLes trois hôtels sont reliés aux parcours par navette, et les départs se réservent depuis l'hôtel. Nous les bloquons pour vous avant le départ, surtout en avril, mai et octobre, quand le domaine est complet.\n\n## Quand partir ?\n\nD'avril à juin et de mi-septembre à début novembre. L'été est très chaud et le domaine très familial. En hiver, une partie des restaurants ferme, mais le golf reste ouvert.\n\n## Comment y aller ?\n\nL'aéroport de Kalamata est à environ quarante-cinq minutes de route. Des vols directs existent depuis Paris en saison ; le reste de l'année, on passe par Athènes, puis environ trois heures trente de voiture ou un vol intérieur.\n\nSi vous hésitez avec une autre destination méditerranéenne, comparez avec notre guide de [Chypre](article:golf-chypre) ou celui de la [Sicile](article:golf-sicile-etna).\n\n## Questions fréquentes\n\n### Quel est le meilleur parcours de Costa Navarino ?\nThe Bay Course est le plus spectaculaire, The Dunes Course le plus agréable à jouer. Les deux parcours des collines sont les plus exigeants.\n\n### Quand jouer au golf à Costa Navarino ?\nAu printemps (avril à juin) et à l'automne (mi-septembre à début novembre), quand il fait entre 20 et 26 degrés.\n\n### Peut-on jouer sans handicap ?\nUn handicap est demandé sur les parcours principaux. Les débutants peuvent s'entraîner à l'académie du domaine et sur le parcours compact.",
+   "words": 540,
+   "minutes": 2
+  },
+  {
+   "slug": "organiser-voyage-golf-entre-amis",
+   "title": "Organiser un voyage golf entre amis : le guide pour les capitaines de groupe",
+   "seo_title": "",
+   "description": "Choix de la destination, logement, départs groupés, compétition, paiements : nos conseils pour organiser un voyage golf en groupe sans y passer ses soirées.",
+   "category": "conseils",
+   "dest": [
+    "murcie",
+    "algarve",
+    "costaluz"
+   ],
+   "offers": [
+    "la-manga-club",
+    "o1",
+    "barcelo-montecastillo"
+   ],
+   "tags": [
+    "groupe",
+    "pratique"
+   ],
+   "keyword": "voyage golf groupe",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/hotel-grand-hyatt-la-manga-club-spain-main-entrance.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-20",
+   "updated": "2026-11-20",
+   "status": "publie",
+   "body": "Chaque groupe de golfeurs a son capitaine : celui qui trouve les dates, choisit la destination, relance pour l'acompte et réserve les départs. C'est un rôle ingrat, et c'est le nôtre depuis trente ans. Voici nos conseils pour que le voyage soit un plaisir, y compris pour celui qui l'organise.\n\n## 1. Fixer le cadre avant la destination\n\nAvant de parler de destination, mettez-vous d'accord sur trois points : les dates, le budget par personne et le nombre de parcours. Un groupe qui veut jouer tous les jours n'a pas les mêmes besoins qu'un groupe qui veut aussi visiter et bien dîner.\n\n## 2. Choisir une destination « facile »\n\nPour un groupe, les meilleures destinations ont des vols directs depuis plusieurs villes, des parcours proches les uns des autres et des hôtels habitués aux golfeurs. Nos favoris :\n\n- **Murcie**, pour ses resorts avec appartements, comme [La Manga Club](hotel:la-manga-club). Voir notre [guide de Murcie](article:golf-murcie-la-manga).\n- **L'Algarve**, pour la variété des parcours et les vols depuis partout. Voir notre [guide de l'Algarve](article:golf-algarve-guide).\n- **La Costa de la Luz**, pour les tarifs doux en hiver, avec par exemple le [Barceló Montecastillo](hotel:barcelo-montecastillo).\n\n## 3. Réserver les départs groupés tôt\n\nUn groupe de douze, c'est trois départs consécutifs. Sur les parcours les plus demandés, ces créneaux partent des mois à l'avance. Nous les bloquons dès la confirmation, avec des horaires qui laissent le temps du petit-déjeuner.\n\n## 4. Organiser une compétition\n\nC'est souvent ce dont on se souvient le plus. Une formule simple : un stableford individuel sur trois parcours, un concours de précision et de drive, et une remise des prix au dernier dîner. Nous pouvons fournir les cartes de score personnalisées et les trophées.\n\n## 5. Simplifier les paiements\n\nC'est le point qui use le plus les capitaines. Chez A Golfing Experience, chaque participant reçoit son propre lien de paiement pour l'acompte et le solde, et le capitaine suit qui a payé depuis son espace, sans avancer d'argent. Les relances partent automatiquement.\n\n## 6. Prévoir les non-golfeurs\n\nSi des conjoints viennent, choisissez un hôtel avec spa et une destination où il y a de quoi faire : une ville, une plage, des visites. Lisez nos conseils pour un [séjour golfeur et non-golfeur](article:sejour-golf-couple-golfeur-non-golfeur).\n\n## Questions fréquentes\n\n### À partir de combien de personnes parle-t-on de groupe ?\nDès huit joueurs, soit deux départs, nous parlons de groupe, avec des conditions adaptées sur les hôtels et les parcours.\n\n### Combien de temps à l'avance réserver un voyage golf en groupe ?\nQuatre à six mois pour le printemps et l'automne, deux à trois mois pour l'hiver.\n\n### Chaque participant peut-il payer sa part séparément ?\nOui : chaque participant reçoit son propre lien de paiement, et le capitaine suit les paiements du groupe.",
+   "words": 466,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-ile-maurice-golf-illimite",
+   "title": "Île Maurice : comment profiter vraiment du golf illimité",
+   "seo_title": "",
+   "description": "Golf illimité, parcours accessibles en bateau, meilleure saison et choix de l'hôtel sur la côte Est : tout pour réussir un séjour golf à l'île Maurice.",
+   "category": "destinations",
+   "dest": [
+    "maurice"
+   ],
+   "offers": [
+    "o8",
+    "o2",
+    "long-beach"
+   ],
+   "tags": [
+    "ocean-indien",
+    "luxe",
+    "golf-illimite"
+   ],
+   "keyword": "golf ile maurice",
+   "cover": "constance",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-17",
+   "updated": "2026-11-17",
+   "status": "publie",
+   "body": "L'île Maurice a une particularité que nos clients découvrent avec plaisir : plusieurs hôtels de la côte Est incluent le golf illimité dans leurs séjours. On ne compte plus ses parcours, on joue quand on veut, le matin à la fraîche ou en fin de journée. Encore faut-il savoir comment cela fonctionne.\n\n## Le golf illimité, en pratique\n\nDans les hôtels partenaires, le green fee est compris pour chaque jour du séjour sur les parcours de l'hôtel. Restent en général à payer la voiturette, le caddie, s'il est obligatoire, et la location du matériel. Les départs se réservent depuis l'hôtel, la veille ou quelques jours avant ; nous vous conseillons de réserver dès votre arrivée vos créneaux préférés pour toute la semaine.\n\nÀ [Constance Belle Mare Plage](hotel:o8), deux parcours de championnat sont sur place : le Legend, dans les terres, et le Links, plus ouvert et soumis au vent. À [The Bay Club at Anahita](hotel:o2), le parcours dessiné par Ernie Els longe le lagon, et l'île aux Cerfs, dessinée par Bernhard Langer, se rejoint en bateau. Arriver au départ du 1 en navette maritime reste l'un des moments les plus marquants d'un voyage golf.\n\n## Quand partir ?\n\nL'île se joue toute l'année, mais deux périodes sont idéales : d'avril à juin et de septembre à novembre. Il fait chaud sans excès, l'air est sec et la mer calme. De janvier à mars, c'est l'été austral, chaud et humide, avec un risque de cyclone. De juillet à août, l'hiver austral est plus frais et venteux, agréable pour jouer l'après-midi.\n\n## Combien de temps ?\n\nAvec onze heures de vol depuis Paris, on ne part pas moins de sept nuits, et dix ou douze nuits sont idéales. Le décalage horaire est faible (trois heures de plus en hiver, deux en été), ce qui facilite beaucoup le premier jour.\n\n## Choisir son hôtel\n\n- Pour jouer deux parcours différents sans quitter l'hôtel : [Constance Belle Mare Plage](hotel:o8).\n- Pour le parcours le plus spectaculaire et l'ambiance villa : [The Bay Club at Anahita](hotel:o2).\n- Pour un couple dont l'un ne joue pas, une ambiance plus jeune et le golf à quelques minutes : [Long Beach](hotel:long-beach).\n\nNos séjours à Maurice incluent les vols, les transferts et la demi-pension : il ne reste qu'à choisir ses départs.\n\n## Au-delà du golf\n\nRéservez une journée en catamaran sur le lagon de la côte Est, avec déjeuner sur une île. Les amateurs de nature monteront aux gorges de Rivière Noire ; les autres profiteront simplement de la plage, ce qui est aussi une excellente idée.\n\nPour une autre destination long-courrier, lisez notre article sur [Casa de Campo, en République dominicaine](article:golf-republique-dominicaine-casa-de-campo).\n\n## Questions fréquentes\n\n### Le golf est-il vraiment illimité à l'île Maurice ?\nDans les hôtels partenaires, oui : le green fee est inclus chaque jour. La voiturette, le caddie et la location de matériel restent en général payants.\n\n### Quelle est la meilleure saison pour le golf à Maurice ?\nD'avril à juin et de septembre à novembre : il fait chaud et sec, sans la chaleur humide de l'été austral.\n\n### Faut-il emporter ses clubs ?\nC'est conseillé pour jouer avec son matériel, et la plupart des compagnies transportent un sac de golf. La location sur place est possible, avec du matériel récent.",
+   "words": 546,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-republique-dominicaine-casa-de-campo",
+   "title": "Casa de Campo : jouer le Teeth of the Dog en République dominicaine",
+   "seo_title": "",
+   "description": "Teeth of the Dog, Dye Fore, Punta Espada : notre guide pour un séjour golf à Casa de Campo et dans l'est de la République dominicaine.",
+   "category": "destinations",
+   "dest": [
+    "dominicaine"
+   ],
+   "offers": [
+    "casa-de-campo"
+   ],
+   "tags": [
+    "caraibes",
+    "long-courrier",
+    "luxe"
+   ],
+   "keyword": "golf republique dominicaine",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/casa-de-campo-resort-entrance.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-12",
+   "updated": "2026-11-12",
+   "status": "publie",
+   "body": "Pour beaucoup de golfeurs, le Teeth of the Dog est le plus beau parcours des Caraïbes. Dessiné par Pete Dye et ouvert en 1971, il joue sept trous au bord de la mer, sur des falaises de corail. Il est au cœur de Casa de Campo, un domaine de sept mille hectares sur la côte sud-est de la République dominicaine.\n\n## Les parcours de Casa de Campo\n\n- **Teeth of the Dog** : le parcours mythique, avec ses trous en bord de mer où le vent change tout. À jouer au moins deux fois pendant le séjour.\n- **Dye Fore** : également signé Pete Dye, il longe les falaises au-dessus du río Chavón, avec des vues spectaculaires.\n- **The Links** : le plus doux des trois, dans les terres, parfait pour le premier jour.\n\n## Plus loin\n\nÀ une heure de route, **Punta Espada**, à Cap Cana, dessiné par Jack Nicklaus, a lui aussi plusieurs trous au bord de la mer. **La Cana** et **Punta Blanca**, à Punta Cana, complètent l'offre.\n\n## Le séjour\n\n[Casa de Campo](hotel:casa-de-campo) se vit en formule tout compris, avec voiturette privée pour circuler dans le domaine, plusieurs plages, une marina et une dizaine de restaurants. Comptez neuf à douze nuits pour amortir le voyage et jouer cinq à six parcours.\n\nPour les non-golfeurs : Altos de Chavón, réplique d'un village méditerranéen du XVIe siècle avec son amphithéâtre, et une journée sur l'île de Saona, ses plages et ses piscines naturelles.\n\n## Quand partir ?\n\nDe décembre à avril, pendant la saison sèche. Il fait entre 27 et 30 degrés, avec une brise de mer agréable. De juin à novembre, c'est la saison des pluies et des ouragans.\n\n## Comment y aller ?\n\nL'aéroport de La Romana est à quelques minutes du domaine ; celui de Punta Cana, plus desservi depuis l'Europe, est à environ une heure. Comptez neuf heures de vol depuis Paris, et cinq ou six heures de décalage horaire selon la saison.\n\nPour une autre destination lointaine, lisez notre guide de l'[île Maurice](article:golf-ile-maurice-golf-illimite).\n\n## Questions fréquentes\n\n### Qui a dessiné le Teeth of the Dog ?\nPete Dye, en 1971. Sept trous jouent au bord de la mer des Caraïbes.\n\n### Quand jouer au golf en République dominicaine ?\nDe décembre à avril, pendant la saison sèche.\n\n### Combien de parcours à Casa de Campo ?\nTrois parcours : Teeth of the Dog, Dye Fore et The Links, avec Punta Espada à une heure de route.",
+   "words": 404,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-irlande-autour-de-dublin",
+   "title": "Golf en Irlande : les parcours mythiques autour de Dublin",
+   "seo_title": "",
+   "description": "K Club, Druids Glen, Portmarnock, The European Club : notre itinéraire golf autour de Dublin, la meilleure saison et l'année de la Ryder Cup 2027.",
+   "category": "destinations",
+   "dest": [
+    "irlande"
+   ],
+   "offers": [
+    "o3",
+    "o9"
+   ],
+   "tags": [
+    "links",
+    "europe",
+    "ryder-cup"
+   ],
+   "keyword": "golf irlande",
+   "cover": "kclub",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-09",
+   "updated": "2026-11-09",
+   "status": "publie",
+   "body": "L'Irlande est le pays du golf tel qu'on l'imagine : des links battus par le vent, des parcours parkland impeccables, et un dernier verre au club-house où l'on refait la partie. Autour de Dublin, en moins d'une heure de route, se trouvent quelques-uns des plus beaux parcours d'Europe. Et 2027 sera une année particulière : la Ryder Cup se jouera en Irlande, à Adare Manor.\n\n## Les parcours à ne pas manquer\n\n**Le K Club**, au sud-ouest de Dublin, a accueilli la Ryder Cup en 2006. Ses deux parcours dessinés par Arnold Palmer, le Palmer North et le Palmer South, se jouent dans un domaine de château au bord de la rivière Liffey. Séjourner à [l'hôtel du K Club](hotel:o3), c'est jouer et dormir au même endroit.\n\n**Druids Glen**, au sud de la ville, est surnommé « l'Augusta de l'Europe » pour ses fleurs, ses ruisseaux et ses greens rapides. Il a accueilli l'Open d'Irlande plusieurs années de suite. Son voisin, Druids Heath, plus ouvert, est un excellent complément. L'[hôtel de Druids Glen](hotel:o9) permet de jouer les deux.\n\n**Les links** sont l'autre raison du voyage. Portmarnock, au nord de Dublin, est un monument du golf de bord de mer. The Island et Royal Dublin, sur Bull Island, complètent une journée de links. Au sud, The European Club, à Brittas Bay, est un parcours de caractère, au milieu des dunes, que les joueurs confirmés adorent.\n\n## Notre itinéraire sur une semaine\n\n1. Arrivée à Dublin, installation au K Club, premier parcours l'après-midi.\n2. Palmer North, puis dîner au château.\n3. Journée links : Portmarnock le matin, soirée à Dublin.\n4. Druids Glen.\n5. The European Club, puis retour par la côte du Wicklow.\n6. Druids Heath ou Powerscourt, en fin de séjour.\n\nCinq parcours sur sept nuits laissent le temps d'une visite de distillerie et d'une soirée dans un pub de Temple Bar.\n\n## Quand partir ?\n\nDe mai à septembre. Mai et juin sont les plus beaux mois, avec des journées très longues : on peut commencer une partie à 18 heures. Le climat reste changeant : un coupe-pluie et un bon pull sont indispensables, même en été.\n\n## L'année de la Ryder Cup\n\nLa Ryder Cup 2027 se jouera en septembre au golf d'Adare Manor, dans le comté de Limerick. Les hôtels de la région seront pris d'assaut : si vous voulez combiner la compétition et quelques parcours, parlez-nous-en dès maintenant. Pour une première découverte, les mois de mai et juin restent le meilleur choix.\n\n## Questions fréquentes\n\n### Quelle est la meilleure période pour jouer au golf en Irlande ?\nDe mai à septembre, avec une préférence pour mai et juin : il fait doux et les journées sont très longues.\n\n### Faut-il un handicap pour jouer les links irlandais ?\nOui, la plupart des grands parcours demandent un certificat de handicap, souvent 24 à 28 pour les hommes et 36 pour les femmes.\n\n### Où se joue la Ryder Cup 2027 ?\nEn Irlande, au golf d'Adare Manor, dans le comté de Limerick, en septembre 2027.",
+   "words": 500,
+   "minutes": 2
+  },
+  {
+   "slug": "plus-beaux-resorts-golf-et-spa",
+   "title": "Les plus beaux resorts de golf et spa : notre sélection",
+   "seo_title": "",
+   "description": "Golf le matin, spa l'après-midi : notre sélection de resorts qui réunissent un grand parcours et un vrai spa, de Maurice à la Toscane.",
+   "category": "selections",
+   "dest": [
+    "maurice",
+    "grece",
+    "costabrava",
+    "andalousie",
+    "garde",
+    "toscane"
+   ],
+   "offers": [
+    "o2",
+    "the-romanos-costa-navarino",
+    "camiral",
+    "envia-almeria-spa-golf",
+    "o7",
+    "riva-toscana"
+   ],
+   "tags": [
+    "spa",
+    "luxe",
+    "couple"
+   ],
+   "keyword": "resort golf et spa",
+   "cover": "anahita",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-05",
+   "updated": "2026-11-05",
+   "status": "publie",
+   "body": "Après dix-huit trous, rien ne vaut un bassin chaud, un massage et un après-midi sans réveil. Voici notre sélection de resorts où le parcours et le spa sont tous deux à la hauteur, choisis par nos conseillers parmi les hôtels qu'ils connaissent personnellement.\n\n## The Bay Club at Anahita, île Maurice\n\nLe parcours d'Ernie Els longe le lagon, et le spa est posé au bord de l'eau. Une adresse d'exception pour un grand voyage. [Voir le séjour](hotel:o2) et notre [guide de Maurice](article:golf-ile-maurice-golf-illimite).\n\n## The Romanos, Costa Navarino\n\nSon spa, inspiré des traditions grecques de bien-être, est l'un des plus grands de Méditerranée, à quelques minutes des quatre parcours du domaine. [Voir le séjour](hotel:the-romanos-costa-navarino) et notre [guide de Costa Navarino](article:costa-navarino-quel-parcours-choisir).\n\n## Camiral, Costa Brava\n\nLe Stadium, l'un des meilleurs parcours d'Espagne, et un spa contemporain au cœur du domaine, à un quart d'heure de Gérone. [Voir le séjour](hotel:camiral) et notre [guide de la Costa Brava](article:golf-costa-brava).\n\n## QC Termegarda, lac de Garde\n\nUn hôtel thermal à deux pas des grands parcours du lac : bassins d'eau chaude, saunas et jardins. Idéal pour récupérer entre deux parcours. [Voir le séjour](hotel:o7) et notre [guide du lac de Garde](article:golf-lac-de-garde).\n\n## Envia Almería Spa & Golf, Andalousie\n\nUn très grand spa et un parcours sur place, sous le soleil le plus sûr d'Espagne, à un prix doux. [Voir le séjour](hotel:envia-almeria-spa-golf) et notre [guide d'Almería](article:golf-almeria-costa-tropical).\n\n## Riva Toscana, Toscane\n\nLe golf, le spa et la cuisine toscane, dans la Maremme, entre collines et mer. [Voir le séjour](hotel:riva-toscana) et notre [guide de la Toscane](article:golf-toscane-maremme).\n\n## Comment profiter au mieux d'un resort golf et spa\n\n- Réservez vos soins à l'avance, surtout en fin d'après-midi : c'est le créneau que tout le monde veut.\n- Prévoyez un massage le lendemain du parcours le plus exigeant.\n- Gardez une journée sans golf, entièrement au spa.\n\n## Questions fréquentes\n\n### Quel est le plus beau resort golf et spa d'Europe ?\nParmi nos clients, The Romanos à Costa Navarino et Camiral sur la Costa Brava reviennent le plus souvent.\n\n### Les soins sont-ils compris dans les séjours ?\nL'accès aux espaces de bien-être est souvent compris ; les soins se réservent en supplément, et nous pouvons les ajouter au devis.\n\n### Quel resort golf et spa pour un couple ?\nThe Bay Club at Anahita, The Romanos et le QC Termegarda sont nos coups de cœur pour les couples.",
+   "words": 432,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-marrakech-en-hiver",
+   "title": "Golf à Marrakech en hiver : parcours, climat et bonnes adresses",
+   "seo_title": "",
+   "description": "Royal Palm, Samanah, Al Maaden, Assoufid, le Royal Golf : où jouer à Marrakech, à quelle saison et comment combiner golf, médina et riads.",
+   "category": "destinations",
+   "dest": [
+    "maroc"
+   ],
+   "offers": [
+    "o5",
+    "barriere-le-naoura",
+    "be-live-collection"
+   ],
+   "tags": [
+    "maroc",
+    "hiver",
+    "soleil"
+   ],
+   "keyword": "golf marrakech",
+   "cover": "albatros",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-11-02",
+   "updated": "2026-11-02",
+   "status": "publie",
+   "body": "À trois heures de vol de Paris, Marrakech offre un hiver lumineux, des parcours dessinés au pied de l'Atlas et une ville qui ne ressemble à aucune autre. C'est une destination parfaite pour une semaine de golf entre novembre et avril, ou pour un long week-end.\n\n## Les parcours\n\nMarrakech compte une douzaine de parcours, presque tous à moins de trente minutes de la médina.\n\n- **Le Royal Golf de Marrakech**, ouvert dans les années 1920, est le plus ancien. Ses allées bordées d'orangers et de palmiers ont un charme unique.\n- **Royal Palm**, sur la route de l'Ourika, est un parcours moderne, très bien entretenu, avec l'Atlas enneigé en toile de fond en hiver.\n- **Samanah**, au sud de la ville, est large et généreux, agréable à jouer pour tous les niveaux.\n- **Al Maaden** mêle jardins, plans d'eau et oliviers, avec une architecture très contemporaine.\n- **Assoufid** est souvent cité comme le plus beau parcours de la ville, dans un paysage presque désertique.\n- **Amelkis**, dans la palmeraie, complète la liste avec trois boucles de neuf trous.\n\nSur une semaine, nous conseillons cinq parcours, en alternant un parcours de caractère comme Assoufid ou Royal Palm et un parcours plus détendu.\n\n## Le climat d'hiver\n\nDe décembre à février, les journées sont ensoleillées, entre 18 et 22 degrés l'après-midi, mais les matinées et les soirées sont fraîches, parfois proches de 5 degrés. Prévoyez des couches et évitez les départs avant 9 heures. Mars, avril, octobre et novembre sont plus doux encore. L'été, trop chaud, est à éviter pour le golf.\n\n## Où dormir ?\n\n- Pour jouer sur place, au calme : [PickAlbatros Hôtel du Golf](hotel:o5), en formule tout compris.\n- Pour un séjour plus luxueux, avec spa et restaurant gastronomique : [Barrière Le Naoura](hotel:barriere-le-naoura), à deux pas de la médina.\n- Pour une ambiance resort et tout compris : [Be Live Collection](hotel:be-live-collection).\n\nUn riad dans la médina est aussi possible pour quelques nuits : nous combinons volontiers les deux.\n\n## En dehors du golf\n\nGardez au moins une demi-journée pour la médina, les souks et la place Jemaa el-Fna en fin de journée, puis un dîner sur une terrasse face à l'Atlas. Le jardin Majorelle et le musée Yves Saint Laurent se visitent le matin, avant la foule.\n\nPour comparer avec d'autres destinations de soleil d'hiver, lisez [Où jouer au golf en janvier](article:ou-jouer-au-golf-en-janvier) et notre guide de la [Mer Rouge](article:golf-mer-rouge-egypte).\n\n## Questions fréquentes\n\n### Quelle est la meilleure période pour jouer au golf à Marrakech ?\nD'octobre à avril. En plein hiver, les après-midi sont doux et ensoleillés, mais les matinées sont fraîches.\n\n### Combien de parcours y a-t-il à Marrakech ?\nUne douzaine, presque tous à moins de trente minutes de la médina, dont le Royal Golf, Royal Palm, Samanah, Al Maaden, Assoufid et Amelkis.\n\n### Un week-end golf à Marrakech, est-ce possible ?\nOui : avec des vols directs depuis la plupart des grandes villes françaises, trois ou quatre nuits suffisent pour jouer deux ou trois parcours.",
+   "words": 506,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-costa-de-la-luz-jerez",
+   "title": "Golf sur la Costa de la Luz : Jerez, Cadix et l'Andalousie atlantique",
+   "seo_title": "",
+   "description": "Montecastillo, Novo Sancti Petri, Costa Ballena, El Rompido : jouer au golf sur la Costa de la Luz, à des tarifs doux, entre bodegas et longues plages.",
+   "category": "destinations",
+   "dest": [
+    "costaluz"
+   ],
+   "offers": [
+    "barcelo-montecastillo",
+    "fairplay-golf-resort",
+    "sunday-resort-el-rompido"
+   ],
+   "tags": [
+    "espagne",
+    "andalousie",
+    "prix-doux"
+   ],
+   "keyword": "golf costa de la luz",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/montecastillo-4.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-10-30",
+   "updated": "2026-10-30",
+   "status": "publie",
+   "body": "La Costa de la Luz, c'est l'Andalousie côté Atlantique : des plages immenses, une lumière dorée qui lui a donné son nom, les bodegas de Jerez et des parcours souvent moins chers que sur la Costa del Sol voisine. De novembre à mars, c'est l'une des meilleures affaires du golf européen.\n\n## Autour de Jerez et de Cadix\n\n- **Montecastillo**, dessiné par Jack Nicklaus, a accueilli le Volvo Masters à la fin des années 1990. Le [Barceló Montecastillo](hotel:barcelo-montecastillo), au bord du parcours, est une adresse idéale pour jouer sans voiture.\n- **Sherry Golf Jerez**, moderne et agréable, est à quelques minutes.\n- **Novo Sancti Petri**, à Chiclana, est le premier parcours dessiné en Espagne par Seve Ballesteros, à deux pas de la plage de La Barrosa.\n- **Costa Ballena**, près de Rota, joue en bord de mer avec de nombreux lacs.\n\n## Vers Tarifa : Fairplay et Montenmedio\n\nPlus au sud, près de Vejer de la Frontera, le [Fairplay Golf Resort](hotel:fairplay-golf-resort) a son propre parcours, et Dehesa Montenmedio est à quelques minutes. C'est la partie la plus sauvage de la côte, avec les plages de Bolonia et de Tarifa à une demi-heure.\n\n## Vers Huelva : El Rompido\n\nÀ l'ouest de Séville, près de la frontière portugaise, El Rompido aligne deux parcours, Nord et Sud, entre pinède et lagune. Le [Sunday Resort El Rompido](hotel:sunday-resort-el-rompido), en demi-pension, est au milieu des deux. Islantilla est à vingt minutes.\n\n## Quand partir ?\n\nDe novembre à mai, avec des tarifs particulièrement doux en hiver. Il fait 16 à 20 degrés l'après-midi de décembre à février. Le printemps est superbe. L'été est chaud et le vent de levant peut être fort.\n\n## Au-delà du golf\n\n- Une visite de bodega à Jerez, et un spectacle de chevaux à l'École royale andalouse d'art équestre.\n- Cadix, sa vieille ville et ses tavernes de poisson frit.\n- Les villages blancs, Vejer en tête.\n\n## Comment y aller ?\n\nLes aéroports de Jerez et de Séville sont les plus proches ; Faro, au Portugal, est pratique pour El Rompido. Málaga est à environ deux heures de Jerez.\n\nPour comparer avec sa voisine plus prestigieuse, lisez notre guide de la [Costa del Sol](article:golf-costa-del-sol).\n\n## Questions fréquentes\n\n### La Costa de la Luz est-elle moins chère que la Costa del Sol pour le golf ?\nEn général oui : les green fees y sont souvent plus doux, surtout de novembre à mars.\n\n### Quels sont les meilleurs golfs de la Costa de la Luz ?\nMontecastillo, Novo Sancti Petri, Costa Ballena et les deux parcours d'El Rompido.\n\n### Quel aéroport pour la Costa de la Luz ?\nJerez ou Séville, et Faro pour le secteur d'El Rompido.",
+   "words": 443,
+   "minutes": 2
+  },
+  {
+   "slug": "week-end-golf-deauville",
+   "title": "Week-end golf à Deauville : nos parcours et nos adresses",
+   "seo_title": "",
+   "description": "Golf Barrière Deauville, Saint-Julien, l'Amirauté et Étretat : comment organiser un week-end golf réussi sur la Côte Fleurie, à deux heures de Paris.",
+   "category": "destinations",
+   "dest": [
+    "normandie"
+   ],
+   "offers": [
+    "o6"
+   ],
+   "tags": [
+    "france",
+    "week-end",
+    "normandie"
+   ],
+   "keyword": "week-end golf deauville",
+   "cover": "deauville",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-10-27",
+   "updated": "2026-10-27",
+   "status": "publie",
+   "body": "Deauville est le week-end golf par excellence. À deux heures de Paris, la Côte Fleurie réunit une demi-douzaine de beaux parcours, des hôtels de caractère et tout ce qu'il faut pour les heures où l'on ne joue pas : les planches, le marché de Trouville et les tables de la côte.\n\n## Les parcours\n\n**Le Golf Barrière de Deauville**, sur les hauteurs du mont Canisy, est le parcours historique de la station. Ses vingt-sept trous dominent la mer et la campagne normande, et l'[hôtel du Golf](hotel:o6) est posé au milieu du parcours : on sort de sa chambre pour aller au départ.\n\n**Le Golf Barrière de Saint-Julien**, à une quinzaine de minutes, est plus champêtre, dans un paysage de bocage et de pommiers. Ses vingt-sept trous en font un excellent second parcours.\n\n**Le Golf de l'Amirauté**, à Tourgéville, est un parcours plus moderne, avec beaucoup d'eau, apprécié des joueurs réguliers.\n\n**Le Golf d'Étretat**, à une heure de route, mérite le détour : il joue au sommet des falaises, face à l'aiguille, dans l'un des plus beaux décors de France. Houlgate, plus proche, complète la liste.\n\n## Notre week-end type\n\n1. Vendredi : arrivée en fin de matinée, premier parcours l'après-midi au mont Canisy.\n2. Samedi : Saint-Julien le matin, puis promenade sur les planches et dîner de fruits de mer à Trouville.\n3. Dimanche : Étretat, pour finir en beauté, avant de rentrer.\n\nPour trois nuits, comptez trois parcours. Nous réservons les départs à l'avance, ce qui est indispensable de mai à septembre et pendant les week-ends de pont.\n\n## Quand partir ?\n\nD'avril à octobre. Mai, juin et septembre sont les plus agréables, avec des parcours en excellent état et moins de monde qu'en août. Le golf reste ouvert en hiver, avec des tarifs plus doux et une lumière superbe sur la baie.\n\n## Comment y aller ?\n\nEn voiture, par l'A13, comptez environ deux heures depuis Paris. En train, la gare de Trouville-Deauville est reliée directement à Paris Saint-Lazare : nous pouvons organiser les transferts vers les parcours.\n\nVous aimez les week-ends au bord de la mer ? Lisez aussi notre article sur [La Baule](article:week-end-golf-la-baule), et notre sélection des [plus beaux parcours en bord de mer](article:plus-beaux-golfs-en-bord-de-mer).\n\n## Questions fréquentes\n\n### Combien de parcours de golf autour de Deauville ?\nUne demi-douzaine à moins de trente minutes : Golf Barrière Deauville, Saint-Julien, l'Amirauté, Houlgate, et Étretat à une heure.\n\n### Faut-il réserver ses départs à l'avance ?\nOui, surtout de mai à septembre et les week-ends de pont : les meilleurs créneaux partent plusieurs semaines à l'avance.\n\n### Peut-on faire un week-end golf à Deauville sans voiture ?\nOui : le train relie Paris à Trouville-Deauville, et nous organisons les transferts entre l'hôtel et les parcours.",
+   "words": 469,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-costa-blanca-alicante-valence",
+   "title": "Golf sur la Costa Blanca : d'Alicante à Valence, le soleil à prix doux",
+   "seo_title": "",
+   "description": "El Saler, Las Colinas, La Sella, La Finca, Bonalba : nos parcours préférés entre Valence et Alicante, et comment choisir son resort sur la Costa Blanca.",
+   "category": "destinations",
+   "dest": [
+    "alicante",
+    "valence"
+   ],
+   "offers": [
+    "parador-el-saler",
+    "la-finca-golf-spa",
+    "denia-la-sella",
+    "bonalba",
+    "la-galiana-golf-resort"
+   ],
+   "tags": [
+    "espagne",
+    "hiver",
+    "prix-doux"
+   ],
+   "keyword": "golf alicante valence",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Parador-El-Saler-Golf-Spain-5.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-10-23",
+   "updated": "2026-10-23",
+   "status": "publie",
+   "body": "La côte qui va de Valence à Alicante offre l'un des meilleurs rapports qualité-prix du golf en Europe. Les parcours sont nombreux, souvent excellents, le climat est doux tout l'hiver, et les vols depuis la France très courts. C'est aussi une destination idéale pour un premier séjour golf.\n\n## Valence : El Saler et La Galiana\n\n**El Saler**, dessiné par Javier Arana et ouvert en 1968, est l'un des parcours les plus respectés d'Espagne : un links authentique entre dunes et pinède, au bord de la Méditerranée. Le [Parador El Saler](hotel:parador-el-saler) est au milieu du parcours. À une demi-heure, [La Galiana](hotel:la-galiana-golf-resort) joue au calme des orangeraies, et **Oliva Nova**, dessiné par Seve Ballesteros, est à une heure au sud.\n\n## Denia et la Marina Alta\n\nAu pied du massif du Montgó, [Denia La Sella](hotel:denia-la-sella) a son propre parcours de vingt-sept trous, dans un vallon de pins et d'amandiers. Altea, Jávea et Calpe sont à une demi-heure.\n\n## Alicante et la Vega Baja\n\nAutour d'Alicante : [Bonalba](hotel:bonalba), au nord de la ville, est un resort simple et efficace ; Alicante Golf et El Plantío sont proches de l'aéroport. Plus au sud, vers Algorfa, [La Finca Golf & Spa](hotel:la-finca-golf-spa) et **Las Colinas**, souvent cité comme l'un des meilleurs parcours d'Espagne, forment un très beau duo. Villamartín et Las Ramblas complètent l'offre.\n\n## Quel secteur choisir ?\n\n- Pour un parcours mythique et la ville : Valence.\n- Pour le calme, la montagne et la mer : Denia.\n- Pour enchaîner les parcours à prix doux : le sud d'Alicante.\n\nUne semaine se joue très bien sur un seul secteur, avec cinq parcours.\n\n## Quand partir ?\n\nD'octobre à mai. L'hiver est doux et sec, autour de 17 degrés. Les amandiers fleurissent en février. L'été est chaud, mais les parcours restent ouverts.\n\n## Comment y aller ?\n\nLes aéroports d'Alicante et de Valence sont reliés directement à la plupart des grandes villes françaises, en moins de deux heures.\n\nPour une autre destination de resorts, lisez notre guide de [Murcie et La Manga](article:golf-murcie-la-manga).\n\n## Questions fréquentes\n\n### Quel est le meilleur golf de la Costa Blanca ?\nEl Saler, près de Valence, et Las Colinas, au sud d'Alicante, sont les plus souvent cités.\n\n### Quand jouer au golf à Alicante ?\nD'octobre à mai : l'hiver y est doux et sec.\n\n### La Costa Blanca convient-elle à un premier voyage golf ?\nOui : vols courts, tarifs doux et parcours de tous niveaux en font une destination idéale pour commencer.",
+   "words": 417,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-lac-de-garde",
+   "title": "Golf au lac de Garde : Arzaga, Chervò, Gardagolf et la dolce vita",
+   "seo_title": "",
+   "description": "Où jouer au golf autour du lac de Garde, quand partir et où séjourner entre Sirmione et Salò, pour un séjour qui mêle golf, vignes et gastronomie.",
+   "category": "destinations",
+   "dest": [
+    "garde"
+   ],
+   "offers": [
+    "o7"
+   ],
+   "tags": [
+    "italie",
+    "printemps",
+    "gastronomie"
+   ],
+   "keyword": "golf lac de garde",
+   "cover": "termegarda",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-10-20",
+   "updated": "2026-10-20",
+   "status": "publie",
+   "body": "Le lac de Garde est la destination golf italienne la plus simple à organiser, et l'une des plus agréables. Entre la Lombardie et la Vénétie, le plus grand lac d'Italie est entouré de vignes, d'oliviers et de villages qui ont du charme à toute heure. Les parcours, eux, sont parmi les mieux entretenus du pays.\n\n## Les parcours\n\n**Arzaga**, dans les collines de la rive ouest, réunit un dix-huit trous dessiné par Jack Nicklaus II et un neuf trous signé Gary Player, autour d'un ancien monastère. C'est le parcours le plus prestigieux de la région.\n\n**Chervò**, au sud du lac, près de Pozzolengo, est un grand domaine avec plusieurs boucles qui permettent de jouer un parcours différent chaque jour, sans changer d'adresse.\n\n**Gardagolf**, à Soiano, sur les hauteurs, offre de très belles vues sur le lac et un parcours varié de vingt-sept trous, apprécié pour son entretien.\n\nSur une semaine, cinq ou six parcours se jouent sans jamais faire plus de quarante minutes de route.\n\n## Où séjourner ?\n\nLe [QC Termegarda](hotel:o7), sur la rive sud-est, est un hôtel thermal : après la partie, on passe l'après-midi dans les bassins d'eau chaude. C'est l'adresse idéale pour un couple, ou pour un groupe d'amis qui veut récupérer entre deux parcours.\n\n## Quand partir ?\n\nD'avril à juin, puis de septembre à fin octobre. Le printemps est superbe, avec les citronniers en fleur et des températures de 20 à 25 degrés. Septembre est le mois des vendanges et d'une lumière dorée sur le lac. Juillet et août sont chauds et très fréquentés.\n\n## Au-delà du golf\n\n- Sirmione et son château, à rejoindre en bateau.\n- Une dégustation de Lugana, le vin blanc du sud du lac, ou de Valpolicella, de l'autre côté.\n- Vérone, à quarante minutes, pour une soirée à l'opéra des arènes l'été.\n\n## Comment y aller ?\n\nL'aéroport de Vérone est à une trentaine de minutes du lac ; ceux de Bergame et de Milan sont à environ une heure trente. Nous organisons les transferts ou une voiture de location.\n\nPour un autre séjour golf en Italie, lisez nos guides de la [Toscane](article:golf-toscane-maremme) et de la [Sicile](article:golf-sicile-etna).\n\n## Questions fréquentes\n\n### Quels sont les meilleurs golfs autour du lac de Garde ?\nArzaga, Chervò et Gardagolf sont les trois grands noms, tous à moins de quarante minutes les uns des autres.\n\n### Quelle est la meilleure saison pour jouer au lac de Garde ?\nAvril, mai, juin, septembre et octobre : il fait doux, et les parcours sont en excellent état.\n\n### Quel aéroport pour le lac de Garde ?\nVérone, à une trentaine de minutes ; Bergame et Milan sont à environ une heure trente.",
+   "words": 441,
+   "minutes": 2
+  },
+  {
+   "slug": "sejour-golf-couple-golfeur-non-golfeur",
+   "title": "Golfeur et non-golfeur : réussir un séjour golf à deux",
+   "seo_title": "",
+   "description": "Comment choisir une destination et un hôtel qui plaisent à celui qui joue comme à celui qui ne joue pas : nos idées de séjours golf pour les couples.",
+   "category": "conseils",
+   "dest": [
+    "maurice",
+    "grece",
+    "garde",
+    "lisbonne"
+   ],
+   "offers": [
+    "o8",
+    "the-romanos-costa-navarino",
+    "o7",
+    "kimpton-quinta-da-marinha"
+   ],
+   "tags": [
+    "couple",
+    "spa"
+   ],
+   "keyword": "séjour golf couple non golfeur",
+   "cover": "constance",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-10-16",
+   "updated": "2026-10-16",
+   "status": "publie",
+   "body": "Un séjour golf réussi à deux, c'est un séjour où celui qui ne joue pas attend avec impatience le prochain départ. Ce n'est pas si difficile, à condition de bien choisir la destination, l'hôtel et le rythme.\n\n## Le bon rythme : un parcours par jour, pas plus\n\nLe piège classique, c'est le golfeur qui veut jouer deux parcours par jour. À deux, nous conseillons un parcours le matin, et l'après-midi ensemble. Sur une semaine, quatre ou cinq parcours suffisent, avec une ou deux journées entièrement libres.\n\n## Choisir un hôtel qui se suffit à lui-même\n\nLe non-golfeur doit pouvoir passer une excellente matinée sans prendre la voiture. Les critères qui comptent :\n\n- Un vrai spa, pas seulement un hammam.\n- Une plage ou une belle piscine.\n- Un village ou une ville à distance de marche.\n- Des activités proposées par l'hôtel : yoga, vélo, cours de cuisine.\n\n## Nos destinations préférées pour les couples\n\n**L'île Maurice.** Le golf illimité pour l'un, le lagon et le spa pour l'autre, et des déjeuners les pieds dans l'eau ensemble. [Constance Belle Mare Plage](hotel:o8) est parfait. Voir notre [guide de Maurice](article:golf-ile-maurice-golf-illimite).\n\n**Costa Navarino.** [The Romanos](hotel:the-romanos-costa-navarino) a l'un des plus beaux spas de Méditerranée, des plages, des cours de cuisine grecque et des excursions. Voir notre [guide de Costa Navarino](article:costa-navarino-quel-parcours-choisir).\n\n**Le lac de Garde.** Les bassins thermaux du [QC Termegarda](hotel:o7), Sirmione en bateau, et Vérone pour une soirée. Voir notre [guide du lac de Garde](article:golf-lac-de-garde).\n\n**Lisbonne et Cascais.** Le golf le matin, Sintra ou Lisbonne l'après-midi. Le [Kimpton Quinta da Marinha](hotel:kimpton-quinta-da-marinha) est entre les deux. Voir notre [guide de Lisbonne](article:golf-lisbonne-cascais).\n\n## Et si le non-golfeur voulait essayer ?\n\nBeaucoup de resorts proposent des cours d'initiation, sur une heure ou une matinée. C'est souvent le meilleur souvenir du voyage, et parfois le début d'une passion. Nous réservons volontiers un cours avec un professeur francophone ou anglophone.\n\n## Questions fréquentes\n\n### Quelle destination golf pour un couple dont l'un ne joue pas ?\nL'île Maurice, Costa Navarino, le lac de Garde et Lisbonne sont nos destinations préférées : chacun y trouve de quoi faire.\n\n### Combien de parcours prévoir pour un séjour golf en couple ?\nQuatre ou cinq sur une semaine, un par jour le matin, pour garder les après-midi ensemble.\n\n### Le non-golfeur paie-t-il moins cher ?\nOui : le prix d'un accompagnant non golfeur ne comprend pas les green fees, et il est indiqué séparément dans nos devis.",
+   "words": 430,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-costa-del-sol",
+   "title": "Golf sur la Costa del Sol : de Valderrama à Marbella",
+   "seo_title": "",
+   "description": "La Costa del Sol compte la plus forte concentration de grands parcours d'Europe. Notre guide pour choisir ses parcours, sa saison et son hôtel, de Sotogrande à Marbella.",
+   "category": "destinations",
+   "dest": [
+    "costadelsol"
+   ],
+   "offers": [
+    "fairmont-la-hacienda",
+    "mim-sotogrande",
+    "la-cala-golf-spa",
+    "hacienda-del-mar"
+   ],
+   "tags": [
+    "espagne",
+    "andalousie",
+    "hiver"
+   ],
+   "keyword": "golf costa del sol",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Fairmont-La-Hacienda-Hotel-Pool-2.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-10-13",
+   "updated": "2026-10-13",
+   "status": "publie",
+   "body": "On l'appelle parfois la « Costa del Golf », et le surnom n'est pas exagéré. Entre Sotogrande et Málaga, la côte andalouse aligne plusieurs dizaines de parcours, dont certains des plus célèbres d'Europe, sous un soleil présent presque toute l'année.\n\n## Deux Costa del Sol\n\n**À l'ouest, Sotogrande et San Roque** forment l'enclave la plus exclusive. C'est là que se trouve le Real Club Valderrama, qui a accueilli la Ryder Cup en 1997, la première jouée en Europe continentale. Autour : La Reserva, Alcaidesa, dont le links offre une vue sur le rocher de Gibraltar, et le nouveau domaine de La Hacienda, où se trouve le [Fairmont La Hacienda](hotel:fairmont-la-hacienda). Pour séjourner au cœur de Sotogrande, le [MIM Sotogrande](hotel:mim-sotogrande) inclut le golf illimité sur certaines périodes.\n\n**À l'est, de Marbella à Mijas**, l'ambiance est plus animée. Flamingos, Atalaya, El Paraíso, Marbella Club et les parcours de La Cañada se succèdent. [La Cala Golf & Spa](hotel:la-cala-golf-spa), dans les collines de Mijas, a ses propres parcours sur place, et l'[Hacienda del Mar](hotel:hacienda-del-mar) permet de combiner golf et bord de mer.\n\n## Peut-on jouer Valderrama ?\n\nOui, mais les départs pour les visiteurs sont limités et se réservent longtemps à l'avance. Nous les demandons dès la confirmation de votre séjour. Comptez un green fee nettement plus élevé que sur le reste de la côte : c'est le prix d'un parcours mythique.\n\n## Quand partir ?\n\nD'octobre à mai. L'hiver est doux, autour de 17 degrés, avec beaucoup de soleil. Le printemps et l'automne sont parfaits. L'été est très chaud, mais les parcours restent jouables tôt le matin, et les tarifs sont plus bas.\n\n## Combien de parcours prévoir ?\n\nSur une semaine, cinq parcours, en restant soit à l'ouest, soit à l'est : traverser la côte prend du temps aux heures de pointe. Une journée de repos permet de visiter Ronda, perchée sur sa gorge, ou les villages blancs de l'arrière-pays.\n\n## Comment y aller ?\n\nMálaga est l'aéroport principal, à quarante-cinq minutes de Marbella et à un peu plus d'une heure de Sotogrande. Gibraltar est plus proche de Sotogrande, avec moins de vols.\n\nPour des parcours plus calmes et plus abordables, découvrez la [Costa de la Luz](article:golf-costa-de-la-luz-jerez) et la [côte d'Almería](article:golf-almeria-costa-tropical).\n\n## Questions fréquentes\n\n### Combien de golfs y a-t-il sur la Costa del Sol ?\nPlusieurs dizaines entre Sotogrande et Málaga, ce qui en fait l'une des plus fortes concentrations de parcours en Europe.\n\n### Peut-on jouer au Real Club Valderrama ?\nOui, avec un certificat de handicap et sur réservation, longtemps à l'avance : les départs visiteurs sont limités.\n\n### Quel aéroport pour un séjour golf sur la Costa del Sol ?\nMálaga, à quarante-cinq minutes de Marbella et environ une heure de Sotogrande.",
+   "words": 466,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-chypre",
+   "title": "Golf à Chypre : soleil jusqu'en novembre sur l'île d'Aphrodite",
+   "seo_title": "",
+   "description": "Aphrodite Hills, Minthis, Elea, Secret Valley : où jouer au golf à Chypre, quand partir et où séjourner entre Paphos et Limassol.",
+   "category": "destinations",
+   "dest": [
+    "chypre"
+   ],
+   "offers": [
+    "columbia-beach-resort"
+   ],
+   "tags": [
+    "mediterranee",
+    "automne",
+    "soleil"
+   ],
+   "keyword": "golf chypre",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/01/Columbia-Beach-Resort-8-scaled.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-10-06",
+   "updated": "2026-10-06",
+   "status": "publie",
+   "body": "Chypre est la destination méditerranéenne la plus ensoleillée d'Europe. Ses parcours, peu nombreux mais de grande qualité, se concentrent autour de Paphos, et la saison de golf y dure bien plus longtemps qu'ailleurs : on y joue en t-shirt jusqu'à la mi-novembre.\n\n## Les parcours autour de Paphos\n\n- **Aphrodite Hills**, sur un plateau coupé par un ravin, est le parcours le plus célèbre de l'île, avec des vues sur la mer et le rocher d'Aphrodite.\n- **Elea**, signé Nick Faldo, est un parcours moderne et exigeant, à quelques minutes de Paphos.\n- **Minthis**, dans les collines, autour d'un monastère du XIIe siècle, est le plus calme et le plus bucolique.\n- **Secret Valley**, entièrement redessiné, joue au milieu de formations rocheuses étonnantes.\n- **PGA National Cyprus** complète l'offre.\n\nCinq parcours sur sept nuits permettent de tous les découvrir, sans jamais faire plus de quarante minutes de route.\n\n## Où séjourner ?\n\nLe [Columbia Beach Resort](hotel:columbia-beach-resort), dans la baie de Pissouri, entre Paphos et Limassol, est une adresse au calme, les pieds dans l'eau, à une demi-heure des parcours. Le village de Pissouri, sur la colline, a de jolies tavernes.\n\n## Quand partir ?\n\nDe mars à mai et d'octobre à mi-novembre. Le printemps est fleuri et doux, l'automne a une mer encore chaude, jusqu'à 25 degrés. L'été est très chaud, trop pour jouer en milieu de journée. L'hiver est doux mais plus variable.\n\n## Au-delà du golf\n\n- Le site antique de Kourion, face à la mer.\n- Les mosaïques du parc archéologique de Paphos.\n- Les villages et les vignobles des monts Troodos.\n\n## Comment y aller ?\n\nL'aéroport de Paphos est à vingt à quarante minutes des parcours ; celui de Larnaca, à environ une heure. Comptez quatre heures de vol depuis Paris.\n\nPour un autre automne au soleil, lisez [Où jouer au golf en octobre](article:ou-jouer-au-golf-en-octobre).\n\n## Questions fréquentes\n\n### Combien de golfs à Chypre ?\nUne demi-douzaine, presque tous autour de Paphos : Aphrodite Hills, Elea, Minthis, Secret Valley et PGA National Cyprus.\n\n### Quand jouer au golf à Chypre ?\nDe mars à mai et d'octobre à mi-novembre, quand il fait chaud sans excès.\n\n### Quel aéroport pour un séjour golf à Chypre ?\nPaphos, à vingt à quarante minutes des parcours.",
+   "words": 369,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-murcie-la-manga",
+   "title": "Golf à Murcie : La Manga Club et les resorts de la Costa Cálida",
+   "seo_title": "",
+   "description": "La Manga Club et ses trois parcours, Hacienda del Álamo, La Torre, Mar Menor : notre guide des resorts de golf de Murcie, idéals pour un séjour sans voiture.",
+   "category": "destinations",
+   "dest": [
+    "murcie"
+   ],
+   "offers": [
+    "la-manga-club",
+    "ona-hacienda-del-alamo",
+    "doubletree-la-torre",
+    "ona-mar-menor"
+   ],
+   "tags": [
+    "espagne",
+    "resort",
+    "groupe"
+   ],
+   "keyword": "golf murcie la manga",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/hotel-grand-hyatt-la-manga-club-spain-main-entrance.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-09-29",
+   "updated": "2026-09-29",
+   "status": "publie",
+   "body": "Murcie est la région des resorts de golf : on y séjourne au bord de son parcours, on joue le matin, on profite de la piscine l'après-midi, sans jamais prendre la voiture. Avec un climat parmi les plus secs d'Espagne, c'est une valeur sûre de l'automne au printemps, et une destination très appréciée des groupes.\n\n## La Manga Club, l'institution\n\n[La Manga Club](hotel:la-manga-club) est l'un des plus anciens et des plus complets resorts de golf d'Europe. Ses trois parcours, North, South et West, offrent trois styles bien différents : le South, le plus long, a accueilli plusieurs éditions de l'Open d'Espagne ; le West, dans les collines, est le plus technique ; le North, plus court, est le plus agréable pour tous les niveaux. Le domaine compte aussi un grand centre sportif, ce qui en fait une adresse idéale pour les familles.\n\n## Les autres resorts\n\nAutour de la Mar Menor, plusieurs domaines ont été construits avec leur propre parcours :\n\n- [Ona Hacienda del Álamo](hotel:ona-hacienda-del-alamo), un parcours long et ouvert, avec appartements sur place.\n- [DoubleTree La Torre](hotel:doubletree-la-torre), au cœur d'un village de golf, avec le parcours de La Torre et celui de Saurines à côté.\n- [Ona Mar Menor](hotel:ona-mar-menor), près de la lagune, idéal pour un premier séjour.\n\nHacienda Riquelme, El Valle et Alhama Signature complètent l'offre, à moins de trente minutes.\n\n## Pourquoi c'est idéal pour un groupe\n\nLes appartements permettent de loger huit ou douze joueurs ensemble, les parcours sont proches, les tarifs sont doux et les départs groupés faciles à obtenir hors des grandes vacances. Nous organisons volontiers une compétition sur trois jours, avec remise des prix au dernier dîner. Nos conseils pour [organiser un voyage golf entre amis](article:organiser-voyage-golf-entre-amis) s'appliquent parfaitement ici.\n\n## Quand partir ?\n\nD'octobre à mai. L'hiver est doux et très sec, autour de 17 degrés. Le printemps est parfait. L'été est chaud ; on joue alors au lever du soleil.\n\n## Comment y aller ?\n\nL'aéroport international de la Région de Murcie est à une vingtaine de minutes des resorts ; celui d'Alicante est à environ une heure, avec plus de vols depuis la France.\n\nPour comparer, lisez notre guide de la [Costa Blanca, d'Alicante à Valence](article:golf-costa-blanca-alicante-valence).\n\n## Questions fréquentes\n\n### Combien de parcours à La Manga Club ?\nTrois parcours de dix-huit trous : North, South et West, sur le même domaine.\n\n### Murcie convient-elle à un groupe de golfeurs ?\nOui : les resorts proposent des appartements pour loger ensemble, des parcours proches et des départs groupés faciles à réserver.\n\n### Quel aéroport pour un séjour golf à Murcie ?\nL'aéroport de la Région de Murcie, à vingt minutes des resorts, ou Alicante, à environ une heure.",
+   "words": 454,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-costa-brava",
+   "title": "Golf sur la Costa Brava : Camiral, l'Empordà et les criques catalanes",
+   "seo_title": "",
+   "description": "Camiral (ex-PGA Catalunya), Empordà, Pals, Peralada : où jouer sur la Costa Brava, quand partir et comment mêler golf, Gérone et villages médiévaux.",
+   "category": "destinations",
+   "dest": [
+    "costabrava"
+   ],
+   "offers": [
+    "camiral",
+    "lavida"
+   ],
+   "tags": [
+    "espagne",
+    "catalogne",
+    "printemps"
+   ],
+   "keyword": "golf costa brava",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/hotel-camiral-pool-12.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-09-22",
+   "updated": "2026-09-22",
+   "status": "publie",
+   "body": "À une heure de Barcelone et à quelques heures de route de la France, la Costa Brava est une destination golf que l'on sous-estime. Elle offre pourtant l'un des meilleurs parcours d'Espagne, une série de golfs de caractère entre pinèdes et rizières, et un arrière-pays catalan plein de villages médiévaux.\n\n## Camiral, la référence\n\nLe domaine de Camiral, connu jusqu'en 2022 sous le nom de PGA Catalunya, réunit deux parcours. Le **Stadium**, régulièrement classé parmi les meilleurs d'Espagne, est un parcours exigeant, avec des lacs, des forêts de chênes-lièges et des greens rapides. Le **Tour**, plus court et plus indulgent, est parfait le lendemain. L'[hôtel Camiral](hotel:camiral) est posé au bord des parcours, avec un grand spa.\n\n## Les autres parcours\n\n- **L'Empordà**, près de Gualta, propose deux parcours très différents : un links au milieu des champs et un parcours forestier.\n- **Golf de Pals**, l'un des plus anciens de la côte, joue dans une pinède à quelques centaines de mètres de la plage.\n- **Peralada**, au nord, autour d'un château et de ses vignes, combine golf et dégustation.\n- **Torremirona**, **Golf Costa Brava** et **Golf d'Aro** complètent un séjour d'une semaine.\n\n## Où dormir ?\n\nPour jouer Camiral : l'hôtel du domaine. Pour une ambiance plus intime, entre vignes et parcours, l'hôtel [Lavida](hotel:lavida), près de Peralada, est une adresse de caractère. Nous combinons souvent les deux : trois nuits à Camiral, quatre plus au nord.\n\n## Quand partir ?\n\nDe mars à juin et de septembre à novembre. Le printemps est idéal, avec des températures de 18 à 24 degrés. L'été est chaud et la côte très fréquentée. L'hiver est doux mais parfois venté par la tramontane.\n\n## Au-delà du golf\n\n- Gérone, sa cathédrale et son quartier juif.\n- Le musée Dalí à Figueres.\n- Les criques de Begur et le village de Pals, à visiter en fin de journée.\n\n## Comment y aller ?\n\nL'aéroport de Gérone est à un quart d'heure de Camiral ; celui de Barcelone, à environ une heure. Depuis le sud de la France, la Costa Brava se rejoint facilement en voiture, ce qui en fait aussi une belle idée de long week-end.\n\nPour une autre île ou côte espagnole, lisez notre guide de [Majorque](article:golf-majorque).\n\n## Questions fréquentes\n\n### PGA Catalunya et Camiral, c'est le même golf ?\nOui : le domaine PGA Catalunya a pris le nom de Camiral en 2022. On y trouve toujours le Stadium et le Tour.\n\n### Quand jouer au golf sur la Costa Brava ?\nDe mars à juin et de septembre à novembre, quand il fait doux et que la côte est calme.\n\n### Peut-on aller sur la Costa Brava en voiture depuis la France ?\nOui, la Costa Brava est à moins de deux heures de Perpignan, et à quelques heures de Montpellier ou Toulouse.",
+   "words": 456,
+   "minutes": 2
+  },
+  {
+   "slug": "premier-voyage-golf-conseils",
+   "title": "Premier voyage golf : 10 conseils pour bien le préparer",
+   "seo_title": "",
+   "description": "Handicap, choix des parcours, réservation des départs, matériel, étiquette : nos dix conseils pour réussir son premier séjour golf à l'étranger.",
+   "category": "conseils",
+   "dest": [
+    "alicante",
+    "algarve",
+    "normandie"
+   ],
+   "offers": [
+    "bonalba",
+    "pestana-vila-sol",
+    "o6"
+   ],
+   "tags": [
+    "debutant",
+    "pratique"
+   ],
+   "keyword": "premier voyage golf",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Hotel-Bonalba-Golf-Resort-Spain-Aerial-View.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-09-18",
+   "updated": "2026-09-18",
+   "status": "publie",
+   "body": "Vous avez votre carte verte ou votre premier index, et l'envie de jouer ailleurs que dans votre club. Bonne nouvelle : un premier voyage golf n'a rien de compliqué. Voici nos dix conseils, issus de trente ans de premiers départs.\n\n## 1. Vérifier son handicap\n\nLa plupart des parcours étrangers demandent un certificat de handicap. Les plus prestigieux fixent un maximum, souvent 28 pour les hommes et 36 pour les femmes. Emportez une attestation de votre fédération, ou l'application qui l'affiche.\n\n## 2. Choisir une destination simple\n\nPour une première fois, privilégiez un vol court, des parcours proches et un hôtel habitué aux golfeurs. L'Algarve, la Costa Blanca ou un week-end en Normandie sont parfaits. À Alicante, [Bonalba](hotel:bonalba) a son parcours sur place ; en Algarve, [Pestana Vila Sol](hotel:pestana-vila-sol) aussi.\n\n## 3. Mélanger les niveaux de parcours\n\nNe choisissez pas cinq parcours de championnat. Alternez un parcours prestigieux et des parcours plus indulgents, pour le plaisir et pour la carte de score.\n\n## 4. Réserver ses départs à l'avance\n\nC'est la clé d'un séjour réussi : des horaires choisis, pas subis. Nous les réservons avant votre départ et les indiquons sur votre carnet de voyage.\n\n## 5. Ne pas surcharger le programme\n\nUn parcours par jour, cinq sur une semaine, c'est l'idéal. Le corps n'est pas habitué à jouer tous les jours.\n\n## 6. Préparer son corps\n\nQuelques semaines avant, reprenez la marche et les étirements. Le premier jour, échauffez-vous au practice et arrivez au départ vingt minutes avant l'heure.\n\n## 7. Prendre une voiturette quand il faut\n\nSur les parcours vallonnés ou par forte chaleur, la voiturette n'est pas un luxe. Certains parcours la rendent obligatoire.\n\n## 8. Respecter le rythme de jeu\n\nÀ l'étranger comme chez vous, le rythme compte. Laissez passer les joueurs plus rapides et jouez « prêt », quand c'est sûr.\n\n## 9. Penser au matériel\n\nPrenez vos clubs, ou réservez une location : lisez nos [conseils pour voyager avec son sac de golf](article:sac-de-golf-en-avion-conseils). N'oubliez pas un coupe-vent, une casquette et de la crème solaire, même en hiver.\n\n## 10. Se faire accompagner\n\nUn conseiller qui connaît les parcours vous évite les erreurs : un parcours trop difficile, un hôtel trop loin, des départs mal placés. C'est notre métier, et le devis est gratuit.\n\nPour un premier week-end en France, lisez notre guide de [Deauville](article:week-end-golf-deauville), avec l'[hôtel du Golf](hotel:o6) au milieu du parcours.\n\n## Questions fréquentes\n\n### Faut-il un handicap pour partir en voyage golf ?\nOui, la plupart des parcours demandent un certificat de handicap, avec un maximum sur les plus prestigieux.\n\n### Quelle destination pour un premier voyage golf ?\nL'Algarve, la Costa Blanca ou un week-end à Deauville : vols ou trajets courts, parcours proches et hôtels habitués aux golfeurs.\n\n### Combien de parcours jouer sur une semaine ?\nCinq parcours sur sept nuits, pour garder des jours de repos.",
+   "words": 480,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-majorque",
+   "title": "Golf à Majorque : vingt parcours sur une île",
+   "seo_title": "",
+   "description": "Pula, Alcanada, Canyamel, Son Gual : notre guide pour jouer au golf à Majorque, choisir son côté de l'île et profiter de Palma et de la Tramuntana.",
+   "category": "destinations",
+   "dest": [
+    "majorque"
+   ],
+   "offers": [
+    "eurotel-punta-rotja"
+   ],
+   "tags": [
+    "espagne",
+    "baleares",
+    "printemps"
+   ],
+   "keyword": "golf majorque",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Hipotels-Eurotel-Punta-Rotja-Mallorca-Pool-and-sea-view-from-room.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-09-15",
+   "updated": "2026-09-15",
+   "status": "publie",
+   "body": "Majorque compte une vingtaine de parcours sur une île que l'on traverse en une heure. Ajoutez des criques turquoise, la montagne de la Tramuntana, Palma et ses restaurants, et un climat doux de février à novembre : l'île est une des destinations golf les plus complètes de Méditerranée.\n\n## L'est de l'île : le golf à portée de club\n\nAutour de Cala Millor et Capdepera, plusieurs parcours se suivent à quelques minutes :\n\n- **Pula**, l'un des parcours les plus réputés de l'île, a été redessiné par José María Olazábal.\n- **Canyamel**, plus court mais très technique, joue entre collines et ruines.\n- **Capdepera**, au pied des montagnes, est agréable et varié.\n- **Son Servera**, l'un des plus anciens, dans une pinède en bord de mer.\n\nL'[Eurotel Punta Rotja](hotel:eurotel-punta-rotja), sur la presqu'île de Costa de los Pinos, est au cœur de ce secteur, en demi-pension et les pieds dans l'eau.\n\n## Palma et le nord\n\nAutour de Palma, **Son Gual** est souvent cité comme le meilleur parcours de l'île, **Son Muntaner** et **Son Antem** sont de grands classiques, et **Santa Ponsa** joue à l'ouest. Au nord, **Alcanada** est un coup de cœur : chaque trou offre une vue sur la baie d'Alcúdia et son phare.\n\nSur une semaine, on peut jouer l'est de l'île cinq jours, et consacrer une journée à Palma et une autre à Alcanada.\n\n## Quand partir ?\n\nDe février à juin et de septembre à novembre. Les amandiers fleurissent en février, le printemps est idéal, et l'automne garde une mer chaude. Juillet et août sont chauds et très fréquentés.\n\n## Au-delà du golf\n\n- Palma, sa cathédrale et le quartier de La Lonja.\n- La route de la Tramuntana, de Valldemossa à Sóller.\n- Les grottes du Drach, près de Porto Cristo.\n\n## Comment y aller ?\n\nPalma est reliée à la plupart des grandes villes françaises en moins de deux heures de vol. Comptez une heure de route jusqu'à l'est de l'île.\n\nPour une autre destination espagnole facile d'accès, lisez notre guide de la [Costa Brava](article:golf-costa-brava).\n\n## Questions fréquentes\n\n### Combien y a-t-il de golfs à Majorque ?\nUne vingtaine, répartis entre Palma, l'est de l'île autour de Cala Millor et le nord autour d'Alcúdia.\n\n### Quel est le meilleur golf de Majorque ?\nSon Gual, Pula et Alcanada sont les plus souvent cités par nos clients.\n\n### Quand jouer au golf à Majorque ?\nDe février à juin et de septembre à novembre.",
+   "words": 397,
+   "minutes": 2
+  },
+  {
+   "slug": "ou-jouer-au-golf-en-octobre",
+   "title": "Où jouer au golf en octobre ? Nos 7 destinations d'automne",
+   "seo_title": "",
+   "description": "Costa Navarino, Algarve, Chypre, Majorque, Sicile, lac de Garde, île Maurice : nos destinations préférées pour jouer au golf en octobre, au soleil et sans la foule.",
+   "category": "saisons",
+   "dest": [
+    "grece",
+    "algarve",
+    "chypre",
+    "majorque",
+    "sicile",
+    "garde",
+    "maurice"
+   ],
+   "offers": [
+    "o4",
+    "columbia-beach-resort",
+    "eurotel-punta-rotja",
+    "o8"
+   ],
+   "tags": [
+    "automne",
+    "soleil"
+   ],
+   "keyword": "où jouer au golf en octobre",
+   "cover": "wnavarino",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-09-10",
+   "updated": "2026-09-10",
+   "status": "publie",
+   "body": "Octobre est peut-être le plus beau mois de l'année pour un voyage golf. La mer est encore chaude, la chaleur de l'été est retombée, les parcours ont retrouvé leur vert et les familles sont rentrées. Voici nos sept destinations préférées.\n\n## 1. Costa Navarino\n\nLe meilleur moment de l'année dans le Péloponnèse : 22 à 25 degrés, une mer à 22 degrés et quatre parcours face à la mer Ionienne. Le [W Costa Navarino](hotel:o4) est un excellent point de départ. Lire notre [guide de Costa Navarino](article:costa-navarino-quel-parcours-choisir).\n\n## 2. L'Algarve\n\nOctobre est l'un des mois les plus demandés en Algarve, avec des journées encore longues et un soleil généreux. Réservez vos départs au moins deux mois à l'avance. Notre [guide de l'Algarve](article:golf-algarve-guide) vous aide à choisir.\n\n## 3. Chypre\n\nLa saison de golf y dure jusqu'à la mi-novembre. En octobre, il fait encore 27 degrés, et la mer est parfaite. Le [Columbia Beach Resort](hotel:columbia-beach-resort) est les pieds dans l'eau. Lire notre [guide de Chypre](article:golf-chypre).\n\n## 4. Majorque\n\nUne île plus calme qu'en été, une mer chaude et une vingtaine de parcours. L'[Eurotel Punta Rotja](hotel:eurotel-punta-rotja) est au cœur des parcours de l'est. Voir [notre guide de Majorque](article:golf-majorque).\n\n## 5. La Sicile\n\nLes vendanges sur l'Etna, Taormine sans la foule et le parcours d'Il Picciolo au pied du volcan. Une destination originale, lue dans notre [guide de la Sicile](article:golf-sicile-etna).\n\n## 6. Le lac de Garde\n\nDébut octobre, la lumière dorée sur le lac, les vendanges et des parcours en excellent état. Attention, les journées raccourcissent vite à la fin du mois. Notre [guide du lac de Garde](article:golf-lac-de-garde) vous dit tout.\n\n## 7. L'île Maurice\n\nOctobre est le printemps austral : chaud et sec, sans l'humidité de l'été. Une période idéale pour le golf illimité de la côte Est, à [Constance Belle Mare Plage](hotel:o8) par exemple. Lire notre [guide de Maurice](article:golf-ile-maurice-golf-illimite).\n\n## Nos conseils pour octobre\n\n- Les vacances de la Toussaint sont très demandées : réservez dès l'été.\n- Un coupe-vent reste utile en bord de mer, en fin de journée.\n- Profitez de la mer chaude : choisissez un hôtel avec plage.\n\n## Questions fréquentes\n\n### Où partir jouer au golf en octobre ?\nCosta Navarino, l'Algarve, Chypre, Majorque, la Sicile, le lac de Garde et l'île Maurice sont nos destinations préférées en octobre.\n\n### Quel temps fait-il en octobre en Algarve ?\nEntre 22 et 25 degrés l'après-midi, avec une mer encore agréable et peu de pluie.\n\n### Quand réserver un séjour golf pour la Toussaint ?\nDès l'été : les départs et les hôtels les plus demandés partent vite.",
+   "words": 455,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-lisbonne-cascais",
+   "title": "Golf à Lisbonne et Cascais : links de l'Atlantique et capitale en prime",
+   "seo_title": "",
+   "description": "Oitavos Dunes, Quinta da Marinha, Penha Longa, Troia : où jouer au golf autour de Lisbonne, et comment combiner golf, Cascais et Sintra.",
+   "category": "destinations",
+   "dest": [
+    "lisbonne"
+   ],
+   "offers": [
+    "kimpton-quinta-da-marinha"
+   ],
+   "tags": [
+    "portugal",
+    "city-break",
+    "atlantique"
+   ],
+   "keyword": "golf lisbonne",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2024/05/Kimpton-Quinta-da-Marinha-3.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-09-08",
+   "updated": "2026-09-08",
+   "status": "publie",
+   "body": "Lisbonne est la seule grande capitale d'Europe où l'on peut jouer un links face à l'Atlantique le matin et dîner dans l'Alfama le soir. Entre Cascais, Sintra et la péninsule de Setúbal, une dizaine de parcours de grande qualité sont à moins d'une heure du centre.\n\n## Les parcours de Cascais et Sintra\n\n- **Oitavos Dunes**, entre la forêt et l'océan, est le parcours phare de la région, souvent classé parmi les meilleurs du continent. Le vent de l'Atlantique en fait un vrai test.\n- **Onyria Quinta da Marinha**, dessiné par Robert Trent Jones, mêle pins parasols, lacs et vues sur la mer.\n- **Penha Longa**, dans la montagne de Sintra, joue autour d'un ancien monastère.\n- **Estoril**, l'un des plus anciens du Portugal, a un charme fou.\n- **Quinta da Beloura** complète la liste, plus accessible.\n\nLe [Kimpton Quinta da Marinha](hotel:kimpton-quinta-da-marinha) est au milieu de ce secteur, à quelques minutes de Cascais.\n\n## Plus loin, au sud et au nord\n\nAu sud du Tage, **Troia**, sur une péninsule de sable qu'on rejoint en bac depuis Setúbal, est un parcours de dunes très exigeant. **Aroeira** et **Belas** sont plus proches. Au nord, à une heure, **Praia d'El Rey** et **West Cliffs**, près d'Óbidos, méritent une journée à eux seuls.\n\n## Quand partir ?\n\nToute l'année, avec une préférence pour mars à juin et septembre à novembre. L'hiver est doux mais plus pluvieux qu'en Algarve. L'été est agréable grâce à la brise de l'océan.\n\n## Un séjour idéal\n\n1. Trois parcours autour de Cascais et Sintra.\n2. Une journée à Lisbonne : Belém et ses pastéis, l'Alfama, un dîner au Chiado.\n3. Une journée à Sintra, ses palais et la vue depuis le palais de Pena.\n4. Deux parcours plus loin : Troia et West Cliffs.\n\n## Comment y aller ?\n\nL'aéroport de Lisbonne est à vingt-cinq minutes de Cascais. Les vols directs depuis la France sont très nombreux, et un long week-end golf est tout à fait possible.\n\nPour combiner avec l'Algarve, lisez notre [guide complet de l'Algarve](article:golf-algarve-guide) : les deux régions se relient en moins de trois heures de route.\n\n## Questions fréquentes\n\n### Quels sont les meilleurs golfs autour de Lisbonne ?\nOitavos Dunes, Quinta da Marinha et Penha Longa autour de Cascais et Sintra, Troia au sud et West Cliffs au nord.\n\n### Peut-on combiner Lisbonne et l'Algarve ?\nOui : moins de trois heures de route séparent Cascais de l'Algarve, ce qui permet un séjour en deux étapes.\n\n### Quand jouer au golf à Lisbonne ?\nToute l'année, avec une préférence pour le printemps et l'automne.",
+   "words": 419,
+   "minutes": 2
+  },
+  {
+   "slug": "week-end-golf-la-baule",
+   "title": "Week-end golf à La Baule : la baie, le Golf Barrière et la presqu'île",
+   "seo_title": "",
+   "description": "Golf International Barrière La Baule, La Bretesche, Guérande : comment organiser un week-end golf à La Baule, entre plage, marais salants et thalasso.",
+   "category": "destinations",
+   "dest": [
+    "labaule"
+   ],
+   "offers": [
+    "barriere-l-hermitage"
+   ],
+   "tags": [
+    "france",
+    "week-end",
+    "bretagne"
+   ],
+   "keyword": "week-end golf la baule",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/hotel-barriere-l-hermitage-la-baule-overview.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-09-01",
+   "updated": "2026-09-01",
+   "status": "publie",
+   "body": "La Baule a tout pour un week-end golf : une baie de neuf kilomètres de sable fin, un grand golf de quarante-cinq trous à sept kilomètres, des hôtels mythiques et la presqu'île guérandaise pour les heures sans club. Depuis Paris, le TGV y arrive directement.\n\n## Les parcours\n\n**Le Golf International Barrière La Baule**, à Saint-André-des-Eaux, compte quarante-cinq trous répartis en plusieurs parcours. Ses allées bordées de chênes et ses plans d'eau en font l'un des grands golfs de l'Ouest. On peut y jouer un parcours différent chaque jour d'un week-end.\n\n**La Bretesche**, à Missillac, à une demi-heure, joue autour d'un château de conte de fées, entouré de douves. C'est le parcours le plus photographié de la région.\n\n**Guérande** et **Savenay** complètent l'offre, plus simples et plus abordables.\n\n## Où dormir ?\n\n[L'Hermitage Barrière](hotel:barriere-l-hermitage) est l'adresse historique de la baie : face à la mer, avec une piscine chauffée, un spa et un accès direct à la plage. Une navette rejoint le golf Barrière.\n\n## Notre week-end type\n\n1. Vendredi : arrivée en train, après-midi sur le Golf Barrière.\n2. Samedi : La Bretesche le matin, puis vélo dans les marais salants de Guérande et dîner de fruits de mer au Croisic.\n3. Dimanche : un second parcours au Golf Barrière, déjeuner sur la plage et retour.\n\n## Quand partir ?\n\nD'avril à octobre. Mai, juin et septembre sont les plus beaux mois : la plage est calme et la lumière superbe. L'hiver, le golf reste ouvert, et la thalasso prend le relais.\n\n## Comment y aller ?\n\nLe TGV relie Paris à La Baule en un peu moins de trois heures, sans changement. Par la route, comptez quatre heures depuis Paris et une heure depuis Nantes.\n\nPour un autre week-end au bord de la mer, lisez notre guide de [Deauville](article:week-end-golf-deauville).\n\n## Questions fréquentes\n\n### Combien de trous au Golf International Barrière La Baule ?\nQuarante-cinq trous, répartis en plusieurs parcours, à Saint-André-des-Eaux, à sept kilomètres de la plage.\n\n### Peut-on aller à La Baule en train ?\nOui, le TGV relie Paris à La Baule en un peu moins de trois heures, sans changement.\n\n### Quels autres golfs autour de La Baule ?\nLa Bretesche, à Missillac, autour de son château, ainsi que Guérande et Savenay.",
+   "words": 381,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-toscane-maremme",
+   "title": "Golf en Toscane : la Maremme, entre collines et mer Tyrrhénienne",
+   "seo_title": "",
+   "description": "Riva Toscana, La Bagnaia, Argentario, Punta Ala : où jouer au golf en Toscane, quand partir et comment combiner parcours, vignobles et villages.",
+   "category": "destinations",
+   "dest": [
+    "toscane"
+   ],
+   "offers": [
+    "riva-toscana"
+   ],
+   "tags": [
+    "italie",
+    "gastronomie",
+    "vin"
+   ],
+   "keyword": "golf toscane",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/06/Riva-Toscana-3.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-08-25",
+   "updated": "2026-08-25",
+   "status": "publie",
+   "body": "La Toscane n'est pas la première destination golf à laquelle on pense, et c'est justement ce qui la rend précieuse. On y joue des parcours peu fréquentés, entre cyprès et oliviers, avant de passer l'après-midi dans une cave de Montalcino ou sur une plage de la Maremme.\n\n## La Maremme, la Toscane côté mer\n\nAu sud de la région, la Maremme est la Toscane la plus sauvage : des collines couvertes de maquis, des villages perchés et une longue côte face à l'île d'Elbe. C'est là que se trouve le [Riva Toscana Golf Resort](hotel:riva-toscana), avec son parcours sur place, son spa et une demi-pension qui fait la part belle à la cuisine toscane.\n\n## Les autres parcours\n\n- **Punta Ala**, l'un des plus anciens golfs de la côte, joue dans une pinède avec des vues sur la mer et l'île d'Elbe.\n- **Argentario**, sur le promontoire du Monte Argentario, offre un parcours vallonné et des panoramas exceptionnels.\n- **Royal Golf La Bagnaia**, près de Sienne, dans un grand domaine agricole, est le parcours le plus moderne de la région.\n\nUne semaine permet de jouer quatre ou cinq parcours, en gardant deux journées pour les villes et les vignobles.\n\n## Quand partir ?\n\nD'avril à juin et de septembre à fin octobre. Le printemps est vert et fleuri, l'automne est la saison des vendanges et des truffes. L'été est chaud ; on joue alors le matin et on passe l'après-midi à la plage.\n\n## Au-delà du golf\n\n- Sienne et la piazza del Campo, à une heure et demie.\n- Les grands crus de Montalcino et de Bolgheri.\n- Les villages de Pitigliano et de Massa Marittima.\n- Les thermes de Saturnia, en plein air.\n\n## Comment y aller ?\n\nLes aéroports de Pise et de Florence sont à environ une heure trente ou deux heures de la Maremme ; Rome est à environ deux heures trente du sud de la région. Une voiture est indispensable.\n\nPour un autre séjour golf italien, découvrez le [lac de Garde](article:golf-lac-de-garde).\n\n## Questions fréquentes\n\n### Où jouer au golf en Toscane ?\nDans la Maremme (Riva Toscana, Punta Ala, Argentario) et autour de Sienne (Royal Golf La Bagnaia).\n\n### Quelle est la meilleure saison pour un séjour golf en Toscane ?\nAvril à juin, puis septembre et octobre, la saison des vendanges.\n\n### Quel aéroport pour la Maremme ?\nPise ou Florence, à environ une heure trente ou deux heures ; Rome pour le sud de la région.",
+   "words": 400,
+   "minutes": 2
+  },
+  {
+   "slug": "golf-sicile-etna",
+   "title": "Golf en Sicile : jouer au pied de l'Etna",
+   "seo_title": "",
+   "description": "Il Picciolo, un parcours taillé dans la lave sur les pentes de l'Etna, Taormine à une demi-heure : notre guide d'un séjour golf original en Sicile.",
+   "category": "destinations",
+   "dest": [
+    "sicile"
+   ],
+   "offers": [
+    "il-picciolo-etna"
+   ],
+   "tags": [
+    "italie",
+    "original",
+    "volcan"
+   ],
+   "keyword": "golf sicile etna",
+   "cover": "https://www.agolfingexperience.com/wp-content/uploads/2026/04/Picciolo-Etna-Golf-Resort-Spa-Sicily-Pool-Etna.jpg",
+   "author": "L'équipe A Golfing Experience",
+   "date": "2026-08-18",
+   "updated": "2026-08-18",
+   "status": "publie",
+   "body": "Jouer au golf avec un volcan actif en toile de fond : c'est la promesse d'Il Picciolo, sur le versant nord de l'Etna. Ce n'est pas une destination pour enchaîner dix parcours, mais pour un séjour hors du commun, entre golf, gastronomie sicilienne et villes baroques.\n\n## Il Picciolo, un parcours unique\n\nLe parcours a été dessiné sur les pentes du volcan, à plusieurs centaines de mètres d'altitude, au milieu des vignes et des coulées de lave anciennes. Les fairways sont bordés de pierre noire, les vues portent sur le sommet de l'Etna d'un côté et sur la vallée de l'Alcantara de l'autre. Étroit et vallonné, il récompense la précision plus que la longueur.\n\nL'altitude a un avantage : même en été, il y fait plus frais que sur la côte.\n\n## Où séjourner ?\n\nL'[Il Picciolo Etna Golf Resort](hotel:il-picciolo-etna) est posé au bord du parcours, avec un spa et une demi-pension qui sert les produits de la région, dont les vins de l'Etna, parmi les plus intéressants d'Italie aujourd'hui.\n\n## Un séjour d'une semaine\n\nComptez trois à quatre parcours à Il Picciolo, et gardez le reste du temps pour :\n\n- Taormine, son théâtre grec face à la mer et le Corso Umberto, à une demi-heure.\n- Une montée vers les cratères de l'Etna, accompagnée d'un guide.\n- Une dégustation chez un vigneron de l'Etna.\n- Syracuse et l'île d'Ortygie, pour les amateurs d'histoire.\n\n## Quand partir ?\n\nD'avril à juin et de septembre à début novembre. Le printemps est vert et fleuri, l'automne doux, avec une mer encore chaude. L'été reste possible grâce à l'altitude du parcours.\n\n## Comment y aller ?\n\nL'aéroport de Catane est à environ une heure de route. De nombreux vols directs relient la France à Catane d'avril à octobre.\n\nPour un autre parcours au caractère hors du commun, lisez notre guide de [Costa Navarino](article:costa-navarino-quel-parcours-choisir).\n\n## Questions fréquentes\n\n### Y a-t-il des golfs en Sicile ?\nOui, le plus connu est Il Picciolo, sur les pentes de l'Etna. D'autres parcours existent sur l'île, plus au sud et à l'ouest.\n\n### Quel aéroport pour le golf de l'Etna ?\nCatane, à environ une heure de route du parcours.\n\n### Peut-on visiter l'Etna pendant un séjour golf ?\nOui : une demi-journée suffit pour monter vers les cratères avec un guide, et Taormine est à une demi-heure.",
+   "words": 386,
+   "minutes": 2
+  }
+ ],
+ "origin": [
+  "costa-navarino-quel-parcours-choisir",
+  "golf-algarve-guide",
+  "golf-almeria-costa-tropical",
+  "golf-chypre",
+  "golf-costa-blanca-alicante-valence",
+  "golf-costa-brava",
+  "golf-costa-de-la-luz-jerez",
+  "golf-costa-del-sol",
+  "golf-ile-maurice-golf-illimite",
+  "golf-iles-canaries",
+  "golf-irlande-autour-de-dublin",
+  "golf-lac-de-garde",
+  "golf-lisbonne-cascais",
+  "golf-majorque",
+  "golf-marrakech-en-hiver",
+  "golf-mer-rouge-egypte",
+  "golf-murcie-la-manga",
+  "golf-republique-dominicaine-casa-de-campo",
+  "golf-sicile-etna",
+  "golf-toscane-maremme",
+  "organiser-voyage-golf-entre-amis",
+  "ou-jouer-au-golf-en-janvier",
+  "ou-jouer-au-golf-en-octobre",
+  "plus-beaux-golfs-en-bord-de-mer",
+  "plus-beaux-resorts-golf-et-spa",
+  "premier-voyage-golf-conseils",
+  "sac-de-golf-en-avion-conseils",
+  "sejour-golf-couple-golfeur-non-golfeur",
+  "week-end-golf-deauville",
+  "week-end-golf-la-baule"
+ ]
+}

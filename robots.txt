@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /doc.html
+
+Sitemap: https://u8tscared.github.io/agolfingexperience/sitemap.xml
