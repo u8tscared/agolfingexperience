@@ -1154,7 +1154,7 @@ const EXTC={},XG={},XV={};
 /* groupes ajoutés par les modules (Gestion…) : repliables dans la barre latérale, repliés par défaut sauf si on y est */
 function fold(g){const v=localStorage.getItem('age.sb.fold.'+g);return v===null?!V.some(x=>XV[x[0]]===g&&x[0]===view):v==='1'}
 function grpBtn(g,C){const f=fold(g),n=V.reduce((t,x)=>t+(XV[x[0]]===g&&C[x[0]]?+C[x[0]]||0:0),0);return `<button class="grp grp-t" data-grp="${esc(g)}" aria-expanded="${!f}"><span>${esc(g)}</span>${f&&n?`<span class="cnt">${n}</span>`:''}<i aria-hidden="true">${f?'+':'–'}</i></button>`}
-window.STUDIO={A,$,$$,ic,esc,eur,toast,sheet,closeAll,member,mono,team,openTrip,openClient,plural,
+window.STUDIO={A,$,$$,ic,brand,esc,eur,toast,sheet,closeAll,member,mono,team,openTrip,openClient,plural,
  me:()=>me,view:()=>view,go:v=>go(v),render:()=>{if(me)render()},
  register(m){if(VIEWS[m.id])return;Object.assign(P,m.icons||{});
   let gi=V.findIndex(v=>v[0]==='grp'&&v[1]==='Équipe');if(gi<0)gi=V.length;
