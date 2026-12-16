@@ -19,6 +19,8 @@ claude.ai → Paramètres → Connecteurs → Ajouter un connecteur personnalis�
 Lecture : `tableau_de_bord`, `rechercher`, `lister_reservations`, `voir_voyage`, `voir_facture` (avec lien PDF), `voir_client`, `estimer_prix`, `lister_offres`, `voir_offre` (fiche hôtel complète), `equipe`, `activite_recente`.
 Écriture : `creer_devis`, `modifier_voyage`, `modifier_facture`, `changer_statut`, `enregistrer_paiement`, `envoyer_message`, `relancer_solde`, `conditions_paiement` (acompte et échéances sur mesure), `envoyer_lien_paiement` (démonstration), `profil_joueur` (profil de jeu du client), `creer_client`, `modifier_client`, `publier_offre`, `importer_offres` (offres en lot, par exemple lues sur un site partenaire), `carte_parcours` (vraie carte des 18 trous), `textes_site` (textes du site), `modifier_prix`, `inviter_membre`, `reinitialiser_demo`.
 
+Structure du site (site.ts, table `age_entities`) : `destinations`, `rubriques`, `pages_site`, `menus_site`. Suppressions protégées par `confirmer: true` : `supprimer_offre`, `supprimer_client`, `retirer_membre`.
+
 ## Équipe
 
 Chaque membre a sa propre adresse de connecteur (table `age_team`, clé hors dépôt) : ses actions via Claude sont signées à son nom dans le journal (`who`, `via = 'claude'`). `inviter_membre` crée un membre et son adresse ; `GET /api/team` les liste pour la page « Connecter Claude » du Studio.
