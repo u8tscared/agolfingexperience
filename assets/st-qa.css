@@ -32,3 +32,11 @@
  #top{position:relative}
  #top::before{content:"";position:absolute;z-index:-1;left:-18px;right:-18px;top:-80px;bottom:-14px;background:radial-gradient(120% 140% at 85% -20%,#123b86 0,var(--navy) 45%,#031d4f 100%);border-radius:0 0 28px 28px;pointer-events:none}
 }
+
+/* Téléphone : champs en 16 px (sinon Safari zoome à la saisie hors écran d'accueil) et défilement des feuilles
+   qui ne se propage pas à la page derrière */
+@media (max-width:760px) and (pointer:coarse){
+ #view input:not([type=checkbox]):not([type=radio]):not([type=range]):not([data-k^="ql-"]),#view select:not([data-k^="ql-"]),#view textarea:not([data-k^="ql-"]),
+ #sheet input:not([type=checkbox]):not([type=radio]),#sheet select,#sheet textarea,#palq{font-size:16px}
+}
+#sheet,#sheet .sh-b,#dr,#dr *,.pal-r{overscroll-behavior:contain}
