@@ -853,7 +853,7 @@ function planOf(o){const id=o.id,CD=cardOf(o),key=id+(CD?'|'+CD.holes.map(h=>h.p
     h.w=txt?/\beau\b|étang|\blac\b|rivière|ruisseau|\bîle\b|\bmer\b|océan/i.test(d):gw;
     h.nb=bk?clamp(+bk[1]||NUMW[bk[1].toLowerCase()]||1,1,4):txt&&/bunker/i.test(d)?1:gb});
   return PLANS[key]={H,CD}}
-const HDESC=h=>{const d=h.dog<0?'vers la gauche':'vers la droite';
+const HDESC=h=>{if(h.real)return `Par ${h.par} de ${n0(h.m)} m${hcpOk(h)?`, handicap ${h.hcp} : ${+h.hcp<=6?'l\'un des trous les plus difficiles du parcours':+h.hcp>=13?'l\'un des plus accessibles':'une difficulté moyenne'}`:''}.`;const d=h.dog<0?'vers la gauche':'vers la droite';
   if(h.par===3)return h.w?'Un par 3 où l\'eau entre en jeu : le choix du club se fait au vent, le green pardonne peu.':`Un par 3 direct vers un green protégé par ${h.nb>1?h.nb+' bunkers':'un bunker'}. Le premier coup fait la différence.`;
   if(h.par===5)return h.dog?`Un long par 5 qui tourne ${d}. Accessible en trois coups pour la plupart des joueurs, en deux pour les longs frappeurs.`:`Un par 5 droit devant, où la position du deuxième coup prépare une approche plus courte.${h.w?' Attention à l\'eau en chemin.':''}`;
   return h.dog?`Un par 4 en dog-leg ${d} : un départ placé ouvre le green.${h.w?' L\'eau borde le fairway.':''}`:`Un par 4 droit, fairway généreux, green défendu par ${h.nb>1?h.nb+' bunkers':'un bunker'}.${h.w?' Un plan d\'eau à garder en tête.':''}`};
@@ -887,15 +887,15 @@ function planHTML(o,co,sel){const pl=planOf(o),CD=pl.CD,N=pl.H.length,h=pl.H[cla
   const name=CD&&CD.course?String(CD.course):co.length?co[0].split(/\s+—\s+/)[0]:'Le parcours principal';
   const src=CD&&/^https?:\/\//i.test(String(CD.source||''))?String(CD.source):'';
   const meta=CD?[CD.architect?esc(CD.architect):'',CD.opened?esc(CD.opened):''].filter(Boolean).join(', '):'';
-  const lab=CD?(src?`<a href="${esc(src)}" target="_blank" rel="noopener">Carte de score officielle ${AX}</a>`:'Carte de score officielle'):'<span class="hpli0">plan indicatif</span>';
+  const lab=CD?(src?`<a href="${esc(src)}" target="_blank" rel="noopener">Carte de score ${AX}</a>`:'Carte de score'):'<span class="hpli0">plan indicatif</span>';
   const par=CD&&+CD.par?+CD.par:sum(pl.H),len=CD&&+CD.length?+CD.length:sm(pl.H),GR=N===9?[['Trous',out]]:[['Aller',out],['Retour',inn]];
   return `<div class="hts2 hpl${CD?' hcd':''}" id="ht-plan"><h2>Le parcours <em>trou par trou</em></h2>
   <div class="hplh"><p class="hpln"><b>${esc(name)}</b><span>${meta?`${meta} · `:''}${lab}</span></p>
    <dl class="hplk"><div><dt>Par</dt><dd>${par}</dd></div><div><dt>Longueur</dt><dd>${n0(len)} m</dd></div><div><dt>Trous</dt><dd>${N}</dd></div></dl></div>
   <div class="hpls" role="group" aria-label="Choisir un trou">${GR.map(([l,a])=>`<div class="hplr"><span class="hplt">${l}</span><div class="hplp">${a.map(x=>`<button type="button" class="cph" data-hole="${x.n}" aria-pressed="${x.n===h.n}" aria-label="Trou ${x.n}, par ${x.par}"><b>${x.n}</b><small>${x.par}</small></button>`).join('')}</div></div>`).join('')}</div>
   <article class="hpli" aria-live="polite" data-n="${h.n}">${holeHTML(pl,h)}</article>
-  <details class="hplc"><summary>Voir la carte de score <i aria-hidden="true"></i></summary><div class="hplcw">${GR.map(([l,a])=>`<table><thead><tr><th scope="col">${l==='Trous'?'Trou':l}</th>${a.map(x=>`<th scope="col">${x.n}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">Par</th>${a.map(x=>`<td>${x.par}</td>`).join('')}<td>${sum(a)}</td></tr><tr><th scope="row">Mètres</th>${a.map(x=>`<td>${x.m}</td>`).join('')}<td>${n0(sm(a))}</td></tr></tbody></table>`).join('')}</div></details>
-  ${CD?`<p class="hnote">Pars, distances${pl.H.some(hcpOk)?', handicaps':''} et descriptions de la carte de score officielle${src?` (<a href="${esc(src)}" target="_blank" rel="noopener">source</a>)`:''}${CD.updated?`, mise à jour ${esc(CD.updated)}`:''}. Le schéma de chaque trou est simplifié.</p>`
+  <details class="hplc"><summary>Voir la carte de score <i aria-hidden="true"></i></summary><div class="hplcw">${GR.map(([l,a])=>`<table><thead><tr><th scope="col">${l==='Trous'?'Trou':l}</th>${a.map(x=>`<th scope="col">${x.n}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">Par</th>${a.map(x=>`<td>${x.par}</td>`).join('')}<td>${sum(a)}</td></tr><tr><th scope="row">Mètres</th>${a.map(x=>`<td>${x.m}</td>`).join('')}<td>${n0(sm(a))}</td></tr>${pl.H.some(hcpOk)?`<tr><th scope="row">Handicap</th>${a.map(x=>`<td>${hcpOk(x)?esc(x.hcp):'–'}</td>`).join('')}<td></td></tr>`:''}</tbody></table>`).join('')}</div></details>
+  ${CD?(()=>{const ss=[...new Set([...(Array.isArray(CD.sources)?CD.sources:[]),src].filter(u=>/^https?:\/\//i.test(String(u||''))))],hd=pl.H.some(x=>x.desc),dt=String(CD.updated||'').slice(0,10);return `<p class="hnote">Pars, distances${CD.tee?` (${esc(CD.tee)})`:''}${pl.H.some(hcpOk)?', handicaps':''}${hd?' et descriptions':''} de la carte de score${ss.length?` (${ss.map((u,k)=>`<a href="${esc(u)}" target="_blank" rel="noopener">source${ss.length>1?' '+(k+1):''}</a>`).join(', ')})`:''}${dt?`, relevés le ${esc(/^\d{4}-\d\d-\d\d$/.test(dt)?U.fmtD(dt):dt)}`:''}. Le schéma de chaque trou est simplifié.</p>`})()
    :`<p class="hnote">Valeurs indicatives : pars, distances et schémas illustrent le type de parcours, en attendant la carte de score officielle.</p>`}</div>`}
 /* ---------- fiche hôtel (#hotel-<id>) ---------- */
 const SVI=[[/chambre|suite|villa|appartement|riad/i,'<path d="M2 15V7m0 5h16v3M2 12V9.5A1.5 1.5 0 0 1 3.5 8h5A1.5 1.5 0 0 1 10 9.5V12m0 0V10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'],
@@ -1082,11 +1082,11 @@ draw();loadOF();
 A.on(()=>{loadOF();draw();window.ACC&&ACC.paint()});
 route();
 /* catalogue complet pour les navigateurs qui avaient déjà la démo : ajoute les offres manquantes sans écraser les modifications du Studio */
-if(A.mode&&A.mode()==='demo'&&!A.st().cat53)fetch('assets/store.js',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(src=>{
+if(A.mode&&A.mode()==='demo'&&!(A.st().cat53&&A.st().cards1))fetch('assets/store.js',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(src=>{
   const w={};new Function('window','localStorage','BroadcastChannel','addEventListener','location',src)(w,null,undefined,()=>{},{reload(){}});
   const cat=w.AGE&&w.AGE.st().offers;if(!Array.isArray(cat))return;const s=A.st(),ids=new Set(s.offers.map(o=>o.id));
-  s.offers.forEach(o=>{const d=cat.find(x=>x.id===o.id);if(d)['photos','services','courses','rub','excl','page','special','periods','stars'].forEach(k=>{if(o[k]===undefined&&d[k]!==undefined)o[k]=d[k]});if(d&&!o.description)o.description=d.description});
-  cat.forEach(o=>{if(!ids.has(o.id))s.offers.push(o)});s.cat53=1;A.save()}).catch(()=>{});
+  s.offers.forEach(o=>{const d=cat.find(x=>x.id===o.id);if(d)['photos','services','courses','rub','excl','page','special','periods','stars','card'].forEach(k=>{if(o[k]===undefined&&d[k]!==undefined)o[k]=d[k]});if(d&&!o.description)o.description=d.description});
+  cat.forEach(o=>{if(!ids.has(o.id))s.offers.push(o)});s.cat53=1;s.cards1=1;A.save()}).catch(()=>{});
 
 if(!ON){$('#ft-fl')&&$('#ft-fl').setAttribute('opacity','1');return}
 
