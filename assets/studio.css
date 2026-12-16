@@ -53,3 +53,24 @@
  .dr,.sheet,.pal-r,#view .scroll,.pipe{overscroll-behavior:contain}
  input,select,textarea{font-size:16px}
 }
+
+/* ---------- logos des services ---------- */
+.brand{display:inline-grid;place-items:center;width:28px;height:28px;flex:none}
+.brand svg{width:100%;height:100%;display:block}
+.logo-t .brand{width:30px;height:30px}
+.logo-t{background:#fff!important;box-shadow:0 8px 20px -12px rgba(4,38,98,.35),inset 0 0 0 1px var(--line)!important}
+.cmark.br{background:#fff!important;box-shadow:inset 0 0 0 1px #f1dcd1}
+.cmark.br .brand{width:24px;height:24px}
+.mg.ai .brand{width:62%;height:62%}
+.cx-n.cl>span{background:#fff!important}
+.cx-n.cl>span .brand{width:60%;height:60%}
+
+/* ---------- icônes : pastilles en duotone, une couleur par sens ---------- */
+.mi .ti,.task .ti,.tsk .ti{--k:#1652a8;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--k) 16%,#fff),color-mix(in srgb,var(--k) 6%,#fff));color:var(--k);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 18%,transparent)}
+.mi .ti .ic,.task .ti .ic{width:18px;height:18px;stroke-width:1.7}
+.mi .ti .ic{fill:color-mix(in srgb,var(--k) 14%,transparent)}
+.mk-bienvenue{--k:#042662!important}.mk-demande{--k:#1652a8!important}.mk-devis{--k:#1652a8!important}.mk-signe{--k:#1f8a5b!important}
+.mk-acompte,.mk-solde{--k:#1f8a5b!important}.mk-relance,.mk-relance_acompte{--k:#c07a14!important}.mk-carnet{--k:#042662!important}.mk-avis{--k:#b8862f!important}
+.mi[aria-current=true] .ti{background:#fff}
+/* puces de filtre : le prénom suffit */
+.chip .mg.nmp{display:none}
