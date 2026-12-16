@@ -361,13 +361,15 @@ const TOOLS: Tool[] = [
   },
   {
     name: "creer_devis", title: "Créer un voyage / un devis", annotations: RW,
-    description: "Crée un dossier de voyage pour un client, calcule le devis avec la grille du site et génère le programme jour par jour. Statut « devis » : le devis apparaît aussitôt dans l'espace client, prêt à signer.",
+    description: "Crée un dossier de voyage pour un client, calcule le devis avec la grille du site (ou avec des lignes entièrement sur mesure et une remise) et génère le programme jour par jour. Statut « devis » : le devis apparaît aussitôt dans l'espace client, prêt à signer.",
     inputSchema: S({
       client: str("Nom, email ou identifiant du client"), depart: str("Date de départ AAAA-MM-JJ"),
       offre: str("Identifiant d'offre (o1…o10)"), destination: str("Sinon : algarve, maurice, irlande, grece, normandie, maroc ou garde"), hotel: str(""), prix_base: { type: "number" },
       nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""), standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }),
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
       statut: str("demande ou devis (par défaut devis)", { enum: ["demande", "devis"] }), conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
+      lignes: { type: "array", description: "Devis entièrement sur mesure : ces lignes remplacent le calcul automatique (prestations libres, remises en prix négatif)", items: S({ prestation: str("Libellé"), detail: str(""), quantite: { type: "number" }, prix_unitaire: { type: "number", description: "€ TTC, négatif pour une remise" } }, ["prestation", "prix_unitaire"]) },
+      remise: { type: "object", description: "Remise commerciale : montant en € ou pourcentage", properties: { montant: { type: "number" }, pourcentage: { type: "number" }, libelle: { type: "string" } }, additionalProperties: false },
     }, ["client", "depart"]),
     run: async (a) => {
       const c = await findClient(a.client);
@@ -376,6 +378,11 @@ const TOOLS: Tool[] = [
       const status = a.statut ?? "devis";
       const t = { id, clientId: c.id, ...cfg, start: a.depart, days: buildDays(cfg, a.depart), total: quote(cfg).total, status, advisor: a.conseiller ?? (["maurice", "garde"].includes(cfg.dest) ? "sophie" : "stephane"), created: new Date().toISOString(), signed: null, callback: null, notes: a.notes };
       await sql`insert into age_trips ${sql({ id, client_id: c.id, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts), days: sql.json(t.days), total: t.total, status, advisor: t.advisor, notes: t.notes ?? null })}`;
+      if (a.lignes?.length || a.remise) {
+        const lines: any[] = a.lignes?.length ? a.lignes.map((l: any) => [l.prestation, l.detail ?? "", l.quantite ?? 1, l.prix_unitaire]) : quote(t).lines.map((l: any) => [...l]);
+        if (a.remise) { const sub = totalOf(lines); const m = a.remise.montant ?? Math.round(sub * (a.remise.pourcentage ?? 0) / 100); if (m) lines.push([a.remise.libelle ?? `Remise commerciale${a.remise.pourcentage ? ` (${a.remise.pourcentage} %)` : ""}`, "", 1, -Math.abs(m)]); }
+        await setLines(id, lines);
+      }
       if (status === "devis") await mail(id, c.id, "devis");
       await log(`Claude a créé le ${status === "devis" ? "devis" : "dossier"} ${id} pour ${c.first} ${c.last} : ${t.hotel}, ${eur(t.total)}`, id);
       return { ok: true, ...detail(await loadTrip(id), c) };
@@ -712,8 +719,8 @@ async function cfgFrom(a: any) {
   }
   const dest = o?.dest ?? a.destination;
   if (!dest || !DEST[dest]) throw new Error("Indiquez une offre (o1…o10) ou une destination parmi : " + Object.keys(DEST).join(", "));
-  const price = o ? num(o.price) as number : a.prix_base;
-  if (!price) throw new Error("Prix de base par golfeur manquant (prix_base).");
+  const price = o ? num(o.price) as number : a.prix_base ?? (a.lignes?.length ? 0 : undefined);
+  if (price === undefined) throw new Error("Prix de base par golfeur manquant (prix_base).");
   const nights = a.nuits ?? o?.nights ?? 7;
   return {
     dest, hotel: a.hotel ?? o?.name ?? "Hôtel à confirmer", img: o?.img ?? DEST[dest].img, offerId: o?.id ?? null,
@@ -777,7 +784,11 @@ async function siteSync(body: any) {
     });
   }
   for (const e of up.emails ?? []) await sql`insert into age_emails ${sql({ id: e.id, trip_id: e.tripId ?? null, client_id: e.clientId ?? null, kind: e.kind, at: e.at })} on conflict (id) do nothing`;
-  for (const a of up.activity ?? []) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
+  for (const a of up.activity ?? []) {
+    // plusieurs onglets ouverts peuvent renvoyer la même entrée : une seule par instant et texte
+    const dup = await sql`select 1 from age_activity where at = ${a.at} and text = ${a.text} limit 1`;
+    if (!dup.length) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
+  }
   if (up.reset) await reseed();
   return { ok: true };
 }
