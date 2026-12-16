@@ -18,18 +18,13 @@
 <div id="toast" role="status"></div>
 
 <header id="nav">
-  <div class="ut"><div>
-    <span class="dt"><i></i>Conseillers à votre écoute, du lundi au vendredi, 9h – 18h</span>
-    <span class="sp">Lyon · Buckinghamshire</span>
-    <span class="soc" aria-label="Réseaux sociaux"><a href="https://www.facebook.com/agolfingexperiencefrance/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24"><use href="#i-fb"/></svg></a><a href="https://twitter.com/GolfingExp" target="_blank" rel="noopener" aria-label="X (Twitter)"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></a><a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><use href="#i-ig"/></svg></a></span>
-    <a href="tel:+33478394820"><b>04 78 39 48 20</b></a>
-  </div></div>
   <div class="mb">
     <nav class="nl" aria-label="Principal"><button class="mn" id="mn" type="button" aria-expanded="false" aria-controls="mnu"><span><i></i><i></i></span><small>Menu</small></button><a href="#offres">Offres</a><a href="#cat">Séjours</a><a href="#dest">Destinations</a><a href="#service">Le service</a></nav>
     <a class="lg" href="#top" aria-label="A Golfing Experience, accueil"><img class="lw" src="img/logo-w.png" alt=""><img class="lc" src="img/logo.png" alt=""></a>
     <div class="nr">
       <button class="nsr" id="nsr" type="button" aria-label="Rechercher un hôtel, une destination"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><span>Rechercher</span><kbd>/</kbd></button>
       <a href="#agence">L'agence</a>
+      <a class="ntel" href="tel:+33478394820" aria-label="Appeler l'agence au 04 78 39 48 20">04 78 39 48 20</a>
       <button class="acc" id="acc" type="button"><span class="av" id="acc-av"></span><span id="acc-t">Se connecter</span></button>
       <a class="ncta" href="#mesure">Devis express</a>
     </div>
@@ -77,6 +72,7 @@
     </div>
     <div class="hsub">Plus de cinquante séjours, les plus beaux parcours aux meilleures heures, dans des hôtels que nous connaissons vraiment.<br><a class="lk" href="#offres">Les offres spéciales <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
   </div></div>
+  <p class="hav"><i></i>Conseillers à votre écoute, du lundi au vendredi, 9h – 18h</p>
   <div class="scue" aria-hidden="true">Découvrir <i></i></div>
   <form id="find" aria-label="Trouver un séjour" autocomplete="off">
     <div class="fb"><div class="fr">
@@ -895,8 +891,8 @@ const E='expo.out';
 const arcD=(cx,cy,r,a0=-150,sweep=-240,n=72)=>{const P=[];for(let k=0;k<=n;k++){const a=(a0+sweep*k/n)*Math.PI/180;P.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return 'M'+P.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L')};
 
 /* intro : le swing */
-G.set('#hero .ln>span',{yPercent:115});G.set('.hm img',{scale:1.3});G.set('.hm',{clipPath:'inset(44% 32% 44% 32%)'});
-G.set(['#hero .eyebrow','#hero .hsub','#hero .scue'],{opacity:0,y:20});G.set('#find',{opacity:0,y:50});G.set('#nav',{autoAlpha:0});
+G.set('#hero .ln>span',{yPercent:115});G.set('.hm img',{scale:1.3});G.set('.hm',{clipPath:'inset(44% 32% 44% 32% round 28px)'});
+G.set(['#hero .eyebrow','#hero .hsub','#hero .scue','#hero .hav'],{opacity:0,y:20});G.set('#find',{opacity:0,y:50});G.set('#nav',{autoAlpha:0});
 const tl=G.timeline({defaults:{ease:E}});
 let SW=null;
 if(window.AGESwing&&typeof AGESwing.mount==='function'){try{SW=AGESwing.mount($('#ld-sw'),{color:'#fff',text:true})}catch(e){SW=null}}
@@ -920,10 +916,10 @@ if(SW&&SW.tl){
   .to(['#swt','#swb'],{opacity:0,duration:.5},'hit+=.7')
   .to('#ld .sw',{opacity:0,y:-30,duration:.45,ease:'power2.in'},'+=.35')
   .to('#ld',{yPercent:-100,duration:.9,ease:'expo.inOut'},'-=.1')}
-tl.to('.hm',{clipPath:'inset(0% 0% 0% 0%)',duration:1.5,ease:'expo.inOut'},'<')
+tl.to('.hm',{clipPath:'inset(0% 0% 0% 0% round 28px)',duration:1.5,ease:'expo.inOut'},'<')
  .to('.hm img',{scale:1,duration:2.4},'<.1')
  .to('#hero .ln>span',{yPercent:0,duration:1.3,stagger:.12},'-=1.6')
- .to(['#hero .eyebrow','#hero .hsub','#hero .scue'],{opacity:1,y:0,duration:1,stagger:.08},'-=1.1')
+ .to(['#hero .eyebrow','#hero .hsub','#hero .scue','#hero .hav'],{opacity:1,y:0,duration:1,stagger:.08},'-=1.1')
  .to('#find',{opacity:1,y:0,duration:1.1},'-=1')
  .to('#nav',{autoAlpha:1,duration:1.2},'-=1.1')
  .add(()=>{const l=$('#ld');l&&l.remove();G.set('.hm',{clearProps:'clipPath'});if(SW&&SW.destroy)try{SW.destroy()}catch(e){}});
