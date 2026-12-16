@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Taviraj:ital,wght@0,300;0,400;0,500;1,200;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero.webp">
-<link rel="stylesheet" href="assets/site.css?v=1612s">
-<link rel="stylesheet" href="assets/site-app.css?v=1612s">
+<link rel="stylesheet" href="assets/site.css?v=1612t">
+<link rel="stylesheet" href="assets/site-app.css?v=1612t">
 </head>
 <body class="nojs">
 <div id="ld" aria-hidden="true"><div class="sw"><div class="swm" id="ld-sw"></div><svg viewBox="0 0 600 420"><path id="swp" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path id="swt" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round"/><circle id="swb" r="6" fill="#fff"/></svg><img src="img/logo-w.png" alt=""><p>Voyages de golf sur mesure</p></div></div>
@@ -320,9 +320,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="assets/store.js?v=1612s"></script>
-<script src="assets/age-supabase.js?v=1612s" onerror="this.remove()"></script>
-<script src="assets/swing.js?v=1612s" onerror="this.remove()"></script>
+<script src="assets/store.js?v=1612t"></script>
+<script src="assets/age-supabase.js?v=1612t" onerror="this.remove()"></script>
+<script src="assets/swing.js?v=1612t" onerror="this.remove()"></script>
 <script>
 (()=>{
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
@@ -834,66 +834,69 @@ $('#qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 $('#send').addEventListener('click',()=>{const c=cfgOf();delete c.room;window.BK.open({...c,start:S.start})});
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-d]');if(a&&!a.closest('#dml')){pickDest(a.dataset.d)}});
 
-/* ---------- plan du parcours (dessin indicatif, généré de façon déterministe pour chaque offre) ---------- */
+/* ---------- le parcours trou par trou : carte de score officielle (o.card) ou valeurs indicatives, générées de façon déterministe ---------- */
 const seedOf=s=>{let h=1779033703^String(s).length;for(let i=0;i<String(s).length;i++){h=Math.imul(h^String(s).charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 const PLANS={};
 /* carte de score officielle : o.card.holes (9 ou 18 trous) remplace pars, distances, handicaps et descriptions générés */
 const cardOf=o=>{const c=o&&o.card,h=c&&Array.isArray(c.holes)?c.holes.filter(x=>x&&+x.par>=3&&+x.par<=6):[];return(h.length===9||h.length===18)?{...c,holes:h}:null};
-function planOf(o){const id=o.id,CD=cardOf(o),key=id+(CD?'|'+CD.holes.map(h=>h.par+':'+h.m).join(','):'');if(PLANS[key])return{...PLANS[key],CD};const R=seedOf('plan:'+id),rn=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(rn(a,b+1));
+const NUMW={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5};
+function planOf(o){const id=o.id,CD=cardOf(o),key=id+(CD?'|'+CD.holes.map(h=>h.par+':'+h.m+':'+(h.desc||'')).join(','):'');if(PLANS[key])return{...PLANS[key],CD};const R=seedOf('plan:'+id),rn=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(rn(a,b+1));
   /* pars : 4 par 3, 4 par 5, 10 par 4, sans deux par 3 consécutifs */
   let P;for(let t=0;t<40;t++){P=[3,3,3,3,5,5,5,5,...Array(10).fill(4)];for(let i=P.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[P[i],P[j]]=[P[j],P[i]]}
     const nine=a=>a.filter(x=>x===3).length===2&&a.filter(x=>x===5).length===2;if(!P.some((p,i)=>p===3&&P[i+1]===3)&&nine(P.slice(0,9))&&P[0]!==3)break}
   const len=p=>Math.round((p===3?rn(125,195):p===4?rn(300,395):rn(445,525))/5)*5;
   const H=CD?CD.holes.map((x,i)=>({n:i+1,par:+x.par,m:+x.m>0?Math.round(+x.m):len(+x.par),hcp:x.hcp,desc:x.desc,real:1})):P.map((p,i)=>({n:i+1,par:p,m:len(p)}));
-  /* deux boucles de neuf trous autour du club-house (une seule pour un 9 trous) */
-  const C=H.length===9?[{x:500,y:292,rx:330,ry:220,a0:-.2,dir:-1}]:[{x:282,y:292,rx:206,ry:214,a0:-.2,dir:-1},{x:718,y:292,rx:206,ry:214,a0:Math.PI+.2,dir:1}];
-  const pt=(c,a,k=1)=>[c.x+Math.cos(a)*c.rx*k,c.y+Math.sin(a)*c.ry*k];
-  C.forEach((c,L)=>{const hs=H.slice(L*9,L*9+9),tot=hs.reduce((s,h)=>s+h.m+90,0);let a=c.a0;
-    hs.forEach(h=>{const span=(h.m+90)/tot*(Math.PI*2-.5),a1=a+.11*c.dir,a2=a+(span-.1)*c.dir,k1=rn(.86,1.08),k2=rn(.86,1.08);
-      h.t=pt(c,a1,k1);h.g=pt(c,a2,k2);const mx=(h.t[0]+h.g[0])/2,my=(h.t[1]+h.g[1])/2,dx=h.g[0]-h.t[0],dy=h.g[1]-h.t[1],dl=Math.hypot(dx,dy)||1;
-      h.dog=h.par===3?0:(R()<.55?0:(R()<.5?-1:1));const off=h.dog*rn(18,34)+(c.x-mx)/dl*0;h.c=[mx-dy/dl*off,my+dx/dl*off];
-      h.b=Array.from({length:ri(1,3)},(_,k)=>{const s=k===0?.92:rn(.45,.8),side=R()<.5?-1:1,bx=h.t[0]+dx*s-dy/dl*side*rn(14,22),by=h.t[1]+dy*s+dx/dl*side*rn(14,22);return[bx,by,rn(9,14),rn(6,9),rn(-40,40)]});
-      a+=span*c.dir})});
-  /* plans d'eau à l'intérieur des boucles */
-  const W=Array.from({length:ri(1,3)},()=>{const c=C[ri(0,C.length-1)];return[c.x+rn(-70,70),c.y+rn(-80,80),rn(28,52),rn(20,34),rn(-30,30)]});
-  const near=(h,w)=>{const mx=(h.t[0]+h.g[0])/2,my=(h.t[1]+h.g[1])/2;return Math.hypot(mx-w[0],my-w[1])<w[2]+95};
-  H.forEach(h=>{h.w=W.some(w=>near(h,w));h.nb=h.b.length});
-  /* arbres, à l'écart des fairways */
-  const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
-  const T=[];for(let i=0;i<260&&T.length<90;i++){const p=[rn(30,970),rn(30,560)];if(H.some(h=>segD(p,h.t,h.c)<30||segD(p,h.c,h.g)<30)||W.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+12)||Math.hypot(p[0]-500,p[1]-300)<50)continue;T.push([p[0],p[1],rn(5,9)])}
-  return PLANS[key]={H,W,T,CD}}
+  /* forme de chaque trou (pour l'illustration) : lue dans la description officielle quand il y en a une, sinon tirée au sort */
+  H.forEach(h=>{const d=String(h.desc||''),txt=!!(h.real&&d),dg=d.match(/(?:dog-?leg|tourne|vire|coude|légèrement|vers la)\D{0,12}?(gauche|droite)/i),bk=d.match(/(\d|un|une|deux|trois|quatre|cinq)\s+bunkers?/i);
+    const gd=R()<.5?0:(R()<.5?-1:1),gw=R()<.2,gb=ri(1,3);h.ws=R()<.5?-1:1;h.jx=rn(-1,1);const sd=txt&&!dg&&d.match(/(?:à|sur la) (gauche|droite)/i);if(sd)h.ws=/gauche/i.test(sd[1])?-1:1;
+    h.dog=h.par===3?0:dg?(/gauche/i.test(dg[1])?-1:1):txt?0:gd;
+    h.w=txt?/\beau\b|étang|\blac\b|rivière|ruisseau|\bîle\b|\bmer\b|océan/i.test(d):gw;
+    h.nb=bk?clamp(+bk[1]||NUMW[bk[1].toLowerCase()]||1,1,4):txt&&/bunker/i.test(d)?1:gb});
+  return PLANS[key]={H,CD}}
 const HDESC=h=>{const d=h.dog<0?'vers la gauche':'vers la droite';
   if(h.par===3)return h.w?'Un par 3 où l\'eau entre en jeu : le choix du club se fait au vent, le green pardonne peu.':`Un par 3 direct vers un green protégé par ${h.nb>1?h.nb+' bunkers':'un bunker'}. Le premier coup fait la différence.`;
   if(h.par===5)return h.dog?`Un long par 5 qui tourne ${d}. Accessible en trois coups pour la plupart des joueurs, en deux pour les longs frappeurs.`:`Un par 5 droit devant, où la position du deuxième coup prépare une approche plus courte.${h.w?' Attention à l\'eau en chemin.':''}`;
   return h.dog?`Un par 4 en dog-leg ${d} : un départ placé ouvre le green.${h.w?' L\'eau borde le fairway.':''}`:`Un par 4 droit, fairway généreux, green défendu par ${h.nb>1?h.nb+' bunkers':'un bunker'}.${h.w?' Un plan d\'eau à garder en tête.':''}`};
-function planSVG(pl,sel){const f=n=>n.toFixed(1),E=b=>`<ellipse cx="${f(b[0])}" cy="${f(b[1])}" rx="${f(b[2])}" ry="${f(b[3])}" transform="rotate(${f(b[4])} ${f(b[0])} ${f(b[1])})"/>`;
-  return `<svg class="cpv" viewBox="0 0 1000 590" role="group" aria-label="${pl.CD?'Plan':'Plan indicatif'} des ${pl.H.length} trous">
-  <defs><pattern id="cpd" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".9" fill="rgba(4,38,98,.08)"/></pattern></defs>
-  <rect width="1000" height="590" rx="28" class="cp-bg"/><rect width="1000" height="590" rx="28" fill="url(#cpd)"/>
-  <g class="cp-w">${pl.W.map(E).join('')}</g>
-  <g class="cp-t">${pl.T.map(t=>`<circle cx="${f(t[0])}" cy="${f(t[1])}" r="${f(t[2])}"/>`).join('')}</g>
-  ${pl.H.map(h=>`<g class="cph${h.n===sel?' on':''}" data-hole="${h.n}" tabindex="0" role="button" aria-label="Trou ${h.n}, par ${h.par}, ${h.m} mètres${h.real?'':' environ'}${h.hcp?', handicap '+esc(h.hcp):''}" aria-pressed="${h.n===sel}">
-    <path class="cp-hit" d="M${f(h.t[0])} ${f(h.t[1])}Q${f(h.c[0])} ${f(h.c[1])} ${f(h.g[0])} ${f(h.g[1])}"/>
-    <path class="cp-fw${h.par===3?' p3':''}" d="M${f(h.t[0])} ${f(h.t[1])}Q${f(h.c[0])} ${f(h.c[1])} ${f(h.g[0])} ${f(h.g[1])}"/>
-    <g class="cp-b">${h.b.map(E).join('')}</g>
-    <circle class="cp-g" cx="${f(h.g[0])}" cy="${f(h.g[1])}" r="18"/>
-    <path class="cp-fl" d="M${f(h.g[0])} ${f(h.g[1])}v-27l15 5-15 5"/>
-    <rect class="cp-te" x="${f(h.t[0]-10)}" y="${f(h.t[1]-5)}" width="20" height="10" rx="5"/>
-    <g class="cp-n" transform="translate(${f(h.t[0])} ${f(h.t[1]-26)})"><circle r="16"/><text y="5">${h.n}</text></g></g>`).join('')}
-  <g class="cp-ch" transform="translate(500 300)"><rect x="-54" y="-18" width="108" height="36" rx="18"/><text y="5">Club-house</text></g></svg>`}
+/* illustration d'un trou : départ en bas, fairway, green et drapeau en haut ; bunkers et eau d'après les données */
+function holeSVG(h){const f=n=>n.toFixed(1),p=h.par,d=h.dog,
+    T=[100,p===3?246:p===4?262:270],Gp=p===3?[100+h.jx*10,96]:p===4?[100+(d?d*52:h.jx*12),64]:[100+(d?d*46:h.jx*16),46],C=d?[100-d*6,p===4?118:104]:[(T[0]+Gp[0])/2-h.jx*(p===3?6:26),(T[1]+Gp[1])/2],
+    B=t=>[(1-t)*(1-t)*T[0]+2*(1-t)*t*C[0]+t*t*Gp[0],(1-t)*(1-t)*T[1]+2*(1-t)*t*C[1]+t*t*Gp[1]],
+    N=t=>{const dx=2*(1-t)*(C[0]-T[0])+2*t*(Gp[0]-C[0]),dy=2*(1-t)*(C[1]-T[1])+2*t*(Gp[1]-C[1]),l=Math.hypot(dx,dy)||1;return[-dy/l,dx/l,Math.atan2(dy,dx)*180/Math.PI]},
+    seg=(a,b)=>{let s='';for(let i=0;i<=24;i++){const q=B(a+(b-a)*i/24);s+=(i?'L':'M')+f(q[0])+' '+f(q[1])}return s},
+    at=(t,o)=>{const q=B(t),n=N(t);return[q[0]+n[0]*o,q[1]+n[1]*o,n[2]]};
+  const bks=[],side=h.ws;
+  const PB=p===3?[[.97,side*30,1],[.86,-side*24,1],[.97,-side*30,1],[.84,side*22,1]]:[[.97,side*30,1],[.62,-side*27,0],[.97,-side*30,1],[.5,side*26,0]];
+  for(let k=0;k<h.nb;k++){const [t,o,g]=PB[k],[x,y,a]=at(t,o);bks.push(`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${g?9:12}" ry="${g?6.5:7}" transform="rotate(${f(a)} ${f(x)} ${f(y)})"/>`)}
+  let wat='';if(h.w){const [x,y,a]=p===3?at(.5,0):at(.5,side*46);wat=p===3?`<ellipse class="hw" cx="${f(x)}" cy="${f(y)}" rx="46" ry="20"/>`:`<ellipse class="hw" cx="${f(x)}" cy="${f(y)}" rx="40" ry="17" transform="rotate(${f(a)} ${f(x)} ${f(y)})"/>`}
+  const [gx,gy]=Gp;
+  return `<svg viewBox="0 0 200 300" role="img" aria-label="Schéma du trou ${h.n}">${wat}
+  <path class="hr" d="${seg(0,1)}"/>${p===3?'':`<path class="hf" d="${seg(.2,.93)}"/>`}
+  <path class="hd" d="${seg(.05,.9)}"/>
+  <g class="hb">${bks.join('')}</g>
+  <ellipse class="hg" cx="${f(gx)}" cy="${f(gy)}" rx="${p===3?21:23}" ry="${p===3?17:18}"/>
+  <path class="hfl" d="M${f(gx)} ${f(gy)}v-30"/><path class="hfp" d="M${f(gx)} ${f(gy-30)}l15 5.5-15 5.5z"/><circle class="hh" cx="${f(gx)}" cy="${f(gy)}" r="2.2"/>
+  <rect class="ht0" x="${f(T[0]-11)}" y="${f(T[1]-5)}" width="22" height="10" rx="5"/></svg>`}
+const hcpOk=h=>h.hcp!=null&&h.hcp!=='';
+function holeHTML(pl,h){const N=pl.H.length;
+  return `<div class="hplv">${holeSVG(h)}</div>
+  <div class="hplx"><div class="hplt0"><p class="hplb"><span>Trou</span><b>${h.n}</b><small>sur ${N}</small></p><div class="hplnv"><button type="button" data-hn="-1" aria-label="Trou précédent">${AL}</button><button type="button" data-hn="1" aria-label="Trou suivant">${AR}</button></div></div>
+   <p class="hplsr">Trou ${h.n} : par ${h.par}, ${n0(h.m)} m${h.real?'':' environ'}${hcpOk(h)?`, handicap ${esc(h.hcp)}`:''}.</p>
+   <dl class="hplf" aria-hidden="true"><div><dt>Par</dt><dd>${h.par}</dd></div><div><dt>Distance</dt><dd>${n0(h.m)} m</dd></div>${hcpOk(h)?`<div><dt>Handicap</dt><dd>${esc(h.hcp)}</dd></div>`:''}</dl>
+   <p class="hpld">${esc(h.desc||'')||HDESC(h)}</p></div>`}
 function planHTML(o,co,sel){const pl=planOf(o),CD=pl.CD,N=pl.H.length,h=pl.H[clamp((sel||1),1,N)-1],out=pl.H.slice(0,9),inn=pl.H.slice(9),sum=a=>a.reduce((s,x)=>s+x.par,0),sm=a=>a.reduce((s,x)=>s+x.m,0);
   const name=CD&&CD.course?String(CD.course):co.length?co[0].split(/\s+—\s+/)[0]:'Le parcours principal';
   const src=CD&&/^https?:\/\//i.test(String(CD.source||''))?String(CD.source):'';
   const meta=CD?[CD.architect?esc(CD.architect):'',CD.opened?esc(CD.opened):''].filter(Boolean).join(', '):'';
-  const lab=CD?(src?`<a href="${esc(src)}" target="_blank" rel="noopener">Carte de score officielle ${AX}</a>`:'Carte de score officielle'):'plan indicatif';
-  const par=CD&&+CD.par?+CD.par:sum(pl.H),len=CD&&+CD.length?+CD.length:sm(pl.H);
-  return `<div class="hts2 hpl${CD?' hcd':''}" id="ht-plan"><div class="hplh"><h2>Le parcours <em>trou par trou</em></h2><p class="hpln"><b>${esc(name)}</b>${meta?` · ${meta}`:''} · ${lab}</p></div>
-  <div class="hplw"><div class="hplm">${planSVG(pl,h.n)}</div>
-   <aside class="hpli" aria-live="polite"><p class="hplk">Trou</p><p class="hplb"><b>${h.n}</b><span>Par ${h.par}<small>${n0(h.m)} m${h.real?'':' environ'}${h.hcp!=null&&h.hcp!==''?` · handicap ${esc(h.hcp)}`:''}</small></span></p><p class="hpld">${esc(h.desc||'')||HDESC(h)}</p>
-    <div class="hplnv"><button type="button" data-hn="-1" aria-label="Trou précédent">${AL}</button><button type="button" data-hn="1" aria-label="Trou suivant">${AR}</button></div></aside></div>
-  <div class="hpls" role="group" aria-label="${CD?'Carte de score officielle':'Carte de score indicative'}">${(N===9?[['Trous',out]]:[['Aller',out],['Retour',inn]]).map(([l,a])=>`<div class="hplr"><span class="hplt">${l}</span>${a.map(x=>`<button type="button" data-hole="${x.n}" aria-pressed="${x.n===h.n}"><b>${x.n}</b><small>${x.par}</small></button>`).join('')}<span class="hplt tot"><b>${sum(a)}</b><small>${n0(sm(a))} m</small></span></div>`).join('')}</div>
-  ${CD?`<p class="hnote">Pars, distances${pl.H.some(x=>x.hcp!=null&&x.hcp!=='')?', handicaps':''} et descriptions de la carte de score officielle${src?` (<a href="${esc(src)}" target="_blank" rel="noopener">source</a>)`:''}${CD.updated?`, mise à jour ${esc(CD.updated)}`:''}. Par ${par}, ${n0(len)} m au total. Le dessin du tracé reste stylisé.</p>`
-   :`<p class="hnote">Plan stylisé, donné à titre indicatif : tracé, pars et distances illustrent le type de parcours et ne sont pas ceux de la carte de score officielle. Par ${sum(pl.H)} au total sur ce plan.</p>`}</div>`}
+  const lab=CD?(src?`<a href="${esc(src)}" target="_blank" rel="noopener">Carte de score officielle ${AX}</a>`:'Carte de score officielle'):'<span class="hpli0">plan indicatif</span>';
+  const par=CD&&+CD.par?+CD.par:sum(pl.H),len=CD&&+CD.length?+CD.length:sm(pl.H),GR=N===9?[['Trous',out]]:[['Aller',out],['Retour',inn]];
+  return `<div class="hts2 hpl${CD?' hcd':''}" id="ht-plan"><h2>Le parcours <em>trou par trou</em></h2>
+  <div class="hplh"><p class="hpln"><b>${esc(name)}</b><span>${meta?`${meta} · `:''}${lab}</span></p>
+   <dl class="hplk"><div><dt>Par</dt><dd>${par}</dd></div><div><dt>Longueur</dt><dd>${n0(len)} m</dd></div><div><dt>Trous</dt><dd>${N}</dd></div></dl></div>
+  <div class="hpls" role="group" aria-label="Choisir un trou">${GR.map(([l,a])=>`<div class="hplr"><span class="hplt">${l}</span><div class="hplp">${a.map(x=>`<button type="button" class="cph" data-hole="${x.n}" aria-pressed="${x.n===h.n}" aria-label="Trou ${x.n}, par ${x.par}"><b>${x.n}</b><small>${x.par}</small></button>`).join('')}</div></div>`).join('')}</div>
+  <article class="hpli" aria-live="polite" data-n="${h.n}">${holeHTML(pl,h)}</article>
+  <details class="hplc"><summary>Voir la carte de score <i aria-hidden="true"></i></summary><div class="hplcw">${GR.map(([l,a])=>`<table><thead><tr><th scope="col">${l==='Trous'?'Trou':l}</th>${a.map(x=>`<th scope="col">${x.n}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">Par</th>${a.map(x=>`<td>${x.par}</td>`).join('')}<td>${sum(a)}</td></tr><tr><th scope="row">Mètres</th>${a.map(x=>`<td>${x.m}</td>`).join('')}<td>${n0(sm(a))}</td></tr></tbody></table>`).join('')}</div></details>
+  ${CD?`<p class="hnote">Pars, distances${pl.H.some(hcpOk)?', handicaps':''} et descriptions de la carte de score officielle${src?` (<a href="${esc(src)}" target="_blank" rel="noopener">source</a>)`:''}${CD.updated?`, mise à jour ${esc(CD.updated)}`:''}. Le schéma de chaque trou est simplifié.</p>`
+   :`<p class="hnote">Valeurs indicatives : pars, distances et schémas illustrent le type de parcours, en attendant la carte de score officielle.</p>`}</div>`}
 /* ---------- fiche hôtel (#hotel-<id>) ---------- */
 const SVI=[[/chambre|suite|villa|appartement|riad/i,'<path d="M2 15V7m0 5h16v3M2 12V9.5A1.5 1.5 0 0 1 3.5 8h5A1.5 1.5 0 0 1 10 9.5V12m0 0V10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'],
  [/golf|parcours|trous/i,'<path d="M6 18V2l8 3.5L6 9"/><ellipse cx="9" cy="18" rx="6" ry="1.4"/>'],
@@ -985,14 +988,20 @@ const go=(n)=>{const o=HT.o(),Gl=gallery(o);if(Gl.length<2)return;const prev=HT.
   const r=$('#ht .hgs.sw .hgr');if(r){r.scrollTo({left:HT.i*r.clientWidth,behavior:RM?'auto':'smooth'});gSync(Gl.length);return}
   const F_=$$('#ht .hgs figure');gSync(Gl.length);
   if(ON){const f=F_[HT.i];G.fromTo(f,{clipPath:HT.i>prev?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',duration:.9,ease:'expo.inOut'});G.fromTo($('img',f)||f,{scale:1.15},{scale:1,duration:1.4,ease:'expo.out'})}};
-const pickHole=n=>{const o=HT.o();if(!o)return;const NH=planOf(o).H.length;n=((n-1+NH)%NH)+1;if(n===HT.hole&&$('#ht-plan .cph.on'))return;HT.hole=n;const el=$('#ht-plan');if(!el)return;const f=document.activeElement&&document.activeElement.closest('#ht-plan')?(document.activeElement.dataset.hole?'[data-hole]':document.activeElement.dataset.hn?`[data-hn="${document.activeElement.dataset.hn}"]`:''):'';
-  const isSvg=document.activeElement&&document.activeElement.closest('.cpv');el.outerHTML=planHTML(o,splitL(o.courses),n);if(f){const t=isSvg?$(`#ht-plan .cph[data-hole="${n}"]`):f==='[data-hole]'?$(`#ht-plan .hpls [data-hole="${n}"]`):$('#ht-plan '+f);t&&t.focus({preventScroll:true})}
-  if(ON)G.fromTo('#ht-plan .hpli>*',{opacity:0,y:6},{opacity:1,y:0,duration:.35,stagger:.03,ease:'power2.out'})};
-ht.addEventListener('pointerover',e=>{const h=e.target.closest('#ht-plan .cph[data-hole]');if(h&&matchMedia('(hover:hover)').matches)pickHole(+h.dataset.hole)});
-ht.addEventListener('keydown',e=>{const h=e.target.closest('#ht-plan [data-hole]');if(h&&(e.key==='Enter'||e.key===' ')&&h.tagName!=='BUTTON'){e.preventDefault();pickHole(+h.dataset.hole)}});
+const pickHole=(n,dir)=>{const o=HT.o();if(!o)return;const pl=planOf(o),NH=pl.H.length,prev=HT.hole||1;n=((n-1+NH)%NH)+1;const box=$('#ht-plan .hpli');if(!box||n===prev&&box.dataset.n==n)return;HT.hole=n;
+  const ae=document.activeElement,fh=ae&&box.contains(ae)&&ae.dataset.hn;box.innerHTML=holeHTML(pl,pl.H[n-1]);box.dataset.n=n;if(fh){const t=$(`#ht-plan [data-hn="${fh}"]`);t&&t.focus({preventScroll:true})}
+  $$('#ht-plan .hpls [data-hole]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hole===n));
+  const sc=$('#ht-plan .hpls'),b=$(`#ht-plan .hpls [data-hole="${n}"]`);if(sc&&b&&sc.scrollWidth>sc.clientWidth+2)sc.scrollTo({left:Math.max(0,b.offsetLeft-(sc.clientWidth-b.offsetWidth)/2),behavior:RM?'auto':'smooth'});
+  if(ON){const d=dir||(n>prev?1:-1);G.fromTo('#ht-plan .hplx>*',{opacity:0,x:10*d},{opacity:1,x:0,duration:.45,stagger:.035,ease:'power2.out'});G.fromTo('#ht-plan .hplv svg',{opacity:0,y:6},{opacity:1,y:0,duration:.5,ease:'power2.out'})}};
+/* trou par trou : glisser du doigt sur la carte du trou, flèches du clavier */
+let hsw=null;
+ht.addEventListener('pointerdown',e=>{const c=e.target.closest('#ht-plan .hpli');hsw=c&&e.pointerType!=='mouse'?{x:e.clientX,y:e.clientY}:null});
+ht.addEventListener('pointerup',e=>{if(!hsw)return;const dx=e.clientX-hsw.x,dy=e.clientY-hsw.y;hsw=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3)pickHole((HT.hole||1)+(dx<0?1:-1),dx<0?1:-1)});
+ht.addEventListener('pointercancel',()=>hsw=null);
+ht.addEventListener('keydown',e=>{if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target.closest('#ht-plan .hpls,#ht-plan .hpli')){e.preventDefault();const d=e.key==='ArrowRight'?1:-1;pickHole((HT.hole||1)+d,d);const b=e.target.closest('.hpls')&&$(`#ht-plan .hpls [data-hole="${HT.hole}"]`);b&&b.focus({preventScroll:true})}});
 ht.addEventListener('click',e=>{const t=e.target;
   const hh=t.closest('#ht-plan [data-hole]');if(hh)return pickHole(+hh.dataset.hole);
-  const hn=t.closest('#ht-plan [data-hn]');if(hn)return pickHole((HT.hole||1)+ +hn.dataset.hn);
+  const hn=t.closest('#ht-plan [data-hn]');if(hn)return pickHole((HT.hole||1)+ +hn.dataset.hn,+hn.dataset.hn);
   if(t.closest('[data-hx]')){e.preventDefault();const a=t.closest('a[href="#cat"]');HT.close();if(a)goto('#cat');return}
   const fs=t.closest('[data-fs]');if(fs)return lbOpen(+fs.dataset.fs);
   const g=t.closest('[data-g]');if(g)return go(HT.i+ +g.dataset.g);
@@ -1192,7 +1201,7 @@ addEventListener('load',()=>ST.refresh());
 })();
 
 </script>
-<script src="assets/site-app.js?v=1612s"></script>
-<script src="assets/motion.js?v=1612s"></script>
+<script src="assets/site-app.js?v=1612t"></script>
+<script src="assets/motion.js?v=1612t"></script>
 </body>
 </html>
