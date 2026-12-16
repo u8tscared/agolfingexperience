@@ -491,6 +491,8 @@ function route(){const h=location.hash.slice(1);
   if(v){window.scrollTo(0,0);window.lenis&&lenis.scrollTo(0,{immediate:true});render();anim()}
   window.ScrollTrigger&&ScrollTrigger.refresh()}
 addEventListener('hashchange',route);
+/* Lien direct vers l'espace client de démo : ?demo#espace (ou ?demo=claire) */
+try{const q=new URLSearchParams(location.search);if(q.has('demo')){if(A.mode()!=='demo'){sessionStorage.setItem('age.demoLogin','1');history.replaceState(null,'','?demo#espace');A.setMode('demo')}else if((location.hash==='#espace'||q.get('demo')==='claire')&&!A.me()){sessionStorage.setItem('age.demoLogin','1')}}}catch(e){}
 try{if(sessionStorage.getItem('age.demoLogin')){sessionStorage.removeItem('age.demoLogin');const r=A.login(DEMO_E,DEMO_P);if(r.ok){ACC.paint();if(location.hash==='#espace')route();else location.hash='espace';setTimeout(()=>toast(`Bonjour ${r.ok.first}, heureux de vous revoir.`),400)}}}catch(e){}
 if(location.hash==='#espace'||location.hash==='#studio'||location.hash==='#admin')setTimeout(route,location.hash==='#espace'?50:0);
 }
