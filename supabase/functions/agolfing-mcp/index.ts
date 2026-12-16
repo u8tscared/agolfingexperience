@@ -239,6 +239,21 @@ function summary(t: any, c?: any) {
     nuits: t.nights, parcours: t.tours, golfeurs: t.pax.g, accompagnants: t.pax.n || 0, conseiller: ADV(t.advisor),
     total: eur(total), regle: eur(paid), ...resteOut(total, paid),
     acompte: `${eur(payPlan(t).deposit)} (${payPlan(t).pct} %)`, solde_avant_le: fmtD(dueOf(t)),
+    demande_du_client: reqOut(t.req),
+  };
+}
+// Demande de devis envoyée depuis le site (trip.req, cf. A.request dans assets/store.js).
+const REQ_OPTS: Record<string, string> = { transfer: "transferts", cart: "voiturettes", flights: "vols", insurance: "assurance annulation", clubs: "location de clubs", dinner: "dîner" };
+function reqOut(r: any) {
+  if (!r || typeof r !== "object") return undefined;
+  const o = r.opts || {};
+  return {
+    envoyee_le: r.at ? fmtD(String(r.at).slice(0, 10)) : undefined, via: r.via || undefined,
+    options_souhaitees: Object.keys(o).filter((k) => o[k]).map((k) => REQ_OPTS[k] ?? k),
+    aeroport: r.air || undefined, parcours: r.courses || undefined, heure_de_depart: r.tee || undefined, occasion: r.occ || undefined,
+    budget: r.budget || undefined, dates_flexibles: r.flexible ? "oui" : undefined, enfants: r.kids || undefined,
+    estimation_affichee: r.est?.total ? `${eur(+r.est.total)} (${eur(+r.est.pp || 0)} par personne)` : undefined,
+    message: r.message || undefined,
   };
 }
 
@@ -474,7 +489,7 @@ const TOOLS: Tool[] = [
         chiffre_affaires_signe: eur(signed.reduce((s: number, t: any) => s + totalOf(linesOf(t)), 0)),
         encaisse: eur(live.reduce((s: number, t: any) => s + paidOf(t), 0)),
         devis_en_attente_de_signature: live.filter((t: any) => t.status === "devis").map((t: any) => `${t.id} · ${nm(t)} · ${t.hotel} · ${eur(totalOf(linesOf(t)))}`),
-        demandes_a_traiter: live.filter((t: any) => t.status === "demande").map((t: any) => `${t.id} · ${nm(t)} · ${DN(t.dest)}, ${t.pax.g} golfeurs`),
+        demandes_a_traiter: live.filter((t: any) => t.status === "demande").map((t: any) => `${t.id} · ${nm(t)} · ${DN(t.dest)}, ${t.pax.g} golfeurs${t.req?.message ? ` · « ${String(t.req.message).slice(0, 120)} »` : ""}`),
         rappels_demandes: live.filter((t: any) => t.callback).map((t: any) => `${nm(t)} (${cl[t.clientId]?.phone}) · ${t.callback.slot} · ${t.id}`),
         acomptes_attendus: live.filter((t: any) => t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")).map((t: any) => `${t.id} · ${nm(t)} · acompte de ${eur(payPlan(t).deposit)} ${payPlan(t).depositDue ? `avant le ${fmtD(payPlan(t).depositDue)}` : "dû à la signature"}`),
         soldes_a_relancer: live.filter((t: any) => t.status === "acompte" && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(Math.max(0, totalOf(linesOf(t)) - paidOf(t)))} avant le ${fmtD(dueOf(t))}`),
