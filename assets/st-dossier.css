@@ -167,3 +167,23 @@
 .tabs.dz-tabs{position:sticky;top:6px;z-index:4;scrollbar-width:none}
 .tabs.dz-tabs::-webkit-scrollbar{display:none}
 @media (max-width:760px){.tabs.dz-tabs{margin-right:50px;top:12px}}
+
+/* ---------- page de paiement : plus large, barre d'adresse façon navigateur ---------- */
+@media (min-width:761px){.sheet:has(.spay){width:min(860px,calc(100% - 32px))}}
+.spay-url{display:flex;align-items:center;gap:6px;margin-top:14px;padding:9px 12px;border-radius:16px 16px 0 0;background:#eef1f6;box-shadow:0 0 0 1px var(--line)}
+.spay-url>i{width:9px;height:9px;border-radius:50%;background:#d3d9e3;flex:none}
+.spay-url>i:first-child{background:#f1a9a0}.spay-url>i:nth-child(2){background:#f3d38c}.spay-url>i:nth-child(3){background:#a9d8b0}
+.spay-url span{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin-left:8px;height:28px;padding:0 12px;border-radius:99px;background:#fff;font:600 12px var(--sans);color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spay-url span .ic{width:12px;height:12px;color:var(--ok);flex:none}
+.spay-url small{font-weight:400;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.spay-url em{flex:none;font:700 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:#8a5a00;background:#fbefd3;border-radius:99px;padding:5px 9px}
+.spay-url+.spay{margin-top:0;border-radius:0 0 22px 22px}
+.spay-l{position:relative}
+.spay-l .fig{letter-spacing:-.02em}
+.spay-b{background:#635bff;box-shadow:0 12px 26px -14px #635bff}
+.spay-b:hover{background:#5249f0}
+@media (max-width:760px){.spay-url small{display:none}}
+.spay-g{list-style:none;margin:4px 0 18px;padding:0;display:flex;flex-direction:column;gap:8px}
+.spay-g li{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--mute);min-width:0;overflow-wrap:anywhere}
+.spay-g li .ic{width:14px;height:14px;flex:none;color:var(--royal)}
+@media (max-width:760px){.spay-g{margin-bottom:12px}}
