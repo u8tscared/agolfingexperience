@@ -40,3 +40,6 @@
  #sheet input:not([type=checkbox]):not([type=radio]),#sheet select,#sheet textarea,#palq{font-size:16px}
 }
 #sheet,#sheet .sh-b,#dr,#dr *,.pal-r{overscroll-behavior:contain}
+
+/* Réservations, tableau : « Glissez une carte pour changer d'étape » gris sur le bandeau marine, illisible */
+@media (min-width:761px){#view>.bar:first-child>.mute{color:#b9cbef}}
