@@ -1544,3 +1544,11 @@ html{scroll-padding-top:96px}
 .mkh i{display:block;width:10px;height:10px;border-radius:50%;background:#9fb8ea;box-shadow:0 0 0 2px rgba(4,38,98,.85),0 3px 8px -2px rgba(0,0,0,.5);transition:transform .3s var(--ease)}
 .mkh span{position:absolute;left:16px;top:50%;translate:0 -50%;white-space:nowrap;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(2,26,71,.85);opacity:0;pointer-events:none;transition:opacity .25s}
 .mkh:hover i,.mkh:focus-visible i{transform:scale(1.5);background:#fff}.mkh:hover span,.mkh:focus-visible span{opacity:1}
+/* offre terminée (recette 16/12) */
+.cc .tag.end{background:#5d6b88;color:#fff}
+.hend{display:inline-flex;align-items:center;padding:4px 10px;border-radius:2px;background:#fff;color:#8a2a1a;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.hae.hend2{display:block;font-size:13px;line-height:1.5;color:var(--mute)}
+.hae.hend2 b{display:block;font:400 22px var(--serif);color:var(--navy);margin-bottom:4px}
+.hcb.btn{width:100%;justify-content:center;margin-top:14px}
+.mk.lft .mkl{left:auto;right:calc(100% + 2px);transform:translateX(6px)}
+.mk.lft.on .mkl,.mk.lft:hover .mkl,.mk.lft:focus-visible .mkl{transform:none}
