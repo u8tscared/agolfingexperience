@@ -99,7 +99,12 @@ const roster=()=>{const s=A.st();if(Array.isArray(s.team))return s.team;if(!Arra
 const team=()=>{const base=A.TEAM.map(t=>({...t,c:MC[t.id]||t.c}));const extra=(Array.isArray(A.st().team)?A.st().team:(A.st().staff||[])).filter(x=>x&&x.id&&!base.some(b=>b.id===x.id));return base.concat(extra.map((x,k)=>({c:PAL[k%PAL.length],...x})))};
 const member=id=>team().find(t=>t.id===id);
 const online=m=>me&&m.id===me.id||A.st().activity.some(a=>a.who===m.id&&Date.now()-new Date(a.at)<15*6e4);
-const mono=(m,cls='',pres)=>m?`<span class="mg ${cls} ${pres?(online(m)?'on':'off'):''}" style="--c:${m.c}" title="${esc(m.n)}"><b>${esc(m.n[0])}</b></span>`:'';
+/* visage d'un membre : sa photo (choisie dans le Studio) ou, à défaut, son parcours fétiche */
+const MIMG={sophie:'navarino',stephane:'druids',steve:'kclub',christie:'penina'},XIMG=['marbella','samanah','maurice','termegarda','anahita'],FAV={navarino:'Costa Navarino',druids:'Druids Glen',kclub:'The K Club',penina:'Penina',marbella:'Marbella',samanah:'Samanah',maurice:'Île Maurice',termegarda:'Terme di Garda',anahita:'Anahita'};
+const faceOwn=m=>{try{return localStorage.getItem('age.face.'+m.id)||m.photo||''}catch(e){return m.photo||''}};
+const favOf=m=>MIMG[m.id]||XIMG[[...m.id].reduce((a,c)=>a+c.charCodeAt(0),0)%XIMG.length];
+const faceOf=m=>faceOwn(m)||new URL(`img/${favOf(m)}.webp`,location.href).href;
+const mono=(m,cls='',pres)=>m?`<span class="mg ph ${faceOwn(m)?'own':''} ${cls} ${pres?(online(m)?'on':'off'):''}" style="--c:${m.c};--img:url('${faceOf(m)}')" title="${esc(m.n)}"></span>`:'';
 const cmono=(c,cls='')=>{if(!c)return '';const i=c.group?(c.last.replace(/^des?\s+|^du\s+/i,'')[0]||'G'):(c.first[0]+(c.last[0]||''));return `<span class="mg cl ${cls}" title="${esc(cname(c))}"><b>${esc(i.toUpperCase())}</b></span>`};
 const whoOf=a=>{const r=A.who(a),w=(a&&a.who)||'';const m=w&&!w.startsWith('client:')?member(w):null;const cl=w.startsWith('client:')?A.client(w.slice(7)):null;
   let label=r.label;if(m)label=a.via==='claude'?`${m.n} via Claude`:m.n;return{...r,k:m?'team':r.k,m,cl,label}};
@@ -139,7 +144,7 @@ function bars(vals,labels,col='#fff'){const w=240,h=46,mx=Math.max(1,...vals),bw
 /* ---------- connexion d'un membre ---------- */
 function gateHTML(){const s=A.st();
   $('#team').innerHTML=team().map(m=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id);
-    return `<button data-id="${esc(m.id)}">${mono(m,'lg dk')}<b class="nm">${esc(m.n)}</b><span class="sub">${n?plural(n,'dossier')+' en cours':m.email?esc(m.email):'Aucun dossier'}${la?' · '+ago(la.at):''}</span><i>${ic('arrow','s')}</i></button>`}).join('');
+    return `<button data-id="${esc(m.id)}" style="--c:${m.c}"><span class="gp" style="background-image:url('${faceOf(m)}')"></span><span class="gtx"><b class="nm">${esc(m.n)}</b><span class="sub">${n?plural(n,'dossier')+' en cours':m.email?esc(m.email):'Aucun dossier'}${la?' · '+ago(la.at):''}</span>${faceOwn(m)?'':`<span class="fav">${ic('flag','s')}${esc(FAV[favOf(m)]||'')}</span>`}</span><i>${ic('arrow','s')}</i></button>`}).join('');
   $('#gft').innerHTML=A.mode()==='live'?(liveKey()?'Version réelle · données de l\'agence':'Version réelle non connectée : ouvrez le lien <code>?live=…</code> fourni, ou <button data-gm="demo">revenez à la démo</button>'):'Données de démonstration · rien n\'est envoyé aux clients'}
 gateHTML();
 let saved=null;try{saved=sessionStorage.getItem('age.team')}catch(e){}
@@ -796,6 +801,7 @@ function moreSheet(){const ios=/iphone|ipad/i.test(navigator.userAgent),st=match
   <p class="more-g">Agence</p><div class="more">${[['quote','Atelier de devis','pen'],['clients','Clients','clients'],['photos','Photos','image'],['mail','Emails','mail'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}" aria-current="${view===x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a></div>
   <p class="more-g">Équipe</p><div class="more-t">${team().map(m=>`<button data-go="me" data-gm="${esc(m.id)}">${mono(m,'sm dk',true)}<span>${esc(m.n)}${m.id===me.id?'<small>vous</small>':''}</span></button>`).join('')}<button data-go="team" data-tt="journal">${ic('clock')}<span>Journal</span></button><button data-act="invite">${ic('plus')}<span>Inviter</span></button></div>
   <p class="more-g">Données</p><div class="mode-m"><div class="mode" role="group" aria-label="Données affichées"><button data-act="mode" aria-pressed="${A.mode()==='demo'}" ${A.mode()==='demo'?'disabled':''}>Démo</button><button data-act="mode" aria-pressed="${A.mode()==='live'}" ${A.mode()==='live'?'disabled':''}>Réel</button></div><span class="mute sm">${A.mode()==='live'?(A.live&&A.live.on?'Version réelle, en direct':'Version réelle'):'Démonstration : rien n\'est envoyé aux clients'}</span></div>
+  <label class="more-x more-f">${ic('image','s')}${faceOwn(me)?'Changer ma photo':'Mettre ma photo'}<input type="file" accept="image/*" id="facef" hidden></label>
   <button class="more-x" data-act="leave">${ic('logout','s')}Changer de membre</button>
   ${st?'':`<div class="callout" style="margin-top:16px"><span style="color:var(--royal)">${ic('install')}</span><div style="flex:1"><b>Installer AGE Studio</b><p>${instEvt?'Ajoutez le Studio à votre écran d\'accueil, comme une application.':ios?'Dans Safari : bouton Partager, puis « Sur l\'écran d\'accueil ».':'Dans le menu du navigateur : « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».'}</p></div>${instEvt?`<button class="btn s" data-act="install">Installer</button>`:''}</div>`}
   </div>`)}
@@ -895,6 +901,11 @@ $('#scrim').onclick=()=>{closeSheet();closeAll()};
 document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-open]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTrip(r.dataset.open)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet();else closeAll()}});
 
+/* photo de profil : recadrée en carré, gardée sur cet appareil */
+document.addEventListener('change',async e=>{const f=e.target;if(f.id!=='facef'||!me||!f.files||!f.files[0])return;
+  const u=URL.createObjectURL(f.files[0]);try{const im=await loadImg(u),S=320,c=document.createElement('canvas'),k=Math.min(im.naturalWidth,im.naturalHeight);c.width=c.height=S;
+    c.getContext('2d').drawImage(im,(im.naturalWidth-k)/2,(im.naturalHeight-k)/2.6,k,k,0,0,S,S);let src=c.toDataURL('image/webp',.82);if(!/^data:image\/webp/.test(src))src=c.toDataURL('image/jpeg',.85);
+    localStorage.setItem('age.face.'+me.id,src);closeSheet();meHTML();render();toast('Votre photo est en place','image')}catch(x){toast('Photo illisible, essayez un JPEG ou un PNG','x')}finally{URL.revokeObjectURL(u)}});
 document.addEventListener('change',e=>{const i=e.target;if(!me)return;
   if(i.dataset.limp!==undefined||i.dataset.gimp!==undefined){const fs=[...i.files];i.value='';importFiles(fs,i.dataset.gimp||null);return}
   if(i.dataset.tagf){const o=curOffer();if(o&&i.value.trim()){const v=i.value;i.value='';addTag(o,i.dataset.tagf,v)}return}

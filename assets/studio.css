@@ -1,0 +1,45 @@
+/* AGE Studio — couche de finition (visages, app mobile, tableau de bord) */
+
+/* ---------- visages de l'équipe ---------- */
+.mg.ph.ph{background:var(--img) center/cover no-repeat,var(--c)!important;box-shadow:0 0 0 2px #fff,0 0 0 3px color-mix(in srgb,var(--c) 40%,transparent)!important}
+.mg.ph.ph::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,transparent 40%,color-mix(in srgb,var(--c) 55%,transparent));mix-blend-mode:multiply;pointer-events:none}
+.mg.ph.own::before{display:none}
+.mg.ph.dk{box-shadow:0 0 0 2px var(--navy),0 0 0 3px rgba(255,255,255,.28)!important}
+.sb nav .mem-b .mg.ph{box-shadow:0 0 0 2px rgba(255,255,255,.16)!important}
+.sb nav .mem-b[aria-current=true] .mg.ph{box-shadow:0 0 0 2px #fff!important}
+.mg.ph>b{display:none!important}
+
+/* ---------- écran « Qui se connecte ? » ---------- */
+.g-team{grid-template-columns:repeat(4,minmax(0,1fr));max-width:920px;gap:16px}
+.g-team button{padding:0;aspect-ratio:3/4;border-radius:26px;border:0;background:#0b2a63;text-align:left;display:block;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.g-team .gp{position:absolute;inset:0;background:center/cover no-repeat;transform:scale(1.04);transition:transform 1.2s var(--ease),filter .6s}
+.g-team button::before{opacity:1;z-index:1;background:linear-gradient(180deg,rgba(4,38,98,0) 30%,rgba(4,26,70,.55) 62%,rgba(3,20,56,.94) 100%)}
+.g-team button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);z-index:2;transition:box-shadow .4s}
+.g-team button:hover .gp,.g-team button:focus-visible .gp{transform:scale(1.1)}
+.g-team button:hover::after,.g-team button:focus-visible::after{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
+.g-team .gtx{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:18px 18px 18px}
+.g-team .nm{font-size:30px;color:#fff}
+.g-team .sub{color:#c9d7f3;margin-top:4px}
+.g-team .fav{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:5px 10px 5px 8px;border-radius:99px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:11px;font-weight:700;color:#fff;letter-spacing:.02em}
+.g-team .fav .ic{width:13px;height:13px}
+.g-team i{z-index:3;top:16px;right:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--navy)}
+.more-f{cursor:pointer}
+@media (max-width:760px){
+ .g-team{grid-template-columns:1fr 1fr;gap:10px}
+ .g-team button{aspect-ratio:4/5;border-radius:22px}
+ .g-team .gtx{padding:14px}
+ .g-team .nm{font-size:24px}
+ .g-team .fav{display:none}
+}
+
+/* ---------- sur téléphone : une vraie app, rien ne bouge au doigt ---------- */
+@media (max-width:760px){
+ html,body{overflow-x:hidden;overflow-x:clip;overscroll-behavior:none;max-width:100%}
+ html{touch-action:manipulation}
+ body{-webkit-touch-callout:none}
+ .tb,.hdr,.top,.sb,.tb *,button,.btn,.chip,label{-webkit-user-select:none;user-select:none}
+ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+ .tb{box-sizing:border-box;max-width:calc(100vw - 24px)}
+ .dr,.sheet,.pal-r,#view .scroll,.pipe{overscroll-behavior:contain}
+ input,select,textarea{font-size:16px}
+}
