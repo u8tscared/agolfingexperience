@@ -1081,3 +1081,43 @@ A.menu=which=>{const m=(ensure(A.st()).menus||{})[which];return Array.isArray(m)
 /* l'ordre compte : cet abonnement passe avant ceux des pages, qui lisent A.DEST déjà à jour */
 sync();A.on(()=>sync());
 })();
+/* ---------- email « demande de devis reçue », direction « Le Sceau » (choisie par Marceau) ----------
+   Ajout : remplace seulement le rendu de l'email 'demande' ; les autres emails ne changent pas.
+   En-tête animé : img/mail-demande.gif (générique, joué une fois), données du client en texte dessous.
+   Emblème du golfeur en filigrane derrière le message (A.docMark). */
+(()=>{
+const A=window.AGE;if(!A||!A.reqLines)return;
+const {esc,eur,fmtD,iso}=A.util,NB=n=>eur(n).replace(/\s€$/,' €');
+const CK='<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#042662"/><path d="M6 10.2l2.7 2.6L14 7.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const em2=A.emailHTML;
+A.emailHTML=(e,base='')=>{const t=e&&e.tripId?A.trip(e.tripId):null;if(!t||e.kind!=='demande')return em2(e,base);
+  const c=A.client(e.clientId||t.clientId)||{first:'',email:''},adv=A.TEAM.find(x=>x.id===t.advisor)||A.TEAM[0];
+  const est=t.req&&t.req.est?t.req.est:A.reqEstimate(t),rows=A.reqLines(t);
+  return `<div class="em ems"><div class="ems-hd"><img src="${base}img/mail-demande.gif" alt="Demande de devis bien reçue, merci" width="600" height="360"></div>
+  <div class="ems-bd">${A.docMark('ems-wm')}<span class="ems-lb">Demande ${esc(t.id)}</span><h2>Merci ${esc(c.first)}</h2>
+  <p>Votre demande est entre de bonnes mains. ${esc(adv.n)}, votre conseiller${adv.id==='sophie'||adv.id==='christie'?'e':''}, la reprend personnellement et vous envoie un devis sur mesure, à signer en ligne.</p>
+  <table class="ems-rc" role="presentation">${rows.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join('')}<tr><td>Estimation indicative</td><td>Dès ${NB(est.pp)} par personne</td></tr></table>
+  <table class="ems-st" role="presentation"><tr><td>${CK}<b>Demande reçue</b>${fmtD(iso(new Date(t.created||e.at||Date.now())))}</td><td><span class="o on"></span><b>Devis sur mesure</b>Au plus tard le ${fmtD(A.reqDue(t.created))}</td><td><span class="o"></span><b>Signature en ligne</b>Depuis votre espace</td></tr></table>
+  <p class="ems-c"><a class="em-btn" data-cta="demande" href="#espace">Suivre ma demande</a></p>
+  <table class="ems-sg" role="presentation"><tr><td class="mo"><span>${esc(adv.n[0])}</span></td><td>À très vite sur les fairways,<br><b>${esc(adv.n)}</b><br><small>A Golfing Experience · 04 78 39 48 20</small></td></tr></table></div>
+  <div class="ems-ft">${A.docMark('ems-fm')}<b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221<br>Vous recevez cet email suite à votre demande sur agolfingexperience.com.</div></div>`};
+const CSS=`.ems{font-family:'Golos Text',Helvetica,Arial,sans-serif}.ems-hd img{display:block;width:100%;height:auto}
+.ems-bd{position:relative;overflow:hidden;padding:44px 48px 40px;text-align:center}
+.ems-bd>*{position:relative}.ems-bd>.ems-wm{position:absolute;width:560px;left:50%;margin-left:-280px;top:-30px;color:rgba(4,38,98,.045);pointer-events:none}
+.ems-lb{display:block;font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#1652a8}
+.ems h2{font:400 26px/1.2 Marcellus,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:#042662;margin:10px 0 18px}
+.ems-bd>p{max-width:460px;margin:0 auto;color:#2a3757;font-size:15px;line-height:1.65}
+.ems-rc{width:100%;border-collapse:collapse;margin:30px 0 0;border-top:3px double #042662;border-bottom:3px double #042662;text-align:left}
+.ems-rc td{padding:11px 0;border-bottom:1px solid #e9edf3;font-size:13.5px;vertical-align:top}.ems-rc tr:last-child td{border-bottom:0}
+.ems-rc td:first-child{font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#5d6b88;width:38%;padding-top:13px}.ems-rc td:last-child{font-weight:600;color:#0a1b3f;text-align:right;padding-left:14px}
+.ems-st{width:100%;border-collapse:collapse;margin:34px 0 6px;table-layout:fixed;background:linear-gradient(#9fb0cc,#9fb0cc) no-repeat center 10px/66% 1px}
+.ems-st td{text-align:center;vertical-align:top;font-size:12.5px;color:#5d6b88;line-height:1.4;padding:0 4px}.ems-st td svg,.ems-st .o{display:block;margin:0 auto 8px}.ems-st b{display:block;color:#0a1b3f;font-size:13px}
+.ems-st .o{width:20px;height:20px;border-radius:50%;border:1.5px solid #1652a8;background:#fff}.ems-st .o.on{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 10px #1652a8}
+.ems-c{margin:34px 0!important}.ems .em-btn{border-radius:0;letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600;padding:17px 30px}
+.ems-sg{border-collapse:collapse;margin:0 auto;border-top:1px solid #e9edf3;width:100%;text-align:left}.ems-sg td{padding:24px 0 0;font-size:13.5px;color:#5d6b88;line-height:1.5;vertical-align:middle}
+.ems-sg .mo{width:62px}.ems-sg .mo span{display:block;width:48px;height:48px;border-radius:50%;border:1px solid #9fb3d6;background:#eef2f8;text-align:center;font:400 22px/46px Marcellus,Georgia,serif;color:#042662}
+.ems-sg b{font:400 19px Marcellus,Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#042662}.ems-sg small{font-size:12px}
+.ems-ft{background:#f3f5f9;padding:26px 40px;text-align:center;font-size:11.5px;color:#7b88a3;line-height:1.7}.ems-ft .ems-fm{width:38px;color:#042662;display:block;margin:0 auto 8px}.ems-ft b{color:#042662}
+@media (max-width:520px){.ems-bd{padding:32px 22px 28px}.ems h2{font-size:22px}.ems-rc td:first-child{width:42%}}`;
+const inj=A.injectDocCSS;A.injectDocCSS=()=>{inj();if(document.getElementById('ems-css'))return;const s=document.createElement('style');s.id='ems-css';s.textContent=CSS;document.head.appendChild(s)};
+})();

@@ -41,6 +41,11 @@
     const s = A.st(), session = s.session;
     for (const k of ['offers', 'clients', 'trips', 'emails', 'activity', 'seq']) s[k] = remote[k];
     s.content = remote.content || {};
+    // structure du site pilotée par Claude (MCP) : lue par A.dests, A.rubs, A.pages, A.menu
+    s.destinations = Array.isArray(remote.destinations) ? remote.destinations : [];
+    s.rubriques = Array.isArray(remote.rubriques) ? remote.rubriques : [];
+    s.pages = Array.isArray(remote.pages) ? remote.pages : [];
+    s.menus = remote.menus && typeof remote.menus === 'object' ? remote.menus : {};
     s.session = session && remote.clients.some((c) => c.id === session) ? session : null;
     remember(remote);
     applying = true; try { A.save() } finally { applying = false }
