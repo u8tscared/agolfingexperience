@@ -16,8 +16,12 @@
     api: 'https://sdeaihcpcqbqxrrbrxmx.supabase.co/functions/v1/agolfing-mcp/api',
     key: ls && ls.getItem('age.live.key'),
   }, window.AGE_LIVE || {});
-  A.live = { on: false, wanted: !!CFG.key };
-  if (!CFG.key) return;
+  // En direct seulement en version « Réel » du site (ou à l'ouverture d'un lien ?live=…) ;
+  // le bouton Démo du Studio repasse en démonstration sans oublier la clé.
+  const mode = A.mode ? A.mode() : 'live';
+  if (CFG.key && params.get('live') && mode !== 'live' && A.setMode) { A.live = { on: false, wanted: true }; A.setMode('live'); return }
+  A.live = { on: false, wanted: !!CFG.key && mode === 'live' };
+  if (!A.live.wanted) return;
 
   const url = (p) => `${CFG.api}/${p}?key=${encodeURIComponent(CFG.key)}`;
   const ENT = ['offers', 'clients', 'trips', 'emails'];
