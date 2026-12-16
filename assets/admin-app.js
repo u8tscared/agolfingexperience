@@ -207,9 +207,9 @@ function navHTML(){const C=counts(),s=A.st(),td=iso(today());
   const crumb=view==='me'?(memSel&&memSel!==me.id?['Équipe',member(memSel).n]:['Équipe','Mon espace']):view==='offers'&&offSel?['Offres',(A.st().offers.find(o=>o.id===offSel)||{}).name||'Offre']:[VN[view]];
   $('#crumb').innerHTML=`<button data-v="home">Studio</button>${crumb.map((c,k)=>`${ic('right','s')}${k===crumb.length-1?`<b>${esc(c)}</b>`:`<button data-v="${view==='offers'?'offers':view==='me'?'team':view}">${esc(c)}</button>`}`).join('')}`}
 const go=(v,mem)=>{mem=v==='me'?(mem&&mem!==me.id?mem:null):null;if(v===view&&!offSel&&mem===memSel)return;view=v;memSel=mem;if(v!=='offers')offSel=null;closeAll();closePal();render(true);scrollTo(0,0)};
-$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;go(b.dataset.v,b.dataset.mem)}};
+$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){if(offSel)view='';offSel=null;if(b.dataset.v==='team')teamTab='journal';go(b.dataset.v,b.dataset.mem)}};
 $('#crumb').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;view='';go(b.dataset.v)}};
-$('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){offSel=null;go(b.dataset.v)}else moreSheet()};
+$('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){if(offSel)view='';offSel=null;go(b.dataset.v)}else moreSheet()};
 $('#topme').onclick=()=>moreSheet();
 addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scrollY>4),{passive:true});
 

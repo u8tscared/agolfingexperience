@@ -12,3 +12,40 @@
 
 /* Visages : la classe .ph des pastilles photo héritait des règles « .tc .ph » (hauteur 82 px) : pastille ovale sur les cartes du tableau des réservations */
 .mg.ph.ph.ph{height:var(--s);aspect-ratio:auto;overflow:visible;border-radius:50%}
+
+/* Barre latérale (écran de 900 px de haut) : la carte « Claude via MCP », collée en bas, cachait « Journal de l'équipe » */
+@media (min-width:761px) and (max-height:960px){.sb-cl span{display:none}.sb-cl b{margin-bottom:0}}
+
+/* En-tête : sur les pages membres le fil d'Ariane est plus long, « Synchronisé entre onglets » et « Voir le site » passaient sur deux lignes */
+.hdr .sync,.hdr .lnk,.hdr .mode,.hdr .top-me{flex-shrink:0;white-space:nowrap}
+.hdr .qk{min-width:0}.crumb{min-width:0;text-overflow:ellipsis}
+
+/* Fiches clients : « 1 VOYAGE21 760 € » collés */
+.meta .lbl.m{display:block;margin-bottom:4px}
+
+/* Téléphone : la ligne de document sélectionnée (aperçu invisible) était surlignée en morceaux */
+@media (max-width:760px){.tb2.rsp tr[aria-current=true] td{background:none}}
+
+/* Téléphone : le bandeau marine avait une hauteur fixe ; quand les actions du titre passent à la ligne
+   (Réservations, L'équipe…), le bouton chevauchait le bord du bandeau. Le bandeau suit maintenant le titre. */
+@media (max-width:760px){
+ #top{position:relative}
+ #top::before{content:"";position:absolute;z-index:-1;left:-18px;right:-18px;top:-80px;bottom:-14px;background:radial-gradient(120% 140% at 85% -20%,#123b86 0,var(--navy) 45%,#031d4f 100%);border-radius:0 0 28px 28px;pointer-events:none}
+}
+
+/* Téléphone : champs en 16 px (sinon Safari zoome à la saisie hors écran d'accueil) et défilement des feuilles
+   qui ne se propage pas à la page derrière */
+@media (max-width:760px) and (pointer:coarse){
+ #view input:not([type=checkbox]):not([type=radio]):not([type=range]):not([data-k^="ql-"]),#view select:not([data-k^="ql-"]),#view textarea:not([data-k^="ql-"]),
+ #sheet input:not([type=checkbox]):not([type=radio]),#sheet select,#sheet textarea,#palq{font-size:16px}
+}
+#sheet,#sheet .sh-b,#dr,#dr *,.pal-r{overscroll-behavior:contain}
+
+/* Réservations, tableau : « Glissez une carte pour changer d'étape » gris sur le bandeau marine, illisible */
+@media (min-width:761px){#view>.bar:first-child>.mute{color:#b9cbef}}
+
+/* Choix du membre (téléphone) : la ligne « 2 dossiers en cours · il y a 2 jours » passait sur deux lignes et décalait les prénoms */
+@media (max-width:760px){#team .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#team .gtx{min-width:0;max-width:100%}}
+
+/* Emails (téléphone) : en ouvrant un email, le haut de l'aperçu (logo) passait sous l'en-tête collant */
+.mprev{scroll-margin-top:calc(76px + var(--sat,0px))}
