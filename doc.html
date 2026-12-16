@@ -47,12 +47,12 @@ main{padding:clamp(16px,4vw,48px) clamp(10px,3vw,32px) 64px}
 </head>
 <body>
 <header class="bar">
-  <a class="back" href="index.html#espace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg><span>Retour à mon espace</span></a>
+  <a class="back" id="back" href="index.html#espace"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg><span>Retour à mon espace</span></a>
   <div class="tt"><small id="tk">Document</small><b id="tn"></b></div>
   <button class="pdf" id="pdf" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Télécharger en PDF</span></button>
 </header>
 <main><div class="paper" id="m"></div><p class="note" id="nt"></p></main>
-<script src="assets/store.js?v=1612k"></script>
+<script src="assets/store.js?v=1612r"></script>
 <script src="assets/age-supabase.js?v=1612m" onerror="this.remove()"></script>
 <script>
 (()=>{
@@ -61,11 +61,16 @@ const q=new URLSearchParams(location.search),ref=(q.get('ref')||'').trim(),type=
 const K={devis:['Devis','DV'],facture:['Facture','FA'],carnet:['Carnet de voyage','CV']}[type];
 let printed=false;
 $('#pdf').onclick=()=>window.print();
+/* ouvert depuis le Studio (?from=studio ou referrer admin.html) : le retour ramène au Studio, ou ferme l'onglet ouvert par le Studio */
+const studio=q.get('from')==='studio'||/\/admin(?:\.html)?(?:[?#]|$)/.test(document.referrer||'');
+if(studio){const b=$('#back');b.href='admin.html';b.querySelector('span').textContent='Retour au Studio';b.setAttribute('aria-label','Retour au Studio');
+  b.onclick=e=>{let op=null;try{op=window.opener&&!window.opener.closed&&/\/admin\.html/.test(window.opener.location.pathname)?window.opener:null}catch(_){op=null}
+    if(op||(window.opener&&history.length<=1)){e.preventDefault();window.close();setTimeout(()=>{if(!window.closed)location.href='admin.html'},250)}}}
 function render(){
   const t=A&&ref?A.trip(ref):null;
   if(!t){
     document.title='Document introuvable · A Golfing Experience';$('#tk').textContent='Document';$('#tn').textContent='Introuvable';$('#pdf').hidden=true;
-    $('#m').innerHTML=`<div class="miss"><img src="img/logo.png" alt="A Golfing Experience"><h1>Ce document est <em>introuvable</em></h1><p>${ref?`Aucun voyage ne correspond à la référence « ${A.util.esc(ref)} ».`:'La référence du voyage manque dans le lien.'} Retrouvez tous vos documents dans votre espace, ou appelez votre conseiller au 04 78 39 48 20.</p><a href="index.html#espace">Ouvrir mon espace</a></div>`;
+    $('#m').innerHTML=`<div class="miss"><img src="img/logo.png" alt="A Golfing Experience"><h1>Ce document est <em>introuvable</em></h1><p>${ref?`Aucun voyage ne correspond à la référence « ${A.util.esc(ref)} ».`:'La référence du voyage manque dans le lien.'} Retrouvez tous vos documents dans votre espace, ou appelez votre conseiller au 04 78 39 48 20.</p><a href="${studio?'admin.html':'index.html#espace'}">${studio?'Retour au Studio':'Ouvrir mon espace'}</a></div>`;
     $('#nt').textContent='';return}
   const num=type==='carnet'?t.id:t.id.replace('AGE',K[1]),c=A.client(t.clientId)||{first:'',last:''};
   document.title=`${K[0]} ${num} · ${c.first} ${c.last} · A Golfing Experience`;

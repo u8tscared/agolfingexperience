@@ -14,7 +14,7 @@ const MOL=['janvier','février','mars','avril','mai','juin','juillet','août','s
 const DOW=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 const fmtD=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
 const fmtDL=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MOL[d.getMonth()]} ${d.getFullYear()}`};
-const fmtDS=s=>{const d=typeof s==='string'?parse(s):s;return `${DOW[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`};
+const fmtDS=s=>{const d=typeof s==='string'?parse(s):s;return `${DOW[d.getDay()]} ${d.getDate()===1?'1er':d.getDate()} ${MO[d.getMonth()]}`};
 const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=p=>p+Math.random().toString(36).slice(2,8);
@@ -211,7 +211,16 @@ let bc=null;try{bc=new BroadcastChannel('age')}catch(e){}
 const subs=new Set();
 function blank(){return{v:2,offers:OFFERS.map(o=>({...o,published:true})),clients:[],trips:[],emails:[],activity:[{at:nowISO(),text:'Plateforme ouverte en version réelle',k:'statut'}],session:null,seq:200,claude:true}}
 function load(){if(mem)return mem;try{const s=ls&&ls.getItem(K);if(s){mem=JSON.parse(s);return mem}}catch(e){}mem=MODE==='live'?blank():seed();save(true);return mem}
-function save(quiet){try{ls&&ls.setItem(K,JSON.stringify(mem))}catch(e){}if(!quiet){try{bc&&bc.postMessage('u')}catch(e){}subs.forEach(f=>f(mem))}}
+/* assurance en % (ligne « Assurance… » dont le détail porte un pourcentage, ex. « 4,5 % du voyage ») :
+   recalculée sur le total des autres lignes quand les lignes sur mesure (invoiceLines) changent ; total du dossier suivi s'il était aligné sur les lignes */
+function fixIns(t){const L=t&&Array.isArray(t.invoiceLines)?t.invoiceLines:null;if(!L||!L.length)return;
+  const sum=a=>a.reduce((s,l)=>s+(+l[2]||0)*(+l[3]||0),0),before=sum(L);let ch=false;
+  L.forEach((l,i)=>{if(!Array.isArray(l)||!/^Assurance/i.test(String(l[0]||'')))return;const m=String(l[1]||'').match(/(\d+(?:[.,]\d+)?)\s*%/);if(!m)return;
+    const pct=parseFloat(m[1].replace(',','.'))/100,base=sum(L.filter((x,j)=>j!==i&&!(Array.isArray(x)&&/^Assurance/i.test(String(x[0]||''))&&/\d\s*%/.test(String(x[1]||''))))),a=Math.max(0,Math.round(base*pct));
+    if(+l[2]!==1||+l[3]!==a){l[2]=1;l[3]=a;ch=true}});
+  if(ch&&Math.round(+t.total)===Math.round(before))t.total=sum(L)}
+
+function save(quiet){try{mem&&Array.isArray(mem.trips)&&mem.trips.forEach(fixIns)}catch(e){}try{ls&&ls.setItem(K,JSON.stringify(mem))}catch(e){}if(!quiet){try{bc&&bc.postMessage('u')}catch(e){}subs.forEach(f=>f(mem))}}
 function reload(){mem=null;load();subs.forEach(f=>f(mem))}
 addEventListener('storage',e=>{if(e.key===K)reload()});
 if(bc)bc.onmessage=e=>{if(e.data==='mode')location.reload();else reload()};
@@ -327,7 +336,7 @@ const mail=(tr,kind)=>st().emails.unshift({id:uid('e'),tripId:tr.id,clientId:tr.
 }; /* textes:fin */
 const text=k=>{const c=(st()||{}).content,v=c&&typeof c==='object'?c[k]:undefined;return v!=null?String(v):TEXTS[k]};
 const API={
-  st,client,trip,paid,dueDate,quote,periodAt,priceAt,offerRange,offerStart,offerMin,buildDays,DEST,TEAM,STATUS,SL,OPTS,
+  st,client,trip,paid,dueDate,quote,fixIns,periodAt,priceAt,offerRange,offerStart,offerMin,buildDays,DEST,TEAM,STATUS,SL,OPTS,
   util:{esc,eur,fmtD,fmtDL,fmtDS,iso,parse,addDays,today,ago,uid},
   on(f){subs.add(f);return()=>subs.delete(f)},
   me(){const s=st().session;return s?client(s):null},
@@ -345,13 +354,28 @@ const API={
     else{log(`Devis en ligne créé par ${c.first} ${c.last} : ${cfg.hotel}, ${eur(q.total)}`,'devis',id);mail(t,'devis')}
     save();return t},
   sign(id,name){const t=trip(id);t.signed={at:nowISO(),name};t.status='signe';const c=client(t.clientId);log(`${c.first} ${c.last} a signé son devis en ligne (${t.hotel})`,'signe',id);mail(t,'signe');save()},
-  pay(id,kind,method='Carte bancaire'){const t=trip(id),amt=kind==='acompte'?Math.round(t.total*.3):t.total-paid(t);t.payments.push({id:uid('p'),kind,amount:amt,at:nowISO(),method});
-    t.status=kind==='acompte'?'acompte':'solde';const c=client(t.clientId);log(`Paiement reçu : ${kind} de ${eur(amt)}, ${c.first} ${c.last}`,'paiement',id);mail(t,kind);if(kind==='solde')mail(t,'carnet');save();return amt},
+  /* paiement : pay(id,kind,method[,amount]) ; montant par défaut : acompte = A.payPlan(t).deposit, solde = reste dû.
+     Statut « solde » seulement si le total payé couvre le total ; sinon « acompte ».
+     Un premier paiement partiel (aucun acompte encore) est enregistré comme acompte.
+     Emails : « solde » + « carnet » une fois entièrement réglé ; « acompte » à l'enregistrement de l'acompte ; rien pour un solde partiel. */
+  pay(id,kind,method='Carte bancaire',amount){const t=trip(id);if(!t)return 0;const P=API.payPlan(t),before=paid(t);
+    let amt=amount!=null&&amount!==''&&!isNaN(+amount)?Math.round(+amount):kind==='acompte'?P.deposit:t.total-before;
+    if(amount==null&&amt<=0)return 0;
+    const full=before+amt>=t.total,hasDep=t.payments.some(p=>p.kind==='acompte');
+    let k=kind==='acompte'?'acompte':'solde';if(k==='solde'&&!full&&!hasDep)k='acompte';
+    t.payments.push({id:uid('p'),kind:k,amount:amt,at:nowISO(),method:method||'Carte bancaire'});
+    t.status=full?'solde':'acompte';const c=client(t.clientId)||{first:'',last:''};
+    log(`Paiement reçu : ${k} de ${eur(amt)}, ${c.first} ${c.last}${full?'':`, reste ${eur(t.total-paid(t))}`}`,'paiement',id);
+    if(full){mail(t,'solde');mail(t,'carnet')}else if(k==='acompte'&&!hasDep)mail(t,'acompte');
+    save();return amt},
   message(id,from,text,who){const t=trip(id);t.messages.push({from,text,who,at:nowISO()});if(from==='client'){const c=client(t.clientId);log(`Message de ${c.first} ${c.last}`,'message',id)}save()},
   callback(id,slot){const t=trip(id);t.callback={at:nowISO(),slot};const c=client(t.clientId);log(`${c.first} ${c.last} demande à être rappelé·e (${slot})`,'rappel',id);save()},
   setStatus(id,s){const t=trip(id);t.status=s;if(s==='devis')mail(t,'devis');log(`${id} passe en « ${SL[s]} »`,'statut',id);save()},
   clearCallback(id){trip(id).callback=null;save()},
-  remind(id){const t=trip(id);mail(t,'relance');log(`Relance du solde envoyée pour ${id}`,'email',id);save()},
+  /* relance selon l'état : devis non signé → renvoi du devis ; signé, acompte non réglé → « relance_acompte » ; acompte réglé → « relance » (solde) ; soldé → rien (null) */
+  remind(id){const t=trip(id);if(!t)return null;const P=API.payPlan(t),p=paid(t);if(p>=t.total&&t.total>0)return null;
+    const k=!t.signed&&['demande','devis'].includes(t.status)?'devis':p<P.deposit?'relance_acompte':'relance';
+    mail(t,k);log(k==='devis'?`Relance du devis envoyée pour ${id}`:k==='relance_acompte'?`Relance de l'acompte envoyée pour ${id}`:`Relance du solde envoyée pour ${id}`,'email',id);save();return k},
   updateOffer(id,patch){const o=st().offers.find(o=>o.id===id);Object.assign(o,patch);if(patch.price!==undefined||patch.published!==undefined)log(`Offre ${o.name} : ${patch.price!==undefined?'prix '+eur(o.price):''}${patch.published!==undefined?(o.published?' publiée':' retirée du site'):''}`.trim(),'offre');save()},
   createOffer(o){const s=st(),id=uid('o'),to=iso(addDays(today(),90));const x={...OFFER_DEF,id,name:'Nouvelle offre',place:'',dest:'algarve',price:0,nights:7,golf:'5 green fees',board:'Logement et petit-déjeuner',img:'hero',cat:'soleil',tag:'',from:iso(today()),to,until:to,published:false,...o};s.offers.unshift(x);log(`Nouvelle offre créée : ${x.name}`,'offre');save();return x},
   deleteOffer(id){const s=st(),o=s.offers.find(x=>x.id===id);s.offers=s.offers.filter(x=>x.id!==id);log(`Offre supprimée : ${o?o.name:id}`,'offre');save()},
@@ -375,6 +399,7 @@ const MAILS={
  devis:['Votre devis est prêt','Retrouvez le détail de votre voyage et signez-le en ligne, en deux minutes.'],
  signe:['Devis signé, merci !','Il ne reste qu\'à régler l\'acompte de 30 % pour bloquer vos départs et votre hôtel.'],
  acompte:['Acompte reçu : votre voyage est confirmé','Vos départs sont réservés. Le solde sera à régler 30 jours avant le départ.'],
+ relance_acompte:['Rappel : acompte de votre voyage','Votre devis est signé : il reste à régler l\'acompte pour bloquer vos départs et votre hôtel. Vous pouvez le régler en un clic depuis votre espace.'],
  relance:['Rappel : solde de votre voyage','Le solde de votre voyage arrive à échéance. Vous pouvez le régler en un clic depuis votre espace.'],
  solde:['Voyage soldé, merci !','Tout est réglé. Votre carnet de voyage est disponible dans votre espace.'],
  carnet:['Votre carnet de voyage','Horaires de départ, adresses, transferts et contacts sur place : tout est dans votre espace.'],
@@ -484,7 +509,7 @@ API.ppS=ppS;
 const okSig=s=>typeof s==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
 API.doc=(t,kind,base='')=>{
   const c=client(t.clientId)||{first:'',last:'',email:'',phone:'',city:''},D=DEST[t.dest]||{n:'',airport:''};
-  const lines=t.invoiceLines&&t.invoiceLines.length?t.invoiceLines:quote(t).lines,total=lines.reduce((a,l)=>a+l[2]*l[3],0);
+  const lines=t.invoiceLines&&t.invoiceLines.length?(x=>(fixIns(x),x.invoiceLines))({invoiceLines:t.invoiceLines.map(l=>Array.isArray(l)?[...l]:l)}):quote(t).lines,total=lines.reduce((a,l)=>a+l[2]*l[3],0);
   const end=iso(addDays(parse(t.start),t.nights)),adv=TEAM.find(x=>x.id===t.advisor)||TEAM[1],pax=t.pax.g+(t.pax.n||0);
   const T={devis:['Devis','DV'],facture:['Facture','FA'],carnet:['Carnet <em>de voyage</em>','CV']}[kind]||['Document','AGE'];
   const num=t.id.replace('AGE',T[1]);
@@ -505,19 +530,21 @@ API.doc=(t,kind,base='')=>{
   }
   const ins=lines.filter(l=>/^Assurance/i.test(l[0])),sub=total-ins.reduce((a,l)=>a+l[2]*l[3],0);
   const rows=lines.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[1]?`<small>${esc(l[1])}</small>`:''}<small class="dq tn">${l[2]} × ${NB(l[3])}</small></td><td class="n h">${l[2]}</td><td class="n h">${NB(l[3])}</td><td class="n m">${NB(l[2]*l[3])}</td></tr>`).join('');
-  const dep=pays.find(p=>p.kind==='acompte'),depAmt=dep?dep.amount:Math.round(total*.3),solAmt=Math.max(0,total-depAmt);
+  /* échéancier : A.payPlan sur le total réel des lignes (invoiceLines), échéance A.dueDate */
+  const P=API.payPlan({...t,total}),dep=pays.find(p=>p.kind==='acompte'),depAmt=P.deposit,solAmt=P.balance,due=P.balanceDue;
   const solPaid=pays.filter(p=>p.kind!=='acompte').reduce((s,p)=>s+p.amount,0),solLast=pays.filter(p=>p.kind!=='acompte').slice(-1)[0];
   const pill=(ok,txt,w)=>`<span class="doc-pill ${ok?'':w?'w':'f'}">${txt}</span>`;
   const sched=`<div class="doc-sec"><p class="doc-lb">Échéancier</p><table class="doc-sch"><tbody>
-   <tr><td><b>Acompte · 30 %</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}${dep.method?', '+esc(dep.method.toLowerCase()):''}`:'À la signature du devis'}</small></td><td class="n">${NB(depAmt)}</td><td class="n">${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</td></tr>
-   <tr><td><b>Solde · ${total?Math.round(solAmt/total*100):70} %</b><small>${solPaid>=solAmt&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}${solLast.method?', '+esc(solLast.method.toLowerCase()):''}`:`Au plus tard le ${fmtD(dueDate(t))}, 30 jours avant le départ`}</small></td><td class="n">${NB(solAmt)}</td><td class="n">${solPaid>=solAmt&&solAmt>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(solAmt-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</td></tr></tbody></table></div>`;
+   <tr><td><b>Acompte · ${P.pct} %</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}${dep.method?', '+esc(dep.method.toLowerCase()):''}`:P.depositDue?`Au plus tard le ${fmtD(P.depositDue)}`:'À la signature du devis'}</small></td><td class="n">${NB(depAmt)}</td><td class="n">${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</td></tr>
+   <tr><td><b>Solde · ${100-P.pct} %</b><small>${solPaid>=solAmt&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}${solLast.method?', '+esc(solLast.method.toLowerCase()):''}`:`Au plus tard le ${fmtD(due)}, ${P.balanceDays} jours avant le départ`}</small></td><td class="n">${NB(solAmt)}</td><td class="n">${solPaid>=solAmt&&solAmt>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(solAmt-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</td></tr></tbody></table>
+   ${P.custom&&P.methods.length?`<p style="margin:12px 0 0;font-size:12.5px;color:#5d6b88">Règlement ${P.methods.map(m=>m==='virement'?'par virement bancaire':m==='lien'?'en ligne, par lien de paiement sécurisé':m==='cb'?'par carte bancaire':esc(m)).join(' ou ')}.${P.note?' '+esc(P.note):''}</p>`:''}</div>`;
   const rest=Math.max(0,total-paidAmt);
   const sum=`<div class="doc-sum"><div>${ins.length?`<p><span>Sous-total des prestations</span><span>${NB(sub)}</span></p>${ins.map(l=>`<p><span>Assurance annulation</span><span>${NB(l[2]*l[3])}</span></p>`).join('')}`:''}
    <p class="tot"><span>Total TTC</span><span>${NB(total)}</span></p><p class="ttc"><span>${pax} voyageur${pax>1?'s':''} · soit ${ppS(total/Math.max(1,pax))} par personne</span></p>
-   ${kind==='facture'?`${paidAmt?`<p><span>Déjà réglé</span><span>− ${NB(paidAmt)}</span></p>`:''}${rest>0?`<p class="due"><span>Reste à régler avant le ${fmtD(dueDate(t))}</span><span>${NB(rest)}</span></p>`:`<p class="ok"><span>Facture acquittée</span><span>${NB(0)}</span></p>`}`:''}</div></div>`;
+   ${kind==='facture'?`${paidAmt?`<p><span>Déjà réglé</span><span>− ${NB(paidAmt)}</span></p>`:''}${rest>0?`<p class="due"><span>Reste à régler avant le ${fmtD(due)}</span><span>${NB(rest)}</span></p>`:`<p class="ok"><span>Facture acquittée</span><span>${NB(0)}</span></p>`}`:''}</div></div>`;
   const sig=kind==='devis'?(t.signed?`<div class="doc-sig"><div><p class="doc-lb">Bon pour accord</p><div class="ink">${okSig(t.signed.img)?`<img src="${t.signed.img}" alt="Signature de ${esc(t.signed.name)}">`:`<b>${esc(t.signed.name)}</b>`}</div><small>Signé électroniquement par ${esc(t.signed.name)}<br>le ${fmtDL(t.signed.at.slice(0,10))} à ${hm(t.signed.at)}</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`
    :`<div class="doc-sig"><div class="wait"><p class="doc-lb">Bon pour accord</p><div class="ink"><b>Signature en ligne, depuis votre espace client</b></div><small>Offre valable jusqu'au ${fmtD(valid)}, sous réserve de disponibilité</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`):'';
-  const cond=`<div class="doc-sec"><p class="doc-lb">Conditions</p><ul class="doc-cd"><li>Acompte de 30 % à la signature, solde 30 jours avant le départ.</li><li>Les heures de départ sont confirmées à réception de l'acompte.</li><li>Prix calculés pour ${pax} voyageur${pax>1?'s':''} ; un changement de participants peut les modifier.</li><li>Conditions particulières de vente remises avec ce document.</li></ul></div>`;
+  const cond=`<div class="doc-sec"><p class="doc-lb">Conditions</p><ul class="doc-cd"><li>Acompte de ${P.pct} % ${P.depositDue?'au plus tard le '+fmtD(P.depositDue):'à la signature'}, solde ${P.balanceDays} jours avant le départ.</li><li>Les heures de départ sont confirmées à réception de l'acompte.</li><li>Prix calculés pour ${pax} voyageur${pax>1?'s':''} ; un changement de participants peut les modifier.</li><li>Conditions particulières de vente remises avec ce document.</li></ul></div>`;
   return top+photo+party+`<div class="doc-sec"><table class="doc-t"><thead><tr><th>Désignation</th><th class="n h">Qté</th><th class="n h">Prix unitaire</th><th class="n">Montant</th></tr></thead><tbody>${rows}</tbody></table></div>`+sum+sched+sig+cond+legal;
 };
 API.img=x=>!x?'img/hero.webp':/^(https?:|data:|img\/|blob:)/.test(x)?x:`img/${x}.webp`;
@@ -532,19 +559,19 @@ A.emailHTML=(e,base='')=>{
   const img=t?t.img:'couple',D=t?A.DEST[t.dest]||{n:''}:null,adv=(t&&A.TEAM.find(x=>x.id===t.advisor))||A.TEAM.find(x=>x.id==='stephane')||A.TEAM[0];
   const NB=n=>eur(n).replace(/\s€$/,' €');
   const title=esc(M[0]).replace(/([A-Za-zÀ-ÖØ-öø-ÿ]+)(\s*[!?.]?)$/,'<em>$1</em>$2');
-  const cta={bienvenue:c.confirmed?'Ouvrir mon espace':'Confirmer mon adresse',devis:'Voir et signer mon devis',signe:'Régler l\'acompte',acompte:'Voir mon voyage',relance:'Régler le solde',solde:'Ouvrir mon carnet',carnet:'Ouvrir mon carnet',demande:'Suivre ma demande',avis:'Donner mon avis'}[e.kind]||'Ouvrir mon espace';
-  const k=t?{devis:`Devis ${t.id.replace('AGE','DV')}`,signe:`Devis ${t.id.replace('AGE','DV')}`,acompte:`Facture ${t.id.replace('AGE','FA')}`,solde:`Facture ${t.id.replace('AGE','FA')}`,relance:`Dossier ${t.id}`,carnet:`Carnet ${t.id}`}[e.kind]||`Dossier ${t.id}`:'Votre compte';
+  const cta={bienvenue:c.confirmed?'Ouvrir mon espace':'Confirmer mon adresse',devis:'Voir et signer mon devis',signe:'Régler l\'acompte',acompte:'Voir mon voyage',relance:'Régler le solde',relance_acompte:'Régler l\'acompte',solde:'Ouvrir mon carnet',carnet:'Ouvrir mon carnet',demande:'Suivre ma demande',avis:'Donner mon avis'}[e.kind]||'Ouvrir mon espace';
+  const k=t?{devis:`Devis ${t.id.replace('AGE','DV')}`,signe:`Devis ${t.id.replace('AGE','DV')}`,acompte:`Facture ${t.id.replace('AGE','FA')}`,solde:`Facture ${t.id.replace('AGE','FA')}`,relance:`Dossier ${t.id}`,relance_acompte:`Devis ${t.id.replace('AGE','DV')}`,carnet:`Carnet ${t.id}`}[e.kind]||`Dossier ${t.id}`:'Votre compte';
   let box='';
-  if(t){const end=A.util.iso(A.util.addDays(A.util.parse(t.start),t.nights)),pax=t.pax.g+(t.pax.n||0),dep=Math.round(t.total*.3);
-    const amt=e.kind==='acompte'?['Acompte réglé',NB((t.payments.find(p=>p.kind==='acompte')||{}).amount||dep),'30 % du voyage']:e.kind==='solde'?['Solde réglé',NB(Math.max(0,t.total-((t.payments.find(p=>p.kind==='acompte')||{}).amount||dep))),'Voyage entièrement réglé']:e.kind==='relance'?['Reste à régler',NB(Math.max(0,t.total-A.paid(t))),'Avant le '+fmtD(A.dueDate(t))]:e.kind==='signe'?['Acompte à régler',NB(dep),'30 % à la signature']:['Montant du voyage',NB(t.total),`soit ${NB(Math.round(t.total/Math.max(1,pax)))} par personne`];
+  if(t){const end=A.util.iso(A.util.addDays(A.util.parse(t.start),t.nights)),pax=t.pax.g+(t.pax.n||0),P=A.payPlan(t),dep=P.deposit,pd=A.paid(t);
+    const amt=e.kind==='acompte'?['Acompte réglé',NB(dep),`${P.pct} % du voyage`]:e.kind==='solde'?['Solde réglé',NB(P.balance),'Voyage entièrement réglé']:e.kind==='relance'?['Reste à régler',NB(Math.max(0,t.total-pd)),'Avant le '+fmtD(A.dueDate(t))]:e.kind==='relance_acompte'?['Acompte à régler',NB(Math.max(0,dep-pd)),P.depositDue?'Avant le '+fmtD(P.depositDue):`${P.pct} % du voyage`]:e.kind==='signe'?['Acompte à régler',NB(dep),`${P.pct} % à la signature`]:['Montant du voyage',NB(t.total),`soit ${NB(Math.round(t.total/Math.max(1,pax)))} par personne`];
     box=`<table class="em-box" role="presentation"><tr><td><small>Voyage</small><b>${esc(t.hotel)}</b>${esc(D.n)} · ${t.nights} nuits</td><td><small>Dates</small><b>${fmtD(t.start)}</b>au ${fmtD(end)}</td></tr>
      <tr><td><small>Voyageurs</small><b>${t.pax.g} golfeur${t.pax.g>1?'s':''}</b>${t.pax.n?`et ${t.pax.n} accompagnant${t.pax.n>1?'s':''}`:'Chambre '+(t.room==='single'?'individuelle':'double ou twin')}</td><td><small>${amt[0]}</small><b class="em-n">${amt[1]}</b>${amt[2]}</td></tr></table>`;
-    if(e.kind==='acompte')box+=`<table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Acompte de 30 %</td><td>Réglé</td></tr><tr><td><i></i>Solde de ${NB(Math.max(0,t.total-dep))}</td><td>avant le ${fmtD(A.dueDate(t))}</td></tr></table>`;
+    if(e.kind==='acompte')box+=`<table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Acompte de ${P.pct} %</td><td>Réglé</td></tr><tr><td><i></i>Solde de ${NB(P.balance)}</td><td>avant le ${fmtD(A.dueDate(t))}</td></tr></table>`;
     if(e.kind==='carnet'){const g=t.days.find(d=>d.tee);if(g)box+=`<table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Premier départ : ${esc(g.t.replace(/, puis départ$/,''))}</td><td>${fmtD(g.d)} · ${esc(g.tee)}</td></tr></table>`}
   }else box=`<table class="em-box" role="presentation"><tr><td><small>Votre identifiant</small><b>${esc(c.email)}</b>Espace client A Golfing Experience</td></tr></table>`;
   return `<div class="em"><div class="em-top"><img src="${base}img/logo-w.png" alt="A Golfing Experience"></div>
   <div class="em-ph"><img src="${base}${esc(AGE.img(img))}" alt="">${t?`<span>${esc(t.hotel)} · ${esc(D.n)}</span>`:''}</div>
-  <div class="em-bd"><p class="em-k">${esc(k)}</p><h2>${title}</h2><p>Bonjour ${esc(c.first)},</p><p>${esc(M[1])}</p>${box}
+  <div class="em-bd"><p class="em-k">${esc(k)}</p><h2>${title}</h2><p>Bonjour ${esc(c.first)},</p><p>${esc(t?M[1].replace(/de 30 %/g,`de ${A.payPlan(t).pct} %`).replace(/30 jours avant le départ/g,`${A.payPlan(t).balanceDays} jours avant le départ`):M[1])}</p>${box}
   <p class="em-c"><a class="em-btn" data-cta="${e.kind}" href="#espace">${cta}</a></p>
   <table class="em-sig" role="presentation"><tr><td class="mo"><span>${esc(adv.n[0])}</span></td><td>À très vite sur les fairways,<br><b>${esc(adv.n)}</b><br><small>A Golfing Experience · 04 78 39 48 20</small></td></tr></table></div>
   <div class="em-ft"><img src="${base}img/logo.png" alt=""><p><b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221<br>Vous recevez cet email parce que vous avez un compte sur agolfingexperience.com.</p></div></div>`;
@@ -811,31 +838,11 @@ A.payLink=(id,kind)=>{const t=A.trip(id);if(!t)return null;const P=A.payPlan(t),
   t.pay={...A.PAY_DEF,...(t.pay||{}),link:{url,sentAt:new Date().toISOString(),amount,kind:k}};
   A.st().emails.unshift({id:uid('e'),tripId:t.id,clientId:t.clientId,kind:'lien',at:new Date().toISOString()});
   const c=A.client(t.clientId)||{first:'',last:''};A.logAct(`Lien de paiement envoyé à ${c.first} ${c.last} : ${k} de ${eur(amount)} (démonstration)`,'paiement',id);A.save();return t.pay.link};
-/* A.pay(id,kind,method[,amount]) : acompte selon trip.pay ; montant libre facultatif */
-const pay0=A.pay;
-A.pay=(id,kind,method,amount)=>{const t=A.trip(id);if(!t)return 0;const custom=amount!=null||(!!t.pay&&kind==='acompte');
-  const want=amount!=null?Math.round(+amount):custom?A.payPlan(t).deposit:null;const n=t.payments.length;const got=pay0(id,kind,method);
-  if(!custom||t.payments.length<=n)return got;const p=t.payments[t.payments.length-1];p.amount=want;
-  const a=A.st().activity[0];if(a&&a.tripId===id&&/^Paiement reçu/.test(a.text))a.text=a.text.replace(eur(got),eur(want));
-  if(kind!=='acompte'&&A.paid(t)<t.total)t.status=t.payments.some(x=>x.kind==='acompte')?'acompte':t.status;
-  A.save();return want};
-/* documents : l'échéancier suit trip.pay */
-const doc1=A.doc;
-A.doc=(t,kind,base='')=>{let h=doc1(t,kind,base);if(!t||!t.pay||(kind!=='devis'&&kind!=='facture'))return h;
-  const P=A.payPlan(t),pays=(t.payments||[]).slice().sort((a,b)=>a.at<b.at?-1:1),dep=pays.find(p=>p.kind==='acompte');
-  const solPaid=pays.filter(p=>p.kind!=='acompte').reduce((s,p)=>s+p.amount,0),solLast=pays.filter(p=>p.kind!=='acompte').slice(-1)[0];
-  const pill=(ok,txt,w)=>`<span class="doc-pill ${ok?'':w?'w':'f'}">${txt}</span>`;
-  const sched=`<div class="doc-sec"><p class="doc-lb">Échéancier</p><table class="doc-sch"><tbody>
-   <tr><td><b>Acompte · ${P.pct} %</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}${dep.method?', '+esc(dep.method.toLowerCase()):''}`:P.depositDue?`Au plus tard le ${fmtD(P.depositDue)}`:'À la signature du devis'}</small></td><td class="n">${NB(P.deposit)}</td><td class="n">${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</td></tr>
-   <tr><td><b>Solde · ${100-P.pct} %</b><small>${solPaid>=P.balance&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}${solLast.method?', '+esc(solLast.method.toLowerCase()):''}`:`Au plus tard le ${fmtD(P.balanceDue)}, ${P.balanceDays} jours avant le départ`}</small></td><td class="n">${NB(P.balance)}</td><td class="n">${solPaid>=P.balance&&P.balance>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(P.balance-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</td></tr></tbody></table>
-   ${P.methods.length?`<p style="margin:12px 0 0;font-size:12.5px;color:#5d6b88">Règlement ${P.methods.map(m=>m==='virement'?'par virement bancaire':m==='lien'?'en ligne, par lien de paiement sécurisé':m==='cb'?'par carte bancaire':esc(m)).join(' ou ')}.${P.note?' '+esc(P.note):''}</p>`:''}</div>`;
-  h=h.replace(/<div class="doc-sec"><p class="doc-lb">Échéancier<\/p>[\s\S]*?<\/tbody><\/table><\/div>/,sched);
-  h=h.replace('Acompte de 30 % à la signature, solde 30 jours avant le départ.',`Acompte de ${P.pct} % ${P.depositDue?'au plus tard le '+fmtD(P.depositDue):'à la signature'}, solde ${P.balanceDays} jours avant le départ.`);
-  return h};
+/* A.pay(id,kind,method[,amount]) : voir pay() plus haut (montant par défaut selon A.payPlan) */
+/* documents : l'échéancier (A.doc) lit directement A.payPlan / A.dueDate */
 const em0=A.emailHTML;
 A.emailHTML=(e,base='')=>{let h=em0(e,base);const t=e&&e.tripId?A.trip(e.tripId):null;if(!t||!t.pay)return h;const P=A.payPlan(t);
-  h=h.replace(/30 % du voyage/g,`${P.pct} % du voyage`).replace(/30 % à la signature/g,`${P.pct} % à la signature`).replace(/Acompte de 30 %/g,`Acompte de ${P.pct} %`);
-  if(e.kind==='signe')h=h.replace(NB(Math.round(t.total*.3)),NB(P.deposit));
-  if(e.kind==='lien'){const L=P.link||{};h=h.replace(/>Ouvrir mon espace</,'>Régler en ligne<').replace(/<small>Montant du voyage<\/small><b class="em-n">[^<]*<\/b>[^<]*/,`<small>${P.rest<=0?'Paiement':L.kind==='solde'?'Solde à régler':'Acompte à régler'}</small>${P.rest<=0?'<b class="em-n">Dossier soldé</b>Aucun montant à régler':`<b class="em-n">${NB(L.amount||(L.kind==='solde'?P.rest:P.deposit))}</b>${L.kind==='solde'?'Avant le '+fmtD(P.balanceDue):P.pct+' % du voyage'}`}`)}
+  /* pourcentages, montants et échéances : déjà calculés par A.payPlan dans emailHTML */
+  if(e.kind==='lien'){const L=P.link||{};h=h.replace(/>Ouvrir mon espace</,P.rest<=0?'>Ouvrir mon espace<':'>Régler en ligne<').replace(/<small>Montant du voyage<\/small><b class="em-n">[^<]*<\/b>[^<]*/,`<small>${P.rest<=0?'Paiement':L.kind==='solde'?'Solde à régler':'Acompte à régler'}</small>${P.rest<=0?'<b class="em-n">Dossier soldé</b>Aucun montant à régler':`<b class="em-n">${NB(L.amount||(L.kind==='solde'?P.rest:P.deposit))}</b>${L.kind==='solde'?'Avant le '+fmtD(P.balanceDue):P.pct+' % du voyage'}`}`)}
   return h};
 })();
