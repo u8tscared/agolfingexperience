@@ -903,7 +903,7 @@ const setLines=(t,L)=>{t.invoiceLines=L;t.total=L.reduce((a,l)=>a+(+l[2])*(+l[3]
 function recompute(t){t.tours=Math.min(t.tours||t.nights,t.nights);t.days=A.buildDays(t,t.start);if(!t.invoiceLines)t.total=A.quote(t).total}
 function moveTrip(id,s){const t=A.trip(id);if(!t||t.status===s)return;const c=A.client(t.clientId);
   const ORD=['demande','devis','signe','acompte','solde','voyage','termine'],back=ORD.indexOf(s)<ORD.indexOf(t.status);
-  if(back&&t.payments.length&&['demande','devis','signe'].includes(s)){toast('Ce dossier a déjà des paiements : on ne peut pas le faire reculer ici','x');render();return}
+  if(back&&t.payments.length&&!(s==='acompte'&&A.paid(t)<t.total)&&!['voyage','solde'].includes(s)){toast('Ce dossier a déjà des paiements : on ne peut pas le faire reculer ici','x');render();return}
   if(back&&['demande','devis'].includes(s))t.signed=null;
   if(s==='solde'&&!t.payments.some(p=>p.kind==='acompte')&&!t.payments.length){if(!t.signed)t.signed={at:nowISO(),name:cname(c)};A.pay(id,'acompte','Virement')}
   if((s==='signe'||s==='acompte'||s==='solde')&&!t.signed)t.signed={at:nowISO(),name:cname(c)};
@@ -1138,6 +1138,9 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='prf'||!open)r
 /* ---------- application installable ---------- */
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
 
+/* fond marine du haut : suit le bandeau de la version réelle quand il est affiché */
+(()=>{const m=$('main'),fit=()=>{const l=$('#lvb'),t=$('#top');if(!m||!t)return;if(l&&l.offsetHeight){m.style.setProperty('--nh',Math.round(t.getBoundingClientRect().bottom-m.getBoundingClientRect().top+68)+'px')}else m.style.removeProperty('--nh')};
+  if(window.ResizeObserver){const ro=new ResizeObserver(fit);['#lvb','#top'].forEach(q=>$(q)&&ro.observe($(q)))}addEventListener('resize',fit)})();
 /* ---------- synchronisation en direct ---------- */
 A.on(()=>{if(!me){gateHTML();return}const a=A.st().activity[0];render();meHTML();lastAct=a&&a.at});
 lastAct=(A.st().activity[0]||{}).at;
