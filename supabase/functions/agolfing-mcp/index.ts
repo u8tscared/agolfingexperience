@@ -1,0 +1,685 @@
+// A Golfing Experience — serveur MCP (pour Claude) + API du site, sur une seule fonction edge Supabase.
+//   POST /agolfing-mcp/mcp?key=…        protocole MCP (Streamable HTTP, réponses JSON)
+//   GET  /agolfing-mcp/api/state?key=…  état complet, dans la forme de assets/store.js
+//   POST /agolfing-mcp/api/sync?key=…   écritures du site et de l'admin
+//   POST /agolfing-mcp/api/login?key=…  connexion d'un client
+import postgres from "npm:postgres@3.4.5";
+import * as core from "./core.js";
+const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, eur, fmtD } = core as any;
+
+const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 });
+// Clés d'accès et réglages : table age_config (pas de secret dans le code)
+let MCP_KEY = "", SITE_KEY = "", SITE_URL = "", cfgAt = 0;
+async function loadConfig() {
+  if (Date.now() - cfgAt < 60_000) return;
+  const rows = await sql`select key, value from age_config`;
+  const c = Object.fromEntries(rows.map((r: any) => [r.key, r.value]));
+  MCP_KEY = c.mcp_key ?? ""; SITE_KEY = c.site_key ?? ""; SITE_URL = c.site_url ?? ""; cfgAt = Date.now();
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, mcp-session-id, mcp-protocol-version, x-age-key",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Expose-Headers": "mcp-session-id",
+};
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS, ...extra } });
+
+const num = (v: unknown) => (v === null || v === undefined ? v : Number(v));
+const ADV = (id: string) => TEAM.find((t: any) => t.id === id)?.n ?? id;
+const DN = (d: string) => DEST[d]?.n ?? d;
+
+async function hash(clientId: string, pw: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`age:${clientId}:${pw}`));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+// ---------- lecture ----------
+function tripFromRow(r: any, lines: any[], pays: any[], msgs: any[]) {
+  const t: any = {
+    id: r.id, clientId: r.client_id, dest: r.dest, hotel: r.hotel, img: r.img, offerId: r.offer_id,
+    start: iso(new Date(r.start)), nights: r.nights, tours: r.tours, std: r.std, pax: r.pax, room: r.room, board: r.board,
+    basePP: num(r.base_pp), opts: r.opts, days: r.days, total: num(r.total), status: r.status, advisor: r.advisor,
+    created: new Date(r.created).toISOString(), signed: r.signed, callback: r.callback, notes: r.notes ?? undefined,
+    payments: pays.map((p) => ({ id: p.id, kind: p.kind, amount: num(p.amount), at: new Date(p.at).toISOString(), method: p.method })),
+    messages: msgs.map((m) => ({ from: m.from, who: m.who ?? undefined, text: m.text, at: new Date(m.at).toISOString() })),
+  };
+  if (lines.length) t.invoiceLines = lines.map((l) => [l.label, l.detail, num(l.qty), num(l.unit)]);
+  return t;
+}
+
+async function loadTrips(where = sql`true`) {
+  const rows = await sql`select * from age_trips where ${where} order by start`;
+  if (!rows.length) return [];
+  const ids = rows.map((r: any) => r.id);
+  const [lines, pays, msgs] = await Promise.all([
+    sql`select * from age_trip_lines where trip_id in ${sql(ids)} order by pos`,
+    sql`select * from age_payments where trip_id in ${sql(ids)} order by at`,
+    sql`select * from age_messages where trip_id in ${sql(ids)} order by at`,
+  ]);
+  return rows.map((r: any) => tripFromRow(r, lines.filter((l: any) => l.trip_id === r.id), pays.filter((p: any) => p.trip_id === r.id), msgs.filter((m: any) => m.trip_id === r.id)));
+}
+const loadTrip = async (id: string) => (await loadTrips(sql`id = ${id}`))[0];
+
+const clientOut = (c: any) => ({ id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx, since: new Date(c.since).toISOString(), ...(c.is_group ? { group: 1 } : {}), confirmed: c.confirmed });
+
+async function loadState() {
+  const [offers, clients, trips, emails, activity, seqr] = await Promise.all([
+    sql`select * from age_offers order by id`,
+    sql`select * from age_clients order by since`,
+    loadTrips(),
+    sql`select * from age_emails order by at desc limit 200`,
+    sql`select * from age_activity order by at desc limit 80`,
+    sql`select coalesce(max((regexp_match(id, '(\\d+)$'))[1]::int), 157) as n from age_trips`,
+  ]);
+  return {
+    v: 2, live: true,
+    offers: offers.map((o: any) => ({ id: o.id, name: o.name, place: o.place, dest: o.dest, price: num(o.price), nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: o.until ? iso(new Date(o.until)) : null, published: o.published })),
+    clients: clients.map(clientOut),
+    trips,
+    emails: emails.map((e: any) => ({ id: e.id, tripId: e.trip_id ?? undefined, clientId: e.client_id, kind: e.kind, at: new Date(e.at).toISOString() })),
+    activity: activity.map((a: any) => ({ at: new Date(a.at).toISOString(), text: a.text, k: a.k, tripId: a.trip_id ?? undefined })),
+    seq: seqr[0].n, claude: true,
+  };
+}
+
+// ---------- calculs ----------
+const linesOf = (t: any) => t.invoiceLines ?? quote(t).lines;
+const totalOf = (lines: any[]) => Math.round(lines.reduce((s, l) => s + Number(l[2]) * Number(l[3]), 0));
+const paidOf = (t: any) => t.payments.reduce((s: number, p: any) => s + p.amount, 0);
+const dueOf = (t: any) => iso(addDays(parse(t.start), -30));
+
+function summary(t: any, c?: any) {
+  const lines = linesOf(t), total = totalOf(lines), paid = paidOf(t);
+  return {
+    voyage: t.id, statut: SL[t.status] ?? t.status, client: c ? `${c.first} ${c.last}` : t.clientId,
+    destination: DN(t.dest), hotel: t.hotel, depart: fmtD(t.start), retour: fmtD(iso(addDays(parse(t.start), t.nights))),
+    nuits: t.nights, parcours: t.tours, golfeurs: t.pax.g, accompagnants: t.pax.n || 0, conseiller: ADV(t.advisor),
+    total: eur(total), regle: eur(paid), reste_a_regler: eur(total - paid),
+    acompte_30: eur(Math.round(total * 0.3)), solde_avant_le: fmtD(dueOf(t)),
+  };
+}
+
+function detail(t: any, c: any, emails: any[] = []) {
+  const lines = linesOf(t), total = totalOf(lines);
+  return {
+    ...summary(t, c),
+    client_detail: c && { id: c.id, nom: `${c.first} ${c.last}`, email: c.email, telephone: c.phone, ville: c.city, index: c.idx },
+    options: Object.fromEntries(OPTS.map((o: any) => [o[1], !!(t.opts || {})[o[0]]])),
+    chambre: t.room === "single" ? "individuelle" : "double ou twin", formule: t.board, standing: t.std === "4" ? "4 étoiles" : "5 étoiles",
+    facture: {
+      origine: t.invoiceLines ? "lignes modifiées à la main" : "calcul automatique du site",
+      lignes: lines.map((l: any, i: number) => ({ n: i + 1, prestation: l[0], detail: l[1], quantite: l[2], prix_unitaire: eur(l[3]), montant: eur(l[2] * l[3]) })),
+      total_ttc: eur(total),
+    },
+    paiements: t.payments.map((p: any) => ({ type: p.kind, montant: eur(p.amount), le: fmtD(p.at.slice(0, 10)), moyen: p.method })),
+    signature: t.signed ? `Signé en ligne le ${fmtD(t.signed.at.slice(0, 10))} par ${t.signed.name}` : "Non signé",
+    rappel_demande: t.callback ? `Oui (${t.callback.slot})` : "Non",
+    programme: t.days.map((d: any) => `${fmtD(d.d)} : ${d.t}${d.tee ? ` (départ ${d.tee})` : ""}`),
+    messages: t.messages.map((m: any) => `${m.from === "client" ? (c ? c.first : "Client") : ADV(m.who || t.advisor)} (${fmtD(m.at.slice(0, 10))}) : ${m.text}`),
+    emails_envoyes: emails.filter((e) => e.trip_id === t.id).map((e) => `${e.kind} (${fmtD(iso(new Date(e.at)))})`),
+    notes_internes: t.notes || undefined,
+    espace_client: SITE_URL ? `${SITE_URL}#espace` : undefined,
+  };
+}
+
+// ---------- écritures ----------
+async function log(text: string, tripId: string | null, k = "claude") {
+  await sql`insert into age_activity (trip_id, k, text) values (${tripId}, ${k}, ${text})`;
+}
+async function mail(tripId: string | null, clientId: string, kind: string) {
+  await sql`insert into age_emails (id, trip_id, client_id, kind) values (${"e" + crypto.randomUUID().slice(0, 8)}, ${tripId}, ${clientId}, ${kind})`;
+}
+async function setLines(tripId: string, lines: any[]) {
+  await sql.begin(async (tx: any) => {
+    await tx`delete from age_trip_lines where trip_id = ${tripId}`;
+    if (lines.length) await tx`insert into age_trip_lines ${tx(lines.map((l, i) => ({ trip_id: tripId, pos: i + 1, label: String(l[0]), detail: String(l[1] ?? ""), qty: Number(l[2]), unit: Number(l[3]) })))}`;
+    await tx`update age_trips set total = ${totalOf(lines)} where id = ${tripId}`;
+  });
+}
+async function saveTrip(t: any) {
+  await sql`update age_trips set ${sql({
+    client_id: t.clientId, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights,
+    tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts || {}),
+    days: sql.json(t.days || []), total: t.total, status: t.status, advisor: t.advisor, signed: t.signed ? sql.json(t.signed) : null,
+    callback: t.callback ? sql.json(t.callback) : null, notes: t.notes ?? null,
+  })} where id = ${t.id}`;
+}
+async function newTripId() {
+  const r = await sql`select coalesce(max((regexp_match(id, '(\\d+)$'))[1]::int), 157) + 1 as n from age_trips`;
+  return `AGE-27-0${r[0].n}`;
+}
+
+// ---------- recherche souple ----------
+async function findClient(q: string) {
+  const s = `%${q.trim()}%`;
+  const r = await sql`select * from age_clients where id = ${q} or email ilike ${s} or (first || ' ' || last) ilike ${s} or (last || ' ' || first) ilike ${s} or last ilike ${s} order by since limit 5`;
+  if (!r.length) throw new Error(`Aucun client ne correspond à « ${q} ».`);
+  if (r.length > 1 && !r.some((c: any) => c.id === q)) {
+    const exact = r.filter((c: any) => `${c.first} ${c.last}`.toLowerCase() === q.toLowerCase().trim());
+    if (exact.length === 1) return exact[0];
+    throw new Error(`Plusieurs clients correspondent à « ${q} » : ${r.map((c: any) => `${c.first} ${c.last} (${c.id})`).join(", ")}. Précisez.`);
+  }
+  return r.find((c: any) => c.id === q) ?? r[0];
+}
+async function findTrip(q: string) {
+  const id = q.trim().toUpperCase();
+  let t = await loadTrip(id);
+  if (!t) {
+    const m = await sql`select id from age_trips where id ilike ${"%" + q.trim()}`;
+    if (m.length === 1) t = await loadTrip(m[0].id);
+  }
+  if (!t) {
+    // par nom de client : le voyage à venir le plus proche
+    const c = await findClient(q).catch(() => null);
+    if (c) {
+      const ts = (await loadTrips(sql`client_id = ${c.id} and status not in ('termine','annule')`));
+      if (ts.length === 1) t = ts[0];
+      else if (ts.length > 1) throw new Error(`${c.first} ${c.last} a plusieurs voyages : ${ts.map((x: any) => `${x.id} (${x.hotel}, ${fmtD(x.start)})`).join(", ")}. Lequel ?`);
+    }
+  }
+  if (!t) throw new Error(`Voyage « ${q} » introuvable. Donnez la référence (ex. AGE-27-0142) ou le nom du client.`);
+  return t;
+}
+const clientById = async (id: string) => (await sql`select * from age_clients where id = ${id}`)[0];
+
+// ---------- outils MCP ----------
+type Tool = { name: string; title: string; description: string; inputSchema: any; annotations?: any; run: (a: any) => Promise<any> };
+const S = (props: Record<string, any>, required: string[] = []) => ({ type: "object", properties: props, required, additionalProperties: false });
+const str = (description: string, extra: any = {}) => ({ type: "string", description, ...extra });
+const int = (description: string) => ({ type: "integer", description });
+const STATUTS = ["demande", "devis", "signe", "acompte", "solde", "voyage", "termine", "annule"];
+const RO = { readOnlyHint: true, openWorldHint: false };
+const RW = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+const TOOLS: Tool[] = [
+  {
+    name: "tableau_de_bord", title: "Tableau de bord de l'agence", annotations: RO,
+    description: "Vue d'ensemble d'A Golfing Experience : voyages par statut, chiffre d'affaires signé et encaissé, demandes à traiter, rappels demandés, soldes à relancer, prochains départs et dernières activités. À appeler en premier pour « qu'est-ce que j'ai à faire aujourd'hui ? ».",
+    inputSchema: S({}),
+    run: async () => {
+      const st = await loadState();
+      const cl = Object.fromEntries(st.clients.map((c: any) => [c.id, c]));
+      const nm = (t: any) => `${cl[t.clientId]?.first} ${cl[t.clientId]?.last}`;
+      const live = st.trips.filter((t: any) => t.status !== "annule");
+      const signed = live.filter((t: any) => ["signe", "acompte", "solde", "voyage", "termine"].includes(t.status));
+      const todayS = iso(new Date());
+      const in60 = iso(addDays(new Date(), 60));
+      return {
+        voyages_par_statut: Object.fromEntries(STATUS.map(([k, l]: any) => [l, live.filter((t: any) => t.status === k).length])),
+        chiffre_affaires_signe: eur(signed.reduce((s: number, t: any) => s + totalOf(linesOf(t)), 0)),
+        encaisse: eur(live.reduce((s: number, t: any) => s + paidOf(t), 0)),
+        devis_en_attente_de_signature: live.filter((t: any) => t.status === "devis").map((t: any) => `${t.id} · ${nm(t)} · ${t.hotel} · ${eur(totalOf(linesOf(t)))}`),
+        demandes_a_traiter: live.filter((t: any) => t.status === "demande").map((t: any) => `${t.id} · ${nm(t)} · ${DN(t.dest)}, ${t.pax.g} golfeurs`),
+        rappels_demandes: live.filter((t: any) => t.callback).map((t: any) => `${nm(t)} (${cl[t.clientId]?.phone}) · ${t.callback.slot} · ${t.id}`),
+        soldes_a_relancer: live.filter((t: any) => ["signe", "acompte"].includes(t.status) && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(totalOf(linesOf(t)) - paidOf(t))} avant le ${fmtD(dueOf(t))}`),
+        prochains_departs: live.filter((t: any) => t.start >= todayS && t.start <= in60).map((t: any) => `${fmtD(t.start)} · ${nm(t)} · ${t.hotel} (${SL[t.status]})`),
+        offres_qui_expirent_sous_30_jours: st.offers.filter((o: any) => o.published && o.until && o.until <= iso(addDays(new Date(), 30))).map((o: any) => `${o.name} (${o.id}) · jusqu'au ${fmtD(o.until)}`),
+        dernieres_activites: st.activity.slice(0, 8).map((a: any) => `${a.at.slice(0, 16).replace("T", " ")} · ${a.text}`),
+      };
+    },
+  },
+  {
+    name: "rechercher", title: "Rechercher un client ou un voyage", annotations: RO,
+    description: "Cherche dans les clients (nom, email, ville) et les voyages (référence, hôtel, destination).",
+    inputSchema: S({ texte: str("Ce qu'il faut chercher, ex. « Martin », « Maurice », « AGE-27-0142 »") }, ["texte"]),
+    run: async ({ texte }) => {
+      const s = `%${texte}%`;
+      const clients = await sql`select * from age_clients where (first||' '||last) ilike ${s} or email ilike ${s} or city ilike ${s} limit 10`;
+      const trips = await loadTrips(sql`id ilike ${s} or hotel ilike ${s} or dest ilike ${s} or client_id in (select id from age_clients where (first||' '||last) ilike ${s})`);
+      const cl = Object.fromEntries((await sql`select * from age_clients`).map((c: any) => [c.id, c]));
+      return { clients: clients.map((c: any) => `${c.first} ${c.last} · ${c.email} · ${c.city} (${c.id})`), voyages: trips.map((t: any) => summary(t, cl[t.clientId])) };
+    },
+  },
+  {
+    name: "voyages_lister", title: "Lister les voyages", annotations: RO,
+    description: "Liste les dossiers de voyage, avec filtres facultatifs par statut, conseiller ou période de départ.",
+    inputSchema: S({
+      statut: str("Filtrer par statut", { enum: STATUTS }),
+      conseiller: str("stephane, sophie, christie ou steve"),
+      depart_apres: str("AAAA-MM-JJ"), depart_avant: str("AAAA-MM-JJ"),
+    }),
+    run: async (a) => {
+      let ts = await loadTrips();
+      if (a.statut) ts = ts.filter((t: any) => t.status === a.statut);
+      if (a.conseiller) ts = ts.filter((t: any) => t.advisor === a.conseiller.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""));
+      if (a.depart_apres) ts = ts.filter((t: any) => t.start >= a.depart_apres);
+      if (a.depart_avant) ts = ts.filter((t: any) => t.start <= a.depart_avant);
+      const cl = Object.fromEntries((await sql`select * from age_clients`).map((c: any) => [c.id, c]));
+      return { nombre: ts.length, voyages: ts.map((t: any) => summary(t, cl[t.clientId])) };
+    },
+  },
+  {
+    name: "voyage_fiche", title: "Fiche complète d'un voyage", annotations: RO,
+    description: "Tout le dossier d'un voyage : client, dates, facture ligne par ligne, paiements, reste à régler, programme jour par jour, messages, emails envoyés. Accepte la référence (AGE-27-0142) ou le nom du client.",
+    inputSchema: S({ voyage: str("Référence du voyage ou nom du client") }, ["voyage"]),
+    run: async ({ voyage }) => {
+      const t = await findTrip(voyage);
+      return detail(t, await clientById(t.clientId), await sql`select * from age_emails where trip_id = ${t.id} order by at`);
+    },
+  },
+  {
+    name: "client_fiche", title: "Fiche client", annotations: RO,
+    description: "Coordonnées d'un client et l'historique de ses voyages.",
+    inputSchema: S({ client: str("Nom, email ou identifiant du client") }, ["client"]),
+    run: async ({ client }) => {
+      const c = await findClient(client);
+      const ts = await loadTrips(sql`client_id = ${c.id}`);
+      return { ...clientOut(c), notes: c.notes, voyages: ts.map((t: any) => summary(t, c)), total_depense: eur(ts.reduce((s: number, t: any) => s + paidOf(t), 0)) };
+    },
+  },
+  {
+    name: "client_creer", title: "Créer un client", annotations: RW,
+    description: "Crée une fiche client (il pourra ensuite activer son espace en ligne avec son email).",
+    inputSchema: S({ prenom: str("Prénom (ou nom du club pour un groupe)"), nom: str("Nom"), email: str("Email"), telephone: str("Téléphone"), ville: str("Ville"), index: str("Index de golf"), groupe: { type: "boolean", description: "Club ou groupe" } }, ["prenom", "nom", "email"]),
+    run: async (a) => {
+      const id = "c" + crypto.randomUUID().slice(0, 6);
+      await sql`insert into age_clients ${sql({ id, first: a.prenom, last: a.nom, email: a.email.trim().toLowerCase(), phone: a.telephone ?? "", city: a.ville ?? "", idx: a.index ?? "", is_group: !!a.groupe })}`;
+      await mail(null, id, "bienvenue");
+      await log(`Claude a créé la fiche client ${a.prenom} ${a.nom}`, null);
+      return { ok: true, client: id, message: `Fiche créée. Email de bienvenue enregistré pour ${a.email}.` };
+    },
+  },
+  {
+    name: "client_modifier", title: "Modifier un client", annotations: RW,
+    description: "Met à jour les coordonnées ou les notes internes d'un client.",
+    inputSchema: S({ client: str("Nom, email ou identifiant"), prenom: str(""), nom: str(""), email: str(""), telephone: str(""), ville: str(""), index: str("Index de golf"), notes: str("Notes internes (préférences, habitudes…)") }, ["client"]),
+    run: async (a) => {
+      const c = await findClient(a.client);
+      const patch: any = {};
+      for (const [k, col] of [["prenom", "first"], ["nom", "last"], ["email", "email"], ["telephone", "phone"], ["ville", "city"], ["index", "idx"], ["notes", "notes"]]) if (a[k] !== undefined) patch[col] = a[k];
+      if (!Object.keys(patch).length) throw new Error("Rien à modifier.");
+      await sql`update age_clients set ${sql(patch)} where id = ${c.id}`;
+      await log(`Claude a mis à jour la fiche de ${c.first} ${c.last}`, null);
+      return { ok: true, client: clientOut({ ...c, ...patch }) };
+    },
+  },
+  {
+    name: "estimer_prix", title: "Estimer le prix d'un voyage", annotations: RO,
+    description: "Calcule un prix avec exactement la même grille que le site (sans rien enregistrer). Destinations : algarve, maurice, irlande, grece, normandie, maroc, garde. Donner une offre (id) ou une destination + hôtel + prix de base par golfeur.",
+    inputSchema: S({
+      offre: str("Identifiant d'offre (o1…o10) ; sinon destination + hotel + prix_base"), destination: str("algarve, maurice, irlande, grece, normandie, maroc ou garde"),
+      hotel: str("Nom de l'hôtel"), prix_base: { type: "number", description: "Prix 7 nuits par golfeur, en €" },
+      nuits: int("Nombre de nuits"), parcours: int("Nombre de parcours"), golfeurs: int("Golfeurs"), accompagnants: int("Non-golfeurs"),
+      standing: str("4 ou 5 étoiles", { enum: ["4", "5"] }), chambre: str("double ou single", { enum: ["double", "single"] }),
+      transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
+    }),
+    run: async (a) => {
+      const cfg = await cfgFrom(a);
+      const q = quote(cfg);
+      return { destination: DN(cfg.dest), hotel: cfg.hotel, nuits: cfg.nights, parcours: cfg.tours, lignes: q.lines.map((l: any) => `${l[0]}${l[1] ? ` (${l[1]})` : ""} : ${l[2]} × ${eur(l[3])} = ${eur(l[2] * l[3])}`), total: eur(q.total), par_personne: eur(q.pp), acompte_30: eur(q.deposit) };
+    },
+  },
+  {
+    name: "voyage_creer", title: "Créer un voyage / un devis", annotations: RW,
+    description: "Crée un dossier de voyage pour un client, calcule le devis avec la grille du site et génère le programme jour par jour. Statut « devis » : le devis apparaît aussitôt dans l'espace client, prêt à signer.",
+    inputSchema: S({
+      client: str("Nom, email ou identifiant du client"), depart: str("Date de départ AAAA-MM-JJ"),
+      offre: str("Identifiant d'offre (o1…o10)"), destination: str("Sinon : algarve, maurice, irlande, grece, normandie, maroc ou garde"), hotel: str(""), prix_base: { type: "number" },
+      nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""), standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }),
+      transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
+      statut: str("demande ou devis (par défaut devis)", { enum: ["demande", "devis"] }), conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
+    }, ["client", "depart"]),
+    run: async (a) => {
+      const c = await findClient(a.client);
+      const cfg = await cfgFrom(a);
+      const id = await newTripId();
+      const status = a.statut ?? "devis";
+      const t = { id, clientId: c.id, ...cfg, start: a.depart, days: buildDays(cfg, a.depart), total: quote(cfg).total, status, advisor: a.conseiller ?? (["maurice", "garde"].includes(cfg.dest) ? "sophie" : "stephane"), created: new Date().toISOString(), signed: null, callback: null, notes: a.notes };
+      await sql`insert into age_trips ${sql({ id, client_id: c.id, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts), days: sql.json(t.days), total: t.total, status, advisor: t.advisor, notes: t.notes ?? null })}`;
+      if (status === "devis") await mail(id, c.id, "devis");
+      await log(`Claude a créé le ${status === "devis" ? "devis" : "dossier"} ${id} pour ${c.first} ${c.last} : ${t.hotel}, ${eur(t.total)}`, id);
+      return { ok: true, ...detail(await loadTrip(id), c) };
+    },
+  },
+  {
+    name: "voyage_modifier", title: "Modifier un voyage", annotations: RW,
+    description: "Change les paramètres d'un voyage (dates, nuits, parcours, voyageurs, chambre, options, hôtel, conseiller, notes). Le prix et le programme sont recalculés, sauf si la facture a des lignes modifiées à la main (elles sont alors conservées).",
+    inputSchema: S({
+      voyage: str("Référence ou nom du client"), depart: str("AAAA-MM-JJ"), nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""),
+      standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }), hotel: str(""), prix_base: { type: "number" },
+      transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
+      conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
+    }, ["voyage"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const before = totalOf(linesOf(t));
+      if (a.depart) t.start = a.depart;
+      if (a.nuits) t.nights = a.nuits;
+      if (a.parcours) t.tours = a.parcours;
+      if (a.golfeurs) t.pax = { ...t.pax, g: a.golfeurs };
+      if (a.accompagnants !== undefined) t.pax = { ...t.pax, n: a.accompagnants };
+      if (a.standing) t.std = a.standing;
+      if (a.chambre) t.room = a.chambre;
+      if (a.hotel) t.hotel = a.hotel;
+      if (a.prix_base) t.basePP = a.prix_base;
+      for (const [k, o] of [["transferts", "transfer"], ["voiturettes", "cart"], ["vols", "flights"], ["assurance", "insurance"]]) if (a[k] !== undefined) t.opts = { ...t.opts, [o]: a[k] ? 1 : 0 };
+      if (a.conseiller) t.advisor = a.conseiller.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      if (a.notes !== undefined) t.notes = a.notes;
+      if (a.depart || a.nuits || a.parcours) t.days = buildDays(t, t.start);
+      if (!t.invoiceLines) t.total = quote(t).total;
+      await saveTrip(t);
+      const c = await clientById(t.clientId);
+      const after = totalOf(linesOf(t));
+      await log(`Claude a modifié le voyage ${t.id} (${c.first} ${c.last})${after !== before ? ` : ${eur(before)} → ${eur(after)}` : ""}`, t.id);
+      return { ok: true, avertissement: t.invoiceLines ? "La facture a des lignes personnalisées : elles n'ont pas été recalculées. Utilisez facture_modifier (action recalculer) pour revenir au calcul automatique." : undefined, ...detail(await loadTrip(t.id), c) };
+    },
+  },
+  {
+    name: "facture_modifier", title: "Modifier la facture (ou le devis) d'un voyage", annotations: RW,
+    description: "Modifie les lignes de la facture / du devis d'un voyage : ajouter une prestation, changer un prix ou une quantité, supprimer une ligne, accorder une remise, ou revenir au calcul automatique. Le total, l'acompte et le reste à régler suivent, et l'espace client du voyageur se met à jour immédiatement. Les numéros de ligne sont ceux de voyage_fiche.",
+    inputSchema: S({
+      voyage: str("Référence ou nom du client"),
+      ajouter: { type: "array", description: "Lignes à ajouter", items: S({ prestation: str("Libellé"), detail: str("Précision affichée sous le libellé"), quantite: { type: "number" }, prix_unitaire: { type: "number", description: "€ TTC" } }, ["prestation", "prix_unitaire"]) },
+      modifier: { type: "array", description: "Lignes à modifier", items: S({ ligne: int("Numéro de ligne (1 = première)"), prestation: str(""), detail: str(""), quantite: { type: "number" }, prix_unitaire: { type: "number" } }, ["ligne"]) },
+      supprimer: { type: "array", items: { type: "integer" }, description: "Numéros des lignes à supprimer" },
+      remise: { type: "object", description: "Remise commerciale : montant en € ou pourcentage", properties: { montant: { type: "number" }, pourcentage: { type: "number" }, libelle: { type: "string" } }, additionalProperties: false },
+      recalculer: { type: "boolean", description: "Abandonner les modifications et revenir au calcul automatique du site" },
+      prevenir_client: { type: "boolean", description: "Ajouter un message dans l'espace client pour signaler la mise à jour (par défaut oui)" },
+    }, ["voyage"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const c = await clientById(t.clientId);
+      const before = totalOf(linesOf(t));
+      let lines: any[];
+      if (a.recalculer) {
+        await sql`delete from age_trip_lines where trip_id = ${t.id}`;
+        delete t.invoiceLines;
+        lines = quote(t).lines;
+        await sql`update age_trips set total = ${quote(t).total} where id = ${t.id}`;
+      } else {
+        lines = linesOf(t).map((l: any) => [...l]);
+        for (const m of a.modifier ?? []) {
+          const l = lines[m.ligne - 1];
+          if (!l) throw new Error(`Ligne ${m.ligne} inexistante (la facture a ${lines.length} lignes).`);
+          if (m.prestation !== undefined) l[0] = m.prestation;
+          if (m.detail !== undefined) l[1] = m.detail;
+          if (m.quantite !== undefined) l[2] = m.quantite;
+          if (m.prix_unitaire !== undefined) l[3] = m.prix_unitaire;
+        }
+        const del = new Set((a.supprimer ?? []).map((n: number) => n - 1));
+        lines = lines.filter((_: any, i: number) => !del.has(i));
+        for (const n of a.ajouter ?? []) lines.push([n.prestation, n.detail ?? "", n.quantite ?? 1, n.prix_unitaire]);
+        if (a.remise) {
+          const sub = totalOf(lines);
+          const m = a.remise.montant ?? Math.round(sub * (a.remise.pourcentage ?? 0) / 100);
+          if (m) lines.push([a.remise.libelle ?? `Remise commerciale${a.remise.pourcentage ? ` (${a.remise.pourcentage} %)` : ""}`, "", 1, -Math.abs(m)]);
+        }
+        if (!lines.length) throw new Error("La facture ne peut pas être vide.");
+        await setLines(t.id, lines);
+      }
+      const after = totalOf(lines);
+      await log(`Claude a mis à jour la facture ${t.id} de ${c.first} ${c.last} : ${eur(before)} → ${eur(after)}`, t.id);
+      if (a.prevenir_client !== false && after !== before) {
+        await sql`insert into age_messages (trip_id, "from", who, text) values (${t.id}, 'agence', ${t.advisor}, ${`Bonjour ${c.first}, votre facture a été mise à jour : nouveau total ${eur(after)}. Vous la retrouvez dans votre espace, rubrique Documents.`})`;
+      }
+      const t2 = await loadTrip(t.id);
+      return { ok: true, avant: eur(before), apres: eur(after), ...detail(t2, c) };
+    },
+  },
+  {
+    name: "statut_changer", title: "Changer le statut d'un voyage", annotations: RW,
+    description: "Fait avancer un dossier : demande → devis → signe → acompte → solde → voyage → termine (ou annule). L'email correspondant est enregistré.",
+    inputSchema: S({ voyage: str("Référence ou nom du client"), statut: str("Nouveau statut", { enum: STATUTS }), signe_par: str("Nom du signataire, si passage à « signe »") }, ["voyage", "statut"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const c = await clientById(t.clientId);
+      const old = t.status;
+      t.status = a.statut;
+      if (a.statut === "signe" && !t.signed) t.signed = { at: new Date().toISOString(), name: a.signe_par ?? `${c.first} ${c.last}` };
+      await saveTrip(t);
+      const mk: any = { devis: "devis", signe: "signe", termine: "avis" };
+      if (mk[a.statut]) await mail(t.id, c.id, mk[a.statut]);
+      await log(`Claude : ${t.id} passe de « ${SL[old] ?? old} » à « ${SL[a.statut] ?? "Annulé"} »`, t.id);
+      return { ok: true, ...summary(t, c) };
+    },
+  },
+  {
+    name: "paiement_enregistrer", title: "Enregistrer un paiement", annotations: RW,
+    description: "Enregistre un acompte, le solde ou un autre règlement (virement, chèque, carte). Sans montant : 30 % du total pour l'acompte, le reste dû pour le solde. Le statut du voyage et l'espace client suivent.",
+    inputSchema: S({ voyage: str("Référence ou nom du client"), type: str("acompte, solde ou autre", { enum: ["acompte", "solde", "autre"] }), montant: { type: "number" }, moyen: str("Carte bancaire, Virement, Chèque…") }, ["voyage", "type"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const c = await clientById(t.clientId);
+      const total = totalOf(linesOf(t));
+      const amount = a.montant ?? (a.type === "acompte" ? Math.round(total * 0.3) : total - paidOf(t));
+      if (amount <= 0) throw new Error("Rien à encaisser : le voyage est déjà soldé.");
+      await sql`insert into age_payments ${sql({ id: "p" + crypto.randomUUID().slice(0, 6), trip_id: t.id, kind: a.type, amount, method: a.moyen ?? "Virement" })}`;
+      const paid = paidOf(t) + amount;
+      const status = paid >= total ? "solde" : a.type === "acompte" && ["demande", "devis", "signe"].includes(t.status) ? "acompte" : t.status;
+      if (status !== t.status) await sql`update age_trips set status = ${status} where id = ${t.id}`;
+      if (a.type !== "autre") await mail(t.id, c.id, a.type);
+      if (status === "solde") await mail(t.id, c.id, "carnet");
+      await log(`Paiement enregistré par Claude : ${a.type} de ${eur(amount)}, ${c.first} ${c.last}`, t.id, "paiement");
+      return { ok: true, encaisse: eur(amount), total: eur(total), deja_regle: eur(paid), reste: eur(total - paid), statut: SL[status] };
+    },
+  },
+  {
+    name: "message_envoyer", title: "Écrire au client dans son espace", annotations: RW,
+    description: "Publie un message de l'agence dans le fil de discussion du voyage, visible tout de suite dans l'espace client.",
+    inputSchema: S({ voyage: str("Référence ou nom du client"), texte: str("Le message, tel qu'il sera lu par le client"), de: str("Conseiller qui signe : stephane, sophie, christie ou steve") }, ["voyage", "texte"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const who = (a.de ?? t.advisor).toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      await sql`insert into age_messages (trip_id, "from", who, text) values (${t.id}, 'agence', ${who}, ${a.texte})`;
+      if (t.callback) await sql`update age_trips set callback = null where id = ${t.id}`;
+      await log(`Claude a écrit au client du voyage ${t.id}`, t.id, "message");
+      return { ok: true, voyage: t.id, message: a.texte };
+    },
+  },
+  {
+    name: "relancer_solde", title: "Relancer le solde", annotations: RW,
+    description: "Envoie au client l'email de rappel du solde (avec lien de paiement en un clic) et le note dans le dossier.",
+    inputSchema: S({ voyage: str("Référence ou nom du client") }, ["voyage"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const c = await clientById(t.clientId);
+      const reste = totalOf(linesOf(t)) - paidOf(t);
+      if (reste <= 0) throw new Error("Ce voyage est déjà soldé.");
+      await mail(t.id, c.id, "relance");
+      await log(`Relance du solde envoyée par Claude pour ${t.id} (${eur(reste)})`, t.id, "email");
+      return { ok: true, client: `${c.first} ${c.last}`, email: c.email, reste: eur(reste), echeance: fmtD(dueOf(t)) };
+    },
+  },
+  {
+    name: "offres_lister", title: "Lister les offres", annotations: RO,
+    description: "Les offres spéciales publiées sur le site, avec leur prix et leur date d'expiration (y compris les expirées).",
+    inputSchema: S({ expirees_seulement: { type: "boolean" } }),
+    run: async (a) => {
+      const os = await sql`select * from age_offers order by until`;
+      const today = iso(new Date());
+      return os.filter((o: any) => !a.expirees_seulement || (o.until && iso(new Date(o.until)) < today)).map((o: any) => ({ id: o.id, offre: o.name, lieu: o.place, prix: `${eur(num(o.price) as number)} / golfeur`, nuits: o.nights, golf: o.golf, formule: o.board, etiquette: o.tag, jusqu_au: o.until ? fmtD(iso(new Date(o.until))) : "—", en_ligne: o.published && (!o.until || iso(new Date(o.until)) >= today) }));
+    },
+  },
+  {
+    name: "offre_modifier", title: "Modifier ou créer une offre", annotations: RW,
+    description: "Met à jour une offre du site (prix, date de fin, étiquette, publication) ou en crée une nouvelle si l'id n'existe pas. Le site public change aussitôt.",
+    inputSchema: S({ id: str("Identifiant (o1…) ; nouveau pour créer"), nom: str("Nom de l'hôtel / de l'offre"), lieu: str(""), destination: str("algarve, maurice, irlande, grece, normandie, maroc ou garde"), prix: { type: "number", description: "À partir de, par golfeur" }, nuits: int(""), golf: str("ex. 5 green fees"), formule: str("ex. Demi-pension"), image: str("Nom d'image (penina, anahita, kclub…)"), etiquette: str(""), categorie: str("soleil, monde, links, douceur, weekend"), jusqu_au: str("AAAA-MM-JJ"), publiee: { type: "boolean" } }, ["id"]),
+    run: async (a) => {
+      const patch: any = {};
+      for (const [k, col] of [["nom", "name"], ["lieu", "place"], ["destination", "dest"], ["prix", "price"], ["nuits", "nights"], ["golf", "golf"], ["formule", "board"], ["image", "img"], ["etiquette", "tag"], ["categorie", "cat"], ["jusqu_au", "until"], ["publiee", "published"]]) if (a[k] !== undefined) patch[col] = a[k];
+      const ex = await sql`select * from age_offers where id = ${a.id}`;
+      if (ex.length) {
+        if (!Object.keys(patch).length) throw new Error("Rien à modifier.");
+        await sql`update age_offers set ${sql(patch)} where id = ${a.id}`;
+        await log(`Claude a mis à jour l'offre ${ex[0].name}`, null, "offre");
+      } else {
+        if (!patch.name || !patch.dest || !patch.price) throw new Error("Pour créer une offre : nom, destination et prix sont nécessaires.");
+        await sql`insert into age_offers ${sql({ id: a.id, place: DN(patch.dest), nights: 7, img: DEST[patch.dest]?.img ?? "hero", published: true, ...patch })}`;
+        await log(`Claude a publié une nouvelle offre : ${patch.name}`, null, "offre");
+      }
+      return { ok: true, offre: (await sql`select * from age_offers where id = ${a.id}`)[0] };
+    },
+  },
+  {
+    name: "activite_recente", title: "Activité récente", annotations: RO,
+    description: "Le journal de l'agence : demandes, signatures, paiements, messages, modifications faites par l'équipe ou par Claude.",
+    inputSchema: S({ nombre: int("Combien d'évènements (20 par défaut)"), voyage: str("Limiter à un voyage") }),
+    run: async (a) => {
+      const rows = a.voyage ? await sql`select * from age_activity where trip_id = ${(await findTrip(a.voyage)).id} order by at desc limit ${a.nombre ?? 20}` : await sql`select * from age_activity order by at desc limit ${a.nombre ?? 20}`;
+      return rows.map((r: any) => `${new Date(r.at).toISOString().slice(0, 16).replace("T", " ")} · ${r.text}`);
+    },
+  },
+  {
+    name: "demo_reinitialiser", title: "Réinitialiser les données de démonstration", annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    description: "Efface toutes les données et recharge les clients, voyages et offres de démonstration (dates recalées sur aujourd'hui). À n'utiliser que si on le demande explicitement.",
+    inputSchema: S({ confirmer: { type: "boolean", description: "Doit valoir true" } }, ["confirmer"]),
+    run: async (a) => {
+      if (a.confirmer !== true) throw new Error("Confirmation requise.");
+      await reseed();
+      return { ok: true, message: "Données de démonstration rechargées." };
+    },
+  },
+];
+
+async function cfgFrom(a: any) {
+  let o: any = null;
+  if (a.offre) {
+    o = (await sql`select * from age_offers where id = ${a.offre}`)[0];
+    if (!o) throw new Error(`Offre ${a.offre} introuvable.`);
+  }
+  const dest = o?.dest ?? a.destination;
+  if (!dest || !DEST[dest]) throw new Error("Indiquez une offre (o1…o10) ou une destination parmi : " + Object.keys(DEST).join(", "));
+  const price = o ? num(o.price) as number : a.prix_base;
+  if (!price) throw new Error("Prix de base par golfeur manquant (prix_base).");
+  const nights = a.nuits ?? o?.nights ?? 7;
+  return {
+    dest, hotel: a.hotel ?? o?.name ?? "Hôtel à confirmer", img: o?.img ?? DEST[dest].img, offerId: o?.id ?? null,
+    nights, tours: a.parcours ?? Math.min(5, nights), std: a.standing ?? "5", pax: { g: a.golfeurs ?? 2, n: a.accompagnants ?? 0 },
+    room: a.chambre ?? "double", board: o?.board ?? "Logement et petit-déjeuner",
+    basePP: o && o.nights === 3 ? price * 7 / 3 * 0.62 : price,
+    opts: { transfer: a.transferts === false ? 0 : 1, cart: a.voiturettes ? 1 : 0, flights: a.vols ? 1 : 0, insurance: a.assurance ? 1 : 0 },
+  };
+}
+
+// ---------- données de démonstration ----------
+async function reseed() {
+  const s = seed();
+  await sql.begin(async (tx: any) => {
+    await tx`delete from age_activity`; await tx`delete from age_emails`; await tx`delete from age_messages`; await tx`delete from age_payments`;
+    await tx`delete from age_trip_lines`; await tx`delete from age_trips`; await tx`delete from age_offers`; await tx`delete from age_clients`;
+    for (const c of s.clients) await tx`insert into age_clients ${tx({ id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx || "", is_group: !!c.group, confirmed: true, since: c.since, pw_hash: await hash(c.id, c.pw) })}`;
+    await tx`insert into age_offers ${tx(s.offers.map((o: any) => ({ id: o.id, name: o.name, place: o.place, dest: o.dest, price: o.price, nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: o.until, published: true })))}`;
+    for (const t of s.trips) {
+      await tx`insert into age_trips ${tx({ id: t.id, client_id: t.clientId, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: tx.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: tx.json(t.opts), days: tx.json(t.days), total: t.total, status: t.status, advisor: t.advisor, signed: t.signed ? tx.json(t.signed) : null, callback: t.callback ? tx.json(t.callback) : null, created: t.created })}`;
+      for (const p of t.payments) await tx`insert into age_payments ${tx({ id: p.id, trip_id: t.id, kind: p.kind, amount: p.amount, method: p.method, at: p.at })}`;
+      for (const m of t.messages) await tx`insert into age_messages ${tx({ trip_id: t.id, from: m.from, who: m.who ?? null, text: m.text, at: m.at })}`;
+    }
+    for (const e of s.emails) await tx`insert into age_emails ${tx({ id: e.id, trip_id: e.tripId ?? null, client_id: e.clientId, kind: e.kind, at: e.at })}`;
+    for (const a of [...s.activity].reverse()) await tx`insert into age_activity ${tx({ trip_id: a.tripId ?? null, k: a.k, text: a.text, at: a.at })}`;
+  });
+}
+
+// ---------- API du site ----------
+async function siteSync(body: any) {
+  const up = body ?? {};
+  for (const c of up.clients ?? []) {
+    const row: any = { id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone ?? "", city: c.city ?? "", idx: c.idx ?? "", is_group: !!c.group, confirmed: !!c.confirmed, since: c.since ?? new Date().toISOString() };
+    if (c.pw) row.pw_hash = await hash(c.id, c.pw);
+    await sql`insert into age_clients ${sql(row)} on conflict (id) do update set ${sql(row, Object.keys(row).filter((k) => k !== "id" && k !== "since"))}`;
+  }
+  for (const o of up.offers ?? []) {
+    const row = { id: o.id, name: o.name, place: o.place, dest: o.dest, price: o.price, nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: o.until || null, published: o.published !== false };
+    await sql`insert into age_offers ${sql(row)} on conflict (id) do update set ${sql(row, Object.keys(row).filter((k) => k !== "id"))}`;
+  }
+  for (const t of up.trips ?? []) {
+    const row: any = { id: t.id, client_id: t.clientId, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board ?? null, base_pp: t.basePP, opts: sql.json(t.opts || {}), days: sql.json(t.days || []), total: t.total, status: t.status, advisor: t.advisor, signed: t.signed ? sql.json(t.signed) : null, callback: t.callback ? sql.json(t.callback) : null, created: t.created };
+    await sql.begin(async (tx: any) => {
+      await tx`insert into age_trips ${tx(row)} on conflict (id) do update set ${tx(row, Object.keys(row).filter((k) => k !== "id" && k !== "created"))}`;
+      const pays = t.payments ?? [];
+      await tx`delete from age_payments where trip_id = ${t.id}`;
+      for (const p of pays) await tx`insert into age_payments ${tx({ id: p.id, trip_id: t.id, kind: p.kind, amount: p.amount, method: p.method ?? "Carte bancaire", at: p.at })}`;
+      const have = await tx`select at from age_messages where trip_id = ${t.id}`;
+      const seen = new Set(have.map((m: any) => new Date(m.at).toISOString()));
+      for (const m of t.messages ?? []) if (!seen.has(new Date(m.at).toISOString())) await tx`insert into age_messages ${tx({ trip_id: t.id, from: m.from, who: m.who ?? null, text: m.text, at: m.at })}`;
+      if (Array.isArray(t.invoiceLines)) {
+        await tx`delete from age_trip_lines where trip_id = ${t.id}`;
+        if (t.invoiceLines.length) await tx`insert into age_trip_lines ${tx(t.invoiceLines.map((l: any, i: number) => ({ trip_id: t.id, pos: i + 1, label: String(l[0]), detail: String(l[1] ?? ""), qty: Number(l[2]), unit: Number(l[3]) })))}`;
+      } else if (t.invoiceLines === null) await tx`delete from age_trip_lines where trip_id = ${t.id}`;
+    });
+  }
+  for (const e of up.emails ?? []) await sql`insert into age_emails ${sql({ id: e.id, trip_id: e.tripId ?? null, client_id: e.clientId ?? null, kind: e.kind, at: e.at })} on conflict (id) do nothing`;
+  for (const a of up.activity ?? []) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at })}`;
+  if (up.reset) await reseed();
+  return { ok: true };
+}
+
+// ---------- MCP ----------
+const INSTRUCTIONS = `Serveur de l'agence A Golfing Experience (voyages de golf sur mesure, Lyon et Angleterre).
+Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve). Les données sont réelles et partagées en direct avec le site, l'espace client et l'admin : toute modification est visible aussitôt par le client.
+- Commence par tableau_de_bord quand on te demande où en est l'agence.
+- On peut désigner un voyage par sa référence (AGE-27-0142) ou par le nom du client.
+- Avant de modifier une facture, regarde voyage_fiche pour connaître les numéros de ligne, puis utilise facture_modifier.
+- Les montants sont en euros TTC (TVA sur la marge). Acompte 30 % à la signature, solde 30 jours avant le départ.
+- Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).`;
+
+async function handleRpc(m: any) {
+  const { id, method, params } = m;
+  const ok = (result: any) => ({ jsonrpc: "2.0", id, result });
+  const err = (code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
+  if (id === undefined || id === null) return null; // notification
+  switch (method) {
+    case "initialize":
+      return ok({
+        protocolVersion: ["2025-06-18", "2025-03-26", "2024-11-05"].includes(params?.protocolVersion) ? params.protocolVersion : "2025-06-18",
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "agolfing-experience", title: "A Golfing Experience", version: "1.0.0" },
+        instructions: INSTRUCTIONS,
+      });
+    case "ping": return ok({});
+    case "tools/list":
+      return ok({ tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations: { title, ...annotations } })) });
+    case "resources/list": return ok({ resources: [] });
+    case "prompts/list": return ok({ prompts: [] });
+    case "tools/call": {
+      const tool = TOOLS.find((t) => t.name === params?.name);
+      if (!tool) return err(-32602, `Outil inconnu : ${params?.name}`);
+      try {
+        const out = await tool.run(params?.arguments ?? {});
+        return ok({ content: [{ type: "text", text: typeof out === "string" ? out : JSON.stringify(out, null, 1) }] });
+      } catch (e) {
+        return ok({ content: [{ type: "text", text: `Erreur : ${(e as Error).message}` }], isError: true });
+      }
+    }
+    default: return err(-32601, `Méthode non prise en charge : ${method}`);
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/+$/, "");
+  const key = url.searchParams.get("key") ?? req.headers.get("x-age-key") ?? (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  try {
+    await loadConfig();
+    if (path.endsWith("/mcp")) {
+      if (!MCP_KEY || key !== MCP_KEY) return json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Clé d'accès invalide" } }, 401);
+      if (req.method === "GET") return new Response("Flux SSE non proposé : utilisez POST.", { status: 405, headers: { Allow: "POST", ...CORS } });
+      if (req.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
+      const body = await req.json();
+      if (Array.isArray(body)) {
+        const out = (await Promise.all(body.map(handleRpc))).filter(Boolean);
+        return out.length ? json(out) : new Response(null, { status: 202, headers: CORS });
+      }
+      const out = await handleRpc(body);
+      return out ? json(out) : new Response(null, { status: 202, headers: CORS });
+    }
+    if (path.includes("/api/")) {
+      if (!SITE_KEY || (key !== SITE_KEY && key !== MCP_KEY)) return json({ error: "Clé d'accès invalide" }, 401);
+      if (path.endsWith("/api/state")) return json(await loadState());
+      if (path.endsWith("/api/sync") && req.method === "POST") return json(await siteSync(await req.json()));
+      if (path.endsWith("/api/login") && req.method === "POST") {
+        const { email, pw } = await req.json();
+        const c = (await sql`select * from age_clients where lower(email) = ${String(email ?? "").toLowerCase().trim()}`)[0];
+        if (!c || !c.pw_hash || c.pw_hash !== await hash(c.id, String(pw ?? ""))) return json({ err: "Email ou mot de passe incorrect." });
+        return json({ ok: clientOut(c) });
+      }
+      if (path.endsWith("/api/reset") && req.method === "POST") { await reseed(); return json({ ok: true }); }
+    }
+    return json({ name: "A Golfing Experience", mcp: "/mcp", api: ["/api/state", "/api/sync", "/api/login"] });
+  } catch (e) {
+    console.error(e);
+    return json({ error: (e as Error).message }, 500);
+  }
+});
