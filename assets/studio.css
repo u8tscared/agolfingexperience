@@ -1,36 +1,46 @@
 /* AGE Studio — couche de finition (visages, app mobile, tableau de bord) */
 
-/* ---------- visages de l'équipe ---------- */
-.mg.ph.ph{background:var(--img) center/cover no-repeat,var(--c)!important;box-shadow:0 0 0 2px #fff,0 0 0 3px color-mix(in srgb,var(--c) 40%,transparent)!important}
-.mg.ph.ph::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,transparent 40%,color-mix(in srgb,var(--c) 55%,transparent));mix-blend-mode:multiply;pointer-events:none}
-.mg.ph.own::before{display:none}
-.mg.ph.dk{box-shadow:0 0 0 2px var(--navy),0 0 0 3px rgba(255,255,255,.28)!important}
-.sb nav .mem-b .mg.ph{box-shadow:0 0 0 2px rgba(255,255,255,.16)!important}
-.sb nav .mem-b[aria-current=true] .mg.ph{box-shadow:0 0 0 2px #fff!important}
-.mg.ph>b{display:none!important}
+/* ---------- l'équipe : des prénoms, pas de pastilles ---------- */
+.mg.nmp.nmp{--s:auto;width:auto;height:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 7%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);font:700 11.5px/1.2 var(--sans);letter-spacing:.02em;color:var(--c);white-space:nowrap;aspect-ratio:auto;overflow:visible}
+.mg.nmp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
+.mg.nmp::after{display:none!important}
+.mg.nmp.on::before{background:#22a06b;box-shadow:0 0 0 3px rgba(34,160,107,.18)}
+.mg.nmp.dk{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff}
+.mg.nmp.dk::before{background:#9fb8ea}
+.mg.nmp.dk.on::before{background:#3ddc97}
+.mg.nmp.lg,.mg.nmp.xl{font:300 22px/1.1 var(--serif);letter-spacing:-.01em;padding:8px 18px 9px 16px}
+.mg.nmp.xl{font-size:30px}
+.mgs{gap:4px;flex-wrap:wrap}.mgs .mg.nmp{margin:0}
+/* là où le prénom est déjà écrit à côté, on n'ajoute rien */
+.sb nav .mem-b .mg.nmp,.sb-me .mg.nmp,.more-t .mg.nmp,.dpk-m .mg.nmp{display:none}
+.feed .mg.nmp.nmp{font-size:0;gap:0;padding:0;width:30px;height:30px;justify-content:center;border-radius:50%;flex:none}
+.feed .mg.nmp::before{width:8px;height:8px}
+.sb nav .mem-b{padding-left:14px}
+.hdr .top-me .mg.nmp{padding:9px 14px 9px 12px;font-size:13px;background:#fff;color:var(--navy);box-shadow:0 10px 24px -14px rgba(2,26,71,.5)}
+.hdr .top-me .mg.nmp::before{background:var(--c)}
+.hdr .top-me .mg.nmp.on::before{background:#22a06b}
+.top-me{width:auto!important;height:auto!important;border-radius:99px!important}
 
-/* ---------- écran « Qui se connecte ? » ---------- */
-.g-team{grid-template-columns:repeat(4,minmax(0,1fr));max-width:920px;gap:16px}
-.g-team button{padding:0;aspect-ratio:3/4;border-radius:26px;border:0;background:#0b2a63;text-align:left;display:block;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
-.g-team .gp{position:absolute;inset:0;background:center/cover no-repeat;transform:scale(1.04);transition:transform 1.2s var(--ease),filter .6s}
-.g-team button::before{opacity:1;z-index:1;background:linear-gradient(180deg,rgba(4,38,98,0) 30%,rgba(4,26,70,.55) 62%,rgba(3,20,56,.94) 100%)}
-.g-team button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);z-index:2;transition:box-shadow .4s}
-.g-team button:hover .gp,.g-team button:focus-visible .gp{transform:scale(1.1)}
-.g-team button:hover::after,.g-team button:focus-visible::after{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
-.g-team .gtx{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:18px 18px 18px}
-.g-team .nm{font-size:30px;color:#fff}
-.g-team .sub{color:#c9d7f3;margin-top:4px}
-.g-team .fav{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:5px 10px 5px 8px;border-radius:99px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:11px;font-weight:700;color:#fff;letter-spacing:.02em}
-.g-team .fav .ic{width:13px;height:13px}
-.g-team i{z-index:3;top:16px;right:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--navy)}
-.more-f{cursor:pointer}
+/* ---------- écran « Qui se connecte ? » : typographique ---------- */
+.g-team{display:block;max-width:720px;margin:44px auto 0;border-top:1px solid rgba(255,255,255,.16);text-align:left}
+.g-team button{text-align:left;display:grid;grid-template-columns:56px 1fr auto 40px;align-items:center;gap:18px;width:100%;padding:20px 8px;border:0;border-bottom:1px solid rgba(255,255,255,.16);border-radius:0;background:none;aspect-ratio:auto;box-shadow:none;overflow:visible;transition:background .5s var(--ease)}
+.g-team button::before,.g-team button::after{display:none}
+.g-team button:hover,.g-team button:focus-visible{background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,0));transform:none}
+.g-team .gn{font:700 11px/1 var(--sans);letter-spacing:.22em;color:#7f9bd2}
+.g-team .nm{font:200 clamp(40px,5.4vw,64px)/1 var(--serif);letter-spacing:-.02em;color:#fff;transition:color .4s}
+.g-team button:hover .nm,.g-team button:focus-visible .nm{font-style:italic}
+.g-team .sub{margin:0;font-size:12px;letter-spacing:.04em;color:#9fb8ea;text-align:right}
+.g-team i{position:static;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#fff;opacity:1;transform:none;transition:background .4s,color .4s}
+.g-team button:hover i,.g-team button:focus-visible i{background:#fff;color:var(--navy)}
 @media (max-width:760px){
- .g-team{grid-template-columns:1fr 1fr;gap:10px}
- .g-team button{aspect-ratio:4/5;border-radius:22px}
- .g-team .gtx{padding:14px}
- .g-team .nm{font-size:24px}
- .g-team .fav{display:none}
+ .g-team{margin-top:30px}
+ .g-team button{grid-template-columns:34px 1fr 34px;gap:12px;padding:16px 4px}
+ .g-team .nm{font-size:40px}
+ .g-team .sub{grid-column:2;grid-row:2;text-align:left;margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .g-team i{grid-column:3;grid-row:1/3;width:34px;height:34px}
+ .g-team .gn{grid-row:1/3}
 }
+.more-f{cursor:pointer}
 
 /* ---------- sur téléphone : une vraie app, rien ne bouge au doigt ---------- */
 @media (max-width:760px){
@@ -43,3 +53,24 @@
  .dr,.sheet,.pal-r,#view .scroll,.pipe{overscroll-behavior:contain}
  input,select,textarea{font-size:16px}
 }
+
+/* ---------- logos des services ---------- */
+.brand{display:inline-grid;place-items:center;width:28px;height:28px;flex:none}
+.brand svg{width:100%;height:100%;display:block}
+.logo-t .brand{width:30px;height:30px}
+.logo-t{background:#fff!important;box-shadow:0 8px 20px -12px rgba(4,38,98,.35),inset 0 0 0 1px var(--line)!important}
+.cmark.br{background:#fff!important;box-shadow:inset 0 0 0 1px #f1dcd1}
+.cmark.br .brand{width:24px;height:24px}
+.mg.ai .brand{width:62%;height:62%}
+.cx-n.cl>span{background:#fff!important}
+.cx-n.cl>span .brand{width:60%;height:60%}
+
+/* ---------- icônes : pastilles en duotone, une couleur par sens ---------- */
+.mi .ti,.task .ti,.tsk .ti{--k:#1652a8;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--k) 16%,#fff),color-mix(in srgb,var(--k) 6%,#fff));color:var(--k);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 18%,transparent)}
+.mi .ti .ic,.task .ti .ic{width:18px;height:18px;stroke-width:1.7}
+.mi .ti .ic{fill:color-mix(in srgb,var(--k) 14%,transparent)}
+.mk-bienvenue{--k:#042662!important}.mk-demande{--k:#1652a8!important}.mk-devis{--k:#1652a8!important}.mk-signe{--k:#1f8a5b!important}
+.mk-acompte,.mk-solde{--k:#1f8a5b!important}.mk-relance,.mk-relance_acompte{--k:#c07a14!important}.mk-carnet{--k:#042662!important}.mk-avis{--k:#b8862f!important}
+.mi[aria-current=true] .ti{background:#fff}
+/* puces de filtre : le prénom suffit */
+.chip .mg.nmp{display:none}

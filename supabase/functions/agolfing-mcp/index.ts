@@ -7,6 +7,7 @@ import postgres from "npm:postgres@3.4.5";
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as core from "./core.js";
 import { makeGestion, GESTION_INSTRUCTIONS } from "./gestion.ts";
+import { makeSite } from "./site.ts";
 const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, today, eur, fmtD } = core as any;
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 });
@@ -150,6 +151,7 @@ async function loadState() {
     activity: activity.map((a: any) => ({ at: new Date(a.at).toISOString(), text: a.text, k: a.k, tripId: a.trip_id ?? undefined, who: a.who ?? undefined, via: a.via ?? undefined })),
     seq: seqr[0].n, claude: true, realtime: RT,
     content: Object.fromEntries(content.map((r: any) => [r.key, r.value])),
+    ...(await SITE.loadSite()),
   };
 }
 
@@ -1112,6 +1114,10 @@ const GEST = makeGestion({
 });
 TOOLS.push(...GEST.tools);
 
+// ---------- structure du site : destinations, rubriques, pages, menus, suppressions (site.ts) ----------
+const SITE = makeSite({ sql, log, me, nrm, need, findOffer, findClient, team, resetTeam: () => { teamAt = 0; }, DEST, S, str, int });
+TOOLS.push(...SITE.tools);
+
 async function cfgFrom(a: any) {
   let o: any = null;
   if (a.offre) o = await findOffer(a.offre);
@@ -1223,6 +1229,7 @@ async function siteSync(body: any) {
     const dup = await sql`select 1 from age_activity where date_trunc('milliseconds', at) = date_trunc('milliseconds', ${a.at}::timestamptz) and text = ${a.text} limit 1`;
     if (!dup.length) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
   }
+  if (up.entities) await SITE.syncSite(up.entities);
   if (up.content) await ensureContent();
   for (const [k, v] of Object.entries(up.content ?? {})) {
     if (v === null) await sql`delete from age_content where key = ${k}`;
@@ -1242,6 +1249,7 @@ Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve) ; chaque perso
 - Le profil de jeu d'un client (index, préférences de parcours, chambre, régime, vols…) se lit et se modifie avec profil_joueur : sers-t'en pour personnaliser un devis.
 - Pour les offres d'un site partenaire : lis la page, puis importer_offres (ou publier_offre pour une seule).
 - Tout le contenu du site se modifie ici, sans code : fiches hôtel complètes (voir_offre puis publier_offre : photos, services, chambres, parcours proches, tarifs par période, GPS), carte du parcours trou par trou (carte_parcours, à partir de la carte de score officielle, en citant la source) et textes du site (textes_site). Les listes envoyées remplacent les listes existantes : lis toujours la fiche avant.
+- Structure du site aussi : destinations (créer un pays ou une région, la masquer), rubriques (thèmes d'offres), pages_site (vraies pages avec sections, brouillon puis publier) et menus_site (méga-menu principal et pied de page). Suppressions (supprimer_offre, supprimer_client, retirer_membre, pages) : uniquement avec confirmer: true après accord explicite de la personne ; préférer masquer quand c'est possible.
 - Si un nom de client correspond à plusieurs voyages, l'outil liste les références : choisis la bonne ou demande, et n'agis jamais sur un voyage au hasard.
 - Pour montrer une facture : voir_facture, et donne le lien de téléchargement.
 - Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).${GESTION_INSTRUCTIONS}`;
@@ -1276,6 +1284,7 @@ async function handleRpc(m: any) {
       const tool = TOOLS.find((t) => t.name === params?.name);
       if (!tool) return err(-32602, `Outil inconnu : ${params?.name}`);
       try {
+        await SITE.syncDest().catch(() => {});
         const out = await tool.run(params?.arguments ?? {});
         return ok({ content: [{ type: "text", text: typeof out === "string" ? out : JSON.stringify(out, null, 1) }] });
       } catch (e) {
