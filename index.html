@@ -78,9 +78,9 @@
     <div class="fb"><div class="fr">
       <div class="ff fq"><label for="f-q">Où rêvez-vous de jouer ?</label><div class="cbx"><input id="f-q" type="text" placeholder="Destination, hôtel…" role="combobox" aria-expanded="false" aria-controls="f-ql" aria-autocomplete="list"><button type="button" class="cbc" id="f-qc" aria-label="Effacer" hidden><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div><small id="f-qs">Toutes destinations</small><div class="pop" id="f-ql" role="listbox" hidden></div></div>
       <div class="ff"><span id="f-el">Votre envie</span><div class="sel" id="f-env" data-lab="f-el"></div><small id="f-es">Golf, spa, plage…</small></div>
-      <label class="ff"><span>Départ</span><span class="fv"><span id="f-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="1"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></span><small id="f-dy"></small><input class="dti" type="date" id="f-date" aria-label="Date de départ"></label>
+      <div class="ff fdt"><span id="f-dlb">Départ</span><button type="button" class="fv fbt" id="f-dt" aria-haspopup="dialog" aria-expanded="false" aria-controls="f-cal" aria-labelledby="f-dlb f-dl"><span id="f-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="3"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></button><small id="f-dy"></small><input type="hidden" id="f-date"><div class="pop cal" id="f-cal" role="dialog" aria-label="Choisir la date de départ" hidden></div></div>
       <div class="ff"><span>Durée</span><div class="fv ms"><button type="button" data-h="nuits" data-d="-1" aria-label="Une nuit de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="f-n"></output><button type="button" data-h="nuits" data-d="1" aria-label="Une nuit de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div><small id="f-ret"></small></div>
-      <div class="ff"><span>Golfeurs</span><div class="fv ms"><button type="button" data-h="g" data-d="-1" aria-label="Un golfeur de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="f-g"></output><button type="button" data-h="g" data-d="1" aria-label="Un golfeur de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div><small>Non-golfeurs ensuite</small></div>
+      <div class="ff fpx"><span id="f-plb">Voyageurs</span><button type="button" class="fv fbt" id="f-px" aria-haspopup="dialog" aria-expanded="false" aria-controls="f-pxp" aria-labelledby="f-plb f-g"><output id="f-g"></output><svg class="chv" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 1.5l5 5 5-5"/></svg></button><small id="f-pxs"></small><div class="pop pxp" id="f-pxp" role="dialog" aria-label="Voyageurs" hidden></div></div>
       <button class="fgo" type="submit"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><span>Rechercher</span></button>
     </div></div>
   </form>
@@ -153,14 +153,14 @@
 </section>
 <section id="say">
   <div class="in">
-    <p class="eyebrow">Notre métier</p>
-    <div>
-      <p class="big" id="sayp">Depuis trente ans, nous composons des voyages de golf <span class="pic"><img src="img/marbella.webp" alt=""></span> un par un. Les bons parcours, aux bonnes heures, <span class="pic"><img src="img/wnavarino.webp" alt=""></span> dans des hôtels que nous connaissons vraiment. Vous n'avez plus qu'à jouer.</p>
-      <div class="nums">
-        <div><b data-n="30">30</b><span>années à organiser des voyages de golf</span></div>
-        <div><b>100<em>%</em></b><span>golf : c'est notre seul métier</span></div>
-        <div><b data-n="2">2</b><span>bureaux, à Lyon et dans le Buckinghamshire</span></div>
-      </div>
+    <div class="sayh">
+      <div><p class="eyebrow">Notre métier</p><h2 class="sayt"><span class="ln"><span>Trente ans</span></span><span class="ln"><span>de voyages de golf.</span></span></h2></div>
+      <p class="big" id="sayp">Nous composons chaque séjour un par un <span class="pic"><img src="img/marbella.webp" alt=""></span> : les bons parcours, aux bonnes heures, dans des hôtels que nous connaissons vraiment <span class="pic"><img src="img/wnavarino.webp" alt=""></span>. Vous n'avez plus qu'à jouer.</p>
+    </div>
+    <div class="nums">
+      <div><span class="nk">Expérience</span><b data-n="30">30</b><span>années à organiser des voyages de golf</span></div>
+      <div><span class="nk">Spécialité</span><b>100<small>%</small></b><span>golf : c'est notre seul métier</span></div>
+      <div><span class="nk">Bureaux</span><b data-n="2">2</b><span>à Lyon et dans le Buckinghamshire</span></div>
     </div>
   </div>
 </section>
@@ -192,15 +192,15 @@
 <section id="mesure" class="sec-l">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">Sur mesure</p><h2><span class="ln"><span>Composez-le</span></span><span class="ln"><span><em>comme vous l'aimez.</em></span></span></h2></div>
-      <p class="si">Cinq choix, et votre carnet de route se dessine sous vos yeux, jour par jour. Un conseiller l'affine ensuite avec vous.</p>
+      <div><p class="eyebrow">Devis express</p><h2><span class="ln"><span>Votre séjour sur mesure,</span></span><span class="ln"><span>en cinq questions.</span></span></h2></div>
+      <p class="si">Destination, dates, parcours, voyageurs et niveau d'hôtel : l'estimation et le programme jour par jour se mettent à jour à chaque choix. Un conseiller reprend ensuite la proposition avec vous.</p>
     </div>
     <div class="cfg">
       <div id="qs">
         <div class="q"><h4 id="m-dq"><i>01</i>Où souhaitez-vous jouer ?</h4><div class="sel lg" id="m-dest" data-lab="m-dq"></div><p class="hint" id="m-dh"></p></div>
         <div class="q"><h4><i>02</i>Quand partez-vous ?</h4>
           <div class="qr">
-            <label class="qb"><span>Départ</span><span class="fv"><span id="m-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="1"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></span><input class="dti" type="date" id="m-date" aria-label="Date de départ"></label>
+            <div class="qb qdt"><span id="m-dlb">Départ</span><button type="button" class="fv fbt" id="m-dt" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-cal" aria-labelledby="m-dlb m-dl"><span id="m-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="3"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></button><input type="hidden" id="m-date"><div class="pop cal" id="m-cal" role="dialog" aria-label="Choisir la date de départ" hidden></div></div>
             <div class="qb"><span>Nuits sur place</span><div class="fv ms"><button type="button" data-k="nuits" data-d="-1" aria-label="Une nuit de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="o-nuits"></output><button type="button" data-k="nuits" data-d="1" aria-label="Une nuit de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div>
           </div>
           <p class="hint" id="m-ret"></p>
@@ -241,12 +241,12 @@
       <figure class="af"><img src="img/kclub.webp" alt="Le K Club, en Irlande"><figcaption>Le K Club, Irlande</figcaption></figure>
       <div class="at">
         <p class="eyebrow">L'agence</p>
-        <h2><span class="ln"><span>Des golfeurs,</span></span><span class="ln"><span><em>pour des golfeurs.</em></span></span></h2>
+        <h2><span class="ln"><span>Des golfeurs,</span></span><span class="ln"><span class="h2b">pour des golfeurs.</span></span></h2>
         <p>Depuis 30 ans, notre seul objectif : vous faire vivre pleinement votre passion. Une équipe franco-britannique, entre Lyon et le Buckinghamshire, qui connaît chaque parcours qu'elle vous propose.</p>
         <dl>
-          <div><dt>Groupes et entreprises</dt><dd>Pro-am, séminaire, sortie de club : de 8 à 80 joueurs, nous gérons tout.</dd></div>
-          <div><dt>Programme fidélité</dt><dd>Chaque voyage vous rapproche du suivant, avec des avantages qui grandissent à chaque départ.</dd></div>
-          <div><dt>Garanties</dt><dd>Agence immatriculée, paiement sécurisé. Votre voyage est protégé du premier acompte au retour.</dd></div>
+          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="6" r="2.4"/><circle cx="14" cy="7.5" r="1.9"/><path d="M2.5 16c0-3 2-5 4.5-5s4.5 2 4.5 5M11.5 16c0-2.3 1.2-4 2.8-4s2.9 1.7 2.9 4"/></svg></span><dt>Groupes et entreprises</dt><dd>Pro-am, séminaire, sortie de club : de 8 à 80 joueurs, nous gérons tout.</dd></div>
+          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M10 2.5l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L2.8 7.7l5-.6z"/></svg></span><dt>Programme fidélité</dt><dd>Chaque voyage vous rapproche du suivant, avec des avantages qui grandissent à chaque départ.</dd></div>
+          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M10 2l6 2.5v5c0 3.8-2.6 6.6-6 8-3.4-1.4-6-4.2-6-8v-5z"/><path d="M7.2 10l2 2 3.8-4"/></svg></span><dt>Garanties</dt><dd>Agence immatriculée, paiement sécurisé. Votre voyage est protégé du premier acompte au retour.</dd></div>
         </dl>
       </div>
     </div>
@@ -274,7 +274,7 @@
 <footer id="ft">
   <div class="fts" id="fts">
     <div class="ftsw" id="ft-sw" aria-hidden="true"><svg class="ftarc" viewBox="0 0 1200 360" fill="none" preserveAspectRatio="xMidYMax meet"><path id="ft-arc" stroke="rgba(255,255,255,.28)" stroke-width="1"/><path id="ft-tr" stroke="rgba(255,255,255,.4)" stroke-width="1" stroke-dasharray="2 8" stroke-linecap="round"/><circle id="ft-b" r="5" fill="#fff"/><path d="M0 330H1200" stroke="rgba(255,255,255,.12)"/><g id="ft-fl" opacity="0"><path d="M1060 330V268" stroke="#fff" stroke-width="1.4"/><path d="M1060 268l26 8-26 8z" fill="#fff"/><ellipse cx="1060" cy="330" rx="9" ry="2.5" fill="rgba(255,255,255,.5)"/></g></svg></div>
-    <div class="in ftq"><p class="eyebrow">Le dernier trou</p><p class="ftbig"><span class="ln"><span>Le prochain départ,</span></span><span class="ln"><span><em>c'est vous qui le choisissez.</em></span></span></p><div class="ftca"><a class="btn w" href="#mesure">Demander un devis express <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div></div>
+    <div class="in ftq"><div class="ftqc"><p class="eyebrow">Le dernier trou</p><p class="ftbig"><span class="ln"><span>Le prochain départ,</span></span><span class="ln"><span class="h2b">c'est vous qui le choisissez.</span></span></p><p class="ftsub">Une destination en tête, ou seulement des dates ? Un conseiller vous répond du lundi au vendredi, de 9h à 18h.</p><div class="ftca"><a class="btn w" href="#mesure">Demander un devis express <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div></div></div>
   </div>
   <div class="in">
     <div class="ftt">
@@ -306,7 +306,7 @@
         <li>Bureau au Royaume-Uni, Buckinghamshire</li>
       </ul></div>
     </div>
-    <div class="ftw" aria-hidden="true"><span>A Golfing</span> <em>Experience</em></div>
+    <div class="ftw" id="ftw" aria-hidden="true"><span>A Golfing</span> <em>Experience</em><div class="ftg"><i class="ftg-l"></i><i class="ftg-h"></i><i class="ftg-f"><b></b></i><i class="ftg-b"></i></div></div>
     <div class="ftb"><span><span>© <span id="yr">2026</span> A Golfing Experience</span><span>Immatriculation Atout France IM069100107</span></span><span class="ftlg"><button type="button" data-legal="ml">Mentions légales</button><button type="button" data-legal="cgv">Conditions de vente</button><button type="button" data-legal="pc">Confidentialité</button><button type="button" data-legal="ck">Cookies et données</button><span>Version de démonstration</span></span></div>
   </div>
 </footer>
@@ -375,12 +375,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const locOf=o=>{const c=(A.DEST[o.dest]||{}).country||'',p=(o.place||'').trim();if(!p)return DN(o.dest)+(c&&c!==DN(o.dest)?' · '+c:'');return p.includes(c)||!c||c==='Maurice'||c==='Caraïbes'?p.replace(/,\s*/g,' · '):`${p.split(',')[0]} · ${c}`};
 const gallery=o=>{const L=[o.img,...(Array.isArray(o.photos)?o.photos:[])].filter(Boolean);return[...new Set(L)]};
 const basePP=o=>+o.nights<=3?o.price*7/3*.62:o.price;
-const cfgOf_=(o,g=2)=>({dest:o.dest,hotel:o.name,img:o.img,offerId:o.id,nights:+o.nights||7,tours:Math.min(+o.nights||7,parseInt(o.golf)||5),std:'5',basePP:basePP(o),board:o.board,pax:{g,n:0},opts:{transfer:1}});
+const cfgOf_=(o,g=2)=>({dest:o.dest,hotel:o.name,img:o.img,offerId:o.id,nights:+o.nights||7,tours:Math.min(+o.nights||7,parseInt(o.golf)||5),std:'5',basePP:basePP(o),board:o.board,pax:{g,n:H.n||0,k:H.k||0},opts:{transfer:1}});
 const validStart=(o,want)=>{const ms=minStart(),f=o.from&&o.from>ms?o.from:ms,t=toOf(o);let s=want&&want>=f?want:f;if(t&&s>t)s=t>=ms?f:ms;if(t&&s>t)s=ms;return s};
 
 /* ---------- état ---------- */
 const S={dest:'algarve',start:startDef(),nuits:7,tours:5,g:2,n:0,std:'5'};
-const H={where:null,env:'',start:S.start,nuits:7,g:2};
+const H={where:null,env:'',start:S.start,nuits:7,g:2,n:0,k:0};
 const F={q:'',dest:'',env:'',bud:'',dur:'',mon:'',sort:'rec'};
 let OF=[];/* offres publiées */
 
@@ -396,7 +396,7 @@ function Sel(el,o){
   const items=()=>$$('[role=option]',L);
   const draw=()=>{let g=null;L.innerHTML=opts.map((x,i)=>{const h=x.g&&x.g!==g?`<div class="pg" role="presentation">${esc(x.g)}</div>`:'';g=x.g||g;return h+`<div role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${String(x.v)===String(val)}" class="${x.dis?'dis':''}"><span><b>${esc(x.l)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${x.n!=null?`<em>${x.n}</em>`:''}<i aria-hidden="true"></i></div>`}).join('')};
   const hi=i=>{const it=items();if(!it.length)return;act=clamp(i,0,it.length-1);it.forEach((x,k)=>x.classList.toggle('on',k===act));L.setAttribute('aria-activedescendant',it[act].id);const r=it[act];const top=r.offsetTop,bot=top+r.offsetHeight;if(top<L.scrollTop+8)L.scrollTop=top-8;else if(bot>L.scrollTop+L.clientHeight-8)L.scrollTop=bot-L.clientHeight+8};
-  const show=on=>{if(on===open)return;open=on;if(on){SELS.forEach(s=>s!==api&&s.close());draw();L.hidden=false;el.classList.add('op');b.setAttribute('aria-expanded','true');
+  const show=on=>{if(on===open)return;open=on;if(on){SELS.forEach(s=>s!==api&&s.close());POPS.forEach(p=>p.close());draw();L.hidden=false;el.classList.add('op');b.setAttribute('aria-expanded','true');
       const r=el.getBoundingClientRect();el.classList.toggle('up',innerHeight-r.bottom<300&&r.top>innerHeight-r.bottom);
       hi(Math.max(0,opts.findIndex(x=>String(x.v)===String(val))));L.focus({preventScroll:true});if(ON)G.fromTo(L,{opacity:0,y:el.classList.contains('up')?8:-8},{opacity:1,y:0,duration:.35,ease:'power3.out'})}
     else{L.hidden=true;el.classList.remove('op');b.setAttribute('aria-expanded','false')}};
@@ -493,7 +493,7 @@ function fqDraw(){const q=fq.value,R=q.trim()?suggest(q,{h:4,d:6,e:0}):{H:[],D:d
     if(R.H.length)h+='<div class="pg">Hôtels</div>'+R.H.map(o=>`<div role="option" class="po ph" data-t="h" data-v="${o.id}"><span class="pt">${pic(o.img,'')}</span><span><b>${hiTxt(o.name,q)}</b><small>${esc(locOf(o))}</small></span><em>${n0(o.price)} €</em></div>`).join('');
     if(!h)h=`<div class="pz0">Aucune destination pour « ${esc(q)} ». Lancez la recherche : nous chercherons dans tous les séjours.</div>`}
   fql.innerHTML=h;fqAct=-1;$$('.po',fql).forEach((x,i)=>x.id='f-qo'+i)}
-const fqShow=on=>{fql.hidden=!on;fq.setAttribute('aria-expanded',on);fq.closest('.ff').classList.toggle('op',on);if(on){SELS.forEach(s=>s.close());fqDraw();if(ON)G.fromTo(fql,{opacity:0,y:-8},{opacity:1,y:0,duration:.35,ease:'power3.out'})}};
+const fqShow=on=>{fql.hidden=!on;fq.setAttribute('aria-expanded',on);fq.closest('.ff').classList.toggle('op',on);if(on){SELS.forEach(s=>s.close());POPS.forEach(p=>p.close());fqDraw();if(ON)G.fromTo(fql,{opacity:0,y:-8},{opacity:1,y:0,duration:.35,ease:'power3.out'})}};
 const fqHi=i=>{const L=$$('.po',fql);if(!L.length)return;fqAct=(i+L.length)%L.length;L.forEach((x,k)=>x.classList.toggle('on',k===fqAct));fq.setAttribute('aria-activedescendant',L[fqAct].id);L[fqAct].scrollIntoView({block:'nearest'})};
 function fqPick(el){const t=el.dataset.t,v=el.dataset.v;fqShow(false);
   if(t==='h'){openHotel(v);return}
@@ -507,21 +507,74 @@ fq.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(
 fql.addEventListener('pointerdown',e=>{const o=e.target.closest('.po');if(o){e.preventDefault();fqPick(o)}});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.fq'))fqShow(false)});
 $('#f-qc').onclick=()=>{fq.value='';H.where=null;$('#f-qc').hidden=true;$('#f-qs').textContent='Toutes destinations';fq.focus()};
-const fd=$('#f-date');fd.min=minStart();
+/* ---------- calendrier sur mesure (popover arrondi, deux mois, retour calculé) ---------- */
+const DW=['L','M','M','J','V','S','D'];
+const PV='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2L4 7l5 5"/></svg>',NX_='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 2l5 5-5 5"/></svg>';
+const POPS=[];const popsClose=x=>POPS.forEach(p=>p!==x&&p.close());
+function Cal(btn,pop,o){let open=false,m0=null;
+  const mOf=s=>{const d=U.parse(s);return new Date(d.getFullYear(),d.getMonth(),1,12)};
+  const nMon=()=>innerWidth>=760?2:1;
+  const month=(base,k)=>{const f=new Date(base.getFullYear(),base.getMonth()+k,1,12),y=f.getFullYear(),mo=f.getMonth(),dim=new Date(y,mo+1,0).getDate(),lead=(f.getDay()+6)%7;
+    const st=o.get(),en=endOf(st,o.nights()),mn=o.min(),mx=o.max?o.max():'',td=U.iso(U.today());let h='';
+    for(let i=0;i<lead;i++)h+='<span class="cx"></span>';
+    for(let d=1;d<=dim;d++){const s=`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,dis=s<mn||(mx&&s>mx);
+      const c=[dis?'pa':'',s===st?'on':'',s>st&&s<en?'rg':'',s===en?'en':'',s===td?'td':''].filter(Boolean).join(' ');
+      h+=`<button type="button" class="cd ${c}" data-cd="${s}" ${dis?'disabled':''} aria-pressed="${s===st}" aria-label="${longD(s)}${s===en?', retour':''}">${d}</button>`}
+    return `<div class="cm"><p class="cmt">${MOL[mo].replace(/^./,c=>c.toUpperCase())} <span>${y}</span></p><div class="cgd">${DW.map(x=>`<span class="dw">${x}</span>`).join('')}${h}</div></div>`};
+  const draw=()=>{const st=o.get(),en=endOf(st,o.nights()),lo=mOf(o.min()),hi=new Date(lo.getFullYear(),lo.getMonth()+17,1,12);if(!m0)m0=mOf(st);if(m0<lo)m0=lo;
+    const n=nMon();pop.innerHTML=`<div class="calh"><button type="button" class="cnv" data-cm="-1" aria-label="Mois précédent" ${m0<=lo?'disabled':''}>${PV}</button><p>Choisissez votre départ</p><button type="button" class="cnv" data-cm="1" aria-label="Mois suivant" ${m0>=hi?'disabled':''}>${NX_}</button></div>
+    <div class="calm">${Array.from({length:n},(_,k)=>month(m0,k)).join('')}</div>
+    <div class="calf"><div class="cft"><span><small>Départ</small><b>${esc(U.fmtDS(st))}</b></span><i>${AR}</i><span><small>Retour</small><b>${esc(U.fmtDS(en))}</b></span><em>${pl(o.nights(),'nuit')}</em></div><button type="button" class="cok" data-cok>Valider</button></div>`};
+  const show=on=>{if(on===open)return;open=on;btn.setAttribute('aria-expanded',on);const ff=btn.closest('.ff,.qb');ff&&ff.classList.toggle('op',on);
+    if(on){popsClose(api);SELS.forEach(s=>s.close());m0=null;draw();pop.hidden=false;place(pop,btn);if(ON)G.fromTo(pop,{opacity:0,y:pop.classList.contains('up')?10:-10},{opacity:1,y:0,duration:.35,ease:'power3.out'});const f=$('.cd.on',pop)||$('.cd:not([disabled])',pop);f&&f.focus({preventScroll:true})}
+    else pop.hidden=true};
+  btn.addEventListener('click',()=>show(!open));
+  pop.addEventListener('click',e=>{const c=e.target.closest('[data-cd]');if(c){o.set(c.dataset.cd);draw();const f=$(`[data-cd="${c.dataset.cd}"]`,pop);f&&f.focus({preventScroll:true});return}
+    const m=e.target.closest('[data-cm]');if(m){m0=new Date(m0.getFullYear(),m0.getMonth()+ +m.dataset.cm,1,12);draw();return}
+    if(e.target.closest('[data-cok]')){show(false);btn.focus({preventScroll:true})}});
+  pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);btn.focus();return}
+    const c=e.target.closest('[data-cd]');if(!c)return;const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(!mv)return;e.preventDefault();
+    const t=U.iso(U.addDays(U.parse(c.dataset.cd),mv));let f=$(`[data-cd="${t}"]`,pop);if(!f){m0=new Date(m0.getFullYear(),m0.getMonth()+(mv>0?1:-1),1,12);draw();f=$(`[data-cd="${t}"]`,pop)}f&&!f.disabled&&f.focus()});
+  document.addEventListener('pointerdown',e=>{if(open&&!pop.contains(e.target)&&!btn.contains(e.target))show(false)});
+  const api={close:()=>show(false),redraw:()=>{if(open)draw()}};POPS.push(api);return api}
+/* place un popover au-dessus du champ s'il manque de la place en dessous */
+function place(pop,anchor){pop.classList.remove('up');const r=anchor.getBoundingClientRect(),h=pop.offsetHeight+40,below=innerHeight-r.bottom,above=r.top-90;
+  if(innerWidth>980&&below<h&&above>h){pop.classList.add('up');return}
+  if(below<h){const dy=Math.min(r.top-90,h-below);if(dy>0){const y=scrollY+dy;window.lenis?lenis.scrollTo(y,{duration:.6}):scrollTo({top:y,behavior:RM?'auto':'smooth'})}}}
+
+/* voyageurs : golfeurs, non-golfeurs, enfants */
+const PXL={g:['Golfeurs','Green fees et départs réservés',1,40],n:['Non-golfeurs','Même séjour, sans green fees',0,20],k:['Enfants','Moins de 12 ans, tarif sur demande',0,10]};
+const paxTxt=(g,n,k)=>[n?pl(n,'non-golfeur'):'',k?pl(k,'enfant'):''].filter(Boolean).join(' · ');
+const MI='<svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg>',PL='<svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg>';
+function Pax(btn,pop,o){let open=false;
+  const draw=()=>{pop.innerHTML=Object.entries(PXL).map(([k,x])=>{const v=H[k];return `<div class="pxr"><span><b>${x[0]}</b><small>${x[1]}</small></span><div class="ms"><button type="button" data-px="${k}" data-d="-1" aria-label="${x[0]} : un de moins" ${v<=x[2]?'disabled':''}>${MI}</button><output aria-live="polite">${v}</output><button type="button" data-px="${k}" data-d="1" aria-label="${x[0]} : un de plus" ${v>=x[3]?'disabled':''}>${PL}</button></div></div>`}).join('')+
+    `<div class="pxf"><small>${H.k?'L\'âge des enfants se précise ensuite avec votre conseiller.':'Chambres et lits d\'appoint ajustés par votre conseiller.'}</small><button type="button" class="cok" data-cok>Valider</button></div>`};
+  const show=on=>{if(on===open)return;open=on;btn.setAttribute('aria-expanded',on);const ff=btn.closest('.ff');ff&&ff.classList.toggle('op',on);
+    if(on){popsClose(api);SELS.forEach(s=>s.close());draw();pop.hidden=false;place(pop,btn);if(ON)G.fromTo(pop,{opacity:0,y:pop.classList.contains('up')?10:-10},{opacity:1,y:0,duration:.35,ease:'power3.out'});const f=$('button:not([disabled])',pop);f&&f.focus({preventScroll:true})}else pop.hidden=true};
+  btn.addEventListener('click',()=>show(!open));
+  pop.addEventListener('click',e=>{const b=e.target.closest('[data-px]');if(b){const k=b.dataset.px,x=PXL[k];H[k]=clamp(H[k]+ +b.dataset.d,x[2],x[3]);o.change();draw();const f=$(`[data-px="${k}"][data-d="${b.dataset.d}"]`,pop);const g=f&&!f.disabled?f:$(`[data-px="${k}"]:not([disabled])`,pop);g&&g.focus({preventScroll:true});return}
+    if(e.target.closest('[data-cok]')){show(false);btn.focus({preventScroll:true})}});
+  pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);btn.focus()}});
+  document.addEventListener('pointerdown',e=>{if(open&&!pop.contains(e.target)&&!btn.contains(e.target))show(false)});
+  const api={close:()=>show(false)};POPS.push(api);return api}
+
+const fd=$('#f-date');let fCal=null;
 function drawFind(){
   fd.value=H.start;$('#f-dl').textContent=U.fmtDS(H.start);$('#f-dy').textContent=U.parse(H.start).getFullYear();
   $('#f-n').textContent=pl(H.nuits,'nuit');$('#f-g').textContent=pl(H.g,'golfeur');
+  $('#f-pxs').textContent=paxTxt(H.g,H.n,H.k)||'Non-golfeurs, enfants';
   $('#f-ret').textContent='Retour le '+U.fmtDS(endOf(H.start,H.nuits));
-  $$('#find [data-h]').forEach(b=>{const k=b.dataset.h,d=+b.dataset.d;b.disabled=k==='nuits'?(d<0?H.nuits<=2:H.nuits>=14):(d<0?H.g<=1:H.g>=40)});}
+  $$('#find [data-h]').forEach(b=>{const d=+b.dataset.d;b.disabled=d<0?H.nuits<=2:H.nuits>=14});
+  fCal&&fCal.redraw();}
+fCal=Cal($('#f-dt'),$('#f-cal'),{get:()=>H.start,set(v){H.start=v<minStart()?minStart():v;S.start=H.start;drawFind();draw()},nights:()=>H.nuits,min:minStart});
+Pax($('#f-px'),$('#f-pxp'),{change(){drawFind()}});
 drawFind();
 const picker=i=>{try{i.showPicker&&i.showPicker()}catch(e){}};
-fd.addEventListener('click',()=>picker(fd));
-fd.addEventListener('change',()=>{if(fd.value){H.start=fd.value<minStart()?minStart():fd.value}drawFind()});
-$('#find').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,d=+b.dataset.d;
-  if(k==='nuits')H.nuits=clamp(H.nuits+d,2,14);else H.g=clamp(H.g+d,1,40);drawFind()});
+$('#find').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const d=+b.dataset.d;
+  H.nuits=clamp(H.nuits+d,2,14);drawFind()});
 $('#find').addEventListener('submit',e=>{e.preventDefault();fqShow(false);
   const w=H.where,q=!w&&fq.value.trim()?fq.value.trim():'';
-  Object.assign(S,{start:H.start,nuits:H.nuits,g:H.g});if(w&&w.t==='d')S.dest=w.v;S.tours=Math.min(S.nuits,S.nuits>=7?5:S.nuits);draw();
+  Object.assign(S,{start:H.start,nuits:H.nuits,g:H.g,n:H.n});if(w&&w.t==='d')S.dest=w.v;S.tours=Math.min(S.nuits,S.nuits>=7?5:S.nuits);draw();
   const b0={q,dest:w?(w.t==='d'?'d:':'c:')+w.v:'',env:H.env,dur:H.nuits<=4?'we':'',mon:H.start.slice(0,7)},T=[b0,{...b0,mon:''},{...b0,mon:'',dur:''},{...b0,mon:'',dur:'',env:''}];
   let pk=b0;for(const t of T){Object.assign(F,{q:'',dest:'',env:'',bud:'',dur:'',mon:''},t);if(catList().length){pk=t;break}}
   if(pk!==b0)setTimeout(()=>toast('Aucun séjour pour ces critères exacts : voici les plus proches.'),700);applyF(pk,true)});
@@ -645,16 +698,16 @@ const FR={m:{lon0:-19,lon1:39,lat0:26,lat1:58,W:1000,latc:42,ox:0,oy:0},
 Object.values(FR).forEach(f=>{f.c=Math.cos(f.latc*Math.PI/180);f.k=f.W/((f.lon1-f.lon0)*f.c);f.H=(f.lat1-f.lat0)*f.k});
 const frOf=(lat,lng)=>['hi','mu'].find(k=>{const f=FR[k];return lng>=f.lon0-.5&&lng<=f.lon1+.5&&lat>=f.lat0-.5&&lat<=f.lat1+.5})||'m';
 const proj=(lat,lng)=>{const f=FR[frOf(lat,lng)];return[f.ox+(lng-f.lon0)*f.c*f.k,f.oy+(f.lat1-lat)*f.k]};
-const VB0={x:0,y:0,w:1000,h:742};let VB={...VB0},dOn='algarve';
+const DOPEN=new Set();const VB0={x:0,y:0,w:1000,h:742};let VB={...VB0},dOn='algarve';
 {let g='';for(let lo=-15;lo<=35;lo+=5){const x=(lo-FR.m.lon0)*FR.m.c*FR.m.k;g+=`M${x.toFixed(1)} 0V742`}for(let la=30;la<=55;la+=5){const y=(FR.m.lat1-la)*FR.m.k;g+=`M0 ${y.toFixed(1)}H1000`}
  const ins=['hi','mu'].map(k=>{const f=FR[k];return `<g class="ins" data-f="${k}" transform="translate(${f.ox} ${f.oy})"><rect x="-8" y="-8" width="${(f.W+16).toFixed(0)}" height="${(f.H+16).toFixed(0)}" rx="2"/><text x="-8" y="-16">${f.t}</text><path class="land" d="${f.d}"/></g>`}).join('');
- $('#dmf').innerHTML=`<svg id="msv" viewBox="0 0 1000 742" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><pattern id="mdt" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".95" fill="rgba(199,214,243,.34)"/></pattern><radialGradient id="mgl" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1652a8" stop-opacity=".35"/><stop offset="1" stop-color="#042662" stop-opacity="0"/></radialGradient></defs><rect width="1000" height="742" fill="url(#mgl)"/><path class="grat" d="${g}"/><path class="land" d="${MAPD.m}"/>${ins}</svg>
+ $('#dmf').innerHTML=`<svg id="msv" viewBox="0 0 1000 742" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="mdt" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".95" fill="rgba(199,214,243,.34)"/></pattern><linearGradient id="mlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a74c8" stop-opacity=".42"/><stop offset="1" stop-color="#16489a" stop-opacity=".3"/></linearGradient><radialGradient id="mgl" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1652a8" stop-opacity=".35"/><stop offset="1" stop-color="#042662" stop-opacity="0"/></radialGradient></defs><rect width="1000" height="742" fill="url(#mgl)"/><path class="grat" d="${g}"/><path class="land0" d="${MAPD.m}"/><path class="land" d="${MAPD.m}"/>${ins}</svg>
  <div class="mzc"><button type="button" data-z="1" aria-label="Zoomer">+</button><button type="button" data-z="-1" aria-label="Dézoomer">−</button><button type="button" data-z="0" aria-label="Vue d'ensemble"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9"/></svg></button></div>`}
 const msv=$('#msv'),dml=$('#dml');
 const destPts=()=>dkeys().filter(k=>A.DEST[k]&&A.DEST[k].lat!=null).map(k=>{const D=A.DEST[k],[x,y]=proj(D.lat,D.lng);const L=OF.filter(o=>o.dest===k);return{k,x,y,n:L.length,min:L.length?Math.min(...L.map(o=>o.price)):0}});
-function layMarkers(){const r=$('#dmf').getBoundingClientRect(),sx=r.width/VB.w||1,P=destPts().filter(p=>p.n||p.k===dOn);
+function layMarkers(){const r=$('#dmf').getBoundingClientRect(),sx=Math.max(r.width/VB.w,r.height/VB.h)||1,ox=(r.width-VB.w*sx)/2,oy=(r.height-VB.h*sx)/2,P=destPts().filter(p=>p.n||p.k===dOn);
   /* regroupe les points trop proches à l'échelle courante */
-  const C=[];P.forEach(p=>{const X=(p.x-VB.x)*sx,Y=(p.y-VB.y)*sx;const c=C.find(c=>Math.hypot(c.X-X,c.Y-Y)<34&&!c.pts.some(q=>q.k===dOn)&&p.k!==dOn);if(c){c.pts.push(p);c.X=(c.X*(c.pts.length-1)+X)/c.pts.length;c.Y=(c.Y*(c.pts.length-1)+Y)/c.pts.length}else C.push({X,Y,pts:[p]})});
+  const C=[];P.forEach(p=>{const X=ox+(p.x-VB.x)*sx,Y=oy+(p.y-VB.y)*sx;const c=C.find(c=>Math.hypot(c.X-X,c.Y-Y)<34&&!c.pts.some(q=>q.k===dOn)&&p.k!==dOn);if(c){c.pts.push(p);c.X=(c.X*(c.pts.length-1)+X)/c.pts.length;c.Y=(c.Y*(c.pts.length-1)+Y)/c.pts.length}else C.push({X,Y,pts:[p]})});
   dml.innerHTML=C.map(c=>{const n=c.pts.reduce((s,p)=>s+p.n,0),one=c.pts.length===1,p=c.pts[0];const out=c.X<-20||c.Y<-20||c.X>r.width+20||c.Y>r.height+20;if(out)return'';
     return one?`<button type="button" class="mk${p.k===dOn?' on':''}${p.n?'':' z'}" data-d="${p.k}" style="left:${c.X}px;top:${c.Y}px" aria-label="${esc(DN(p.k))}, ${pl(p.n,'séjour')}"><span class="mkd"><b>${p.n||''}</b></span><span class="mkl"><b>${esc(DN(p.k))}</b>${p.min?`<small>dès ${n0(p.min)} €</small>`:''}</span></button>`
       :`<button type="button" class="mk cl" data-cl="${c.pts.map(p=>p.k).join(',')}" style="left:${c.X}px;top:${c.Y}px" aria-label="${c.pts.map(p=>DN(p.k)).join(', ')} : ${pl(n,'séjour')}"><span class="mkd"><b>${n}</b></span><span class="mkl"><b>${c.pts.map(p=>esc(DN(p.k))).join(' · ')}</b><small>Cliquer pour zoomer</small></span></button>`}).join('')}
@@ -665,7 +718,7 @@ function setVB(v,anim){v.w=clamp(v.w,140,1000);v.h=v.w*742/1000;v.x=clamp(v.x,0,
 const zoomAt=(x,y,w)=>setVB({x:x-w/2,y:y-w*742/1000/2,w},true);
 function focusDest(k,zoom=true){const D=A.DEST[k];if(!D||D.lat==null)return;dOn=k;const f=frOf(D.lat,D.lng),[x,y]=proj(D.lat,D.lng);
   if(zoom){if(f!=='m'){const F_=FR[f];zoomAt(F_.ox+F_.W/2,F_.oy+F_.H/2,Math.max(F_.W,F_.H)*2.2)}else zoomAt(x,y,f==='m'?440:300)}
-  layMarkers();drawPanel(k)}
+  layMarkers();drawPanel(k);const li=$$('#dch .dco').find(l=>l.dataset.c===grp(k));if(li&&!DOPEN.has(grp(k)))dcToggle(li,true)}
 dml.addEventListener('click',e=>{const m=e.target.closest('.mk');if(!m)return;if(m.dataset.cl){const ks=m.dataset.cl.split(','),P=destPts().filter(p=>ks.includes(p.k));const xs=P.map(p=>p.x),ys=P.map(p=>p.y);zoomAt((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,Math.max(150,(Math.max(...xs)-Math.min(...xs))*3.2));return}focusDest(m.dataset.d)});
 dml.addEventListener('pointerover',e=>{const m=e.target.closest('.mk[data-d]');if(m&&matchMedia('(hover:hover)').matches&&m.dataset.d!==dOn){dOn=m.dataset.d;drawPanel(dOn);$$('.mk',dml).forEach(x=>x.classList.toggle('on',x===m))}});
 $('#dmf').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const z=+b.dataset.z;if(!z)return setVB({...VB0},true);const w=VB.w*(z>0?.6:1.6);setVB({x:VB.x+VB.w/2-w/2,y:VB.y+VB.h/2-w*742/2000,w},true)});
@@ -682,14 +735,21 @@ function drawPanel(k){const D=A.DEST[k]||{},L=OF.filter(o=>o.dest===k).sort((a,b
   ${L.length?`<ul class="dpl">${L.slice(0,3).map(o=>`<li><a class="dpo" href="#hotel-${esc(o.id)}" data-id="${esc(o.id)}"><span class="ph" data-n="${esc(o.name)}">${pic(o.img,'')}</span><span><b>${esc(o.name)}</b><small>${esc(specOf(o).slice(0,2).join(' · '))}</small></span><em>${n0(o.price)} €</em></a></li>`).join('')}</ul>`:''}
   <div class="dpa">${L.length?`<a class="btn w" href="#cat" data-dk="${k}">Voir ${L.length>1?'les '+L.length+' séjours':'le séjour'} <i>${AR}</i></a>`:''}<a class="lk" href="#mesure" data-d="${k}">Sur mesure ${AR}</a></div></div>`;
   if(ON)G.fromTo('#dpn .dpb>*,#dpn .dph img',{opacity:0,y:12},{opacity:1,y:0,duration:.6,stagger:.04,ease:'power3.out',overwrite:true});
-  $$('#dch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===k))}
+  $$('#dch button[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===k))}
 $('#dpn').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if(a){e.preventDefault();applyF({dest:'d:'+a.dataset.dk},true)}});
 function drawDest(){
   const ks=dkeys(),cs_=[...new Set(ks.map(grp))];
-  $('#dch').innerHTML=cs_.map(c=>{const kk=ks.filter(k=>grp(k)===c);return `<li><span>${esc(c)}</span><div>${kk.map(k=>{const n=OF.filter(o=>o.dest===k).length;return `<button type="button" data-d="${k}" aria-pressed="${k===dOn}">${esc(DN(k))}<sup>${n||''}</sup></button>`}).join('')}</div></li>`}).join('');
+  if(!DOPEN.size)DOPEN.add(grp(dOn));
+  const item=(c,i)=>{const kk=ks.filter(k=>grp(k)===c),L=OF.filter(o=>grp(o.dest)===c),op=DOPEN.has(c),mn=L.length?Math.min(...L.map(o=>o.price)):0;
+    return `<li class="dco${op?' op':''}" data-c="${esc(c)}" style="order:${i}"><button type="button" class="dct" aria-expanded="${op}" aria-controls="dc-${i}"><span class="dcn">${esc(c)}</span><span class="dcm">${pl(kk.length,'destination')} · ${L.length?pl(L.length,'séjour'):'sur mesure'}</span>${mn?`<span class="dcp">dès ${n0(mn)} €</span>`:''}${CHV}</button>
+    <div class="dcb" id="dc-${i}" ${op?'':'hidden'}><div class="dcg">${kk.map(k=>{const M=OF.filter(o=>o.dest===k),n=M.length,m=n?Math.min(...M.map(o=>o.price)):0;return `<button type="button" data-d="${k}" aria-pressed="${k===dOn}"><b>${esc(DN(k))}</b><small>${n?pl(n,'séjour')+' · dès '+n0(m)+' €':'Sur mesure'}</small></button>`}).join('')}</div></div></li>`};
+  $('#dch').innerHTML=[0,1].map(j=>`<li class="dcol"><ul>${cs_.map((c,i)=>i%2===j?item(c,i):'').join('')}</ul></li>`).join('');
   $('#ft-d').innerHTML=ks.filter(k=>OF.some(o=>o.dest===k)).slice(0,9).map(k=>`<li><a href="#cat" data-dk="${k}">${esc(DN(k))}</a></li>`).join('')+'<li><a href="#dest">Toutes les destinations</a></li>';
   layMarkers();drawPanel(dOn)}
-$('#dch').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b)focusDest(b.dataset.d)});
+const dcToggle=(li,on)=>{const c=li.dataset.c,b=$('.dct',li),bd=$('.dcb',li);on=on??!DOPEN.has(c);on?DOPEN.add(c):DOPEN.delete(c);li.classList.toggle('op',on);b.setAttribute('aria-expanded',on);
+  if(on){bd.hidden=false;if(ON)G.fromTo(bd,{height:0,opacity:0},{height:'auto',opacity:1,duration:.45,ease:'power3.out',clearProps:'height',onComplete:()=>window.ScrollTrigger&&ST.refresh()})}
+  else if(ON)G.to(bd,{height:0,opacity:0,duration:.3,ease:'power2.in',onComplete(){bd.hidden=true;G.set(bd,{clearProps:'height,opacity'});window.ScrollTrigger&&ST.refresh()}});else bd.hidden=true};
+$('#dch').addEventListener('click',e=>{const t=e.target.closest('.dct');if(t)return dcToggle(t.closest('.dco'));const b=e.target.closest('button[data-d]');if(b)focusDest(b.dataset.d)});
 $('#ft-d').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if(a){e.preventDefault();applyF({dest:'d:'+a.dataset.dk},true)}});
 
 /* ---------- carnet sur mesure ---------- */
@@ -699,7 +759,7 @@ const mdSel=Sel($('#m-dest'),{change(v){pickDest(v)}});
 function drawComposerDest(){const ks=dkeys();mdSel.opts(ks.map(k=>{const h=hot(k);return{v:k,l:DN(k),g:grp(k),s:h.id?h.name:'Sur mesure',n:null}}));mdSel.set(S.dest)}
 const md=$('#m-date');md.min=minStart();
 let shownP=0,first=true;
-const cfgOf=()=>{const h=hot(S.dest);return{dest:S.dest,hotel:h.name,img:h.img,offerId:h.id,nights:S.nuits,tours:S.tours,std:S.std,basePP:h.base,board:h.board,pax:{g:S.g,n:S.n},opts:{transfer:1},room:'double'}};
+const cfgOf=()=>{const h=hot(S.dest);return{dest:S.dest,hotel:h.name,img:h.img,offerId:h.id,nights:S.nuits,tours:S.tours,std:S.std,basePP:h.base,board:h.board,pax:{g:S.g,n:S.n,k:H.k||0},opts:{transfer:1},room:'double'}};
 $('.chips[data-k=std]').innerHTML=[['5','5 étoiles'],['4','4 étoiles']].map(a=>`<button class="chip" type="button" data-v="${a[0]}" aria-pressed="false">${a[1]}<small>${a[0]==='5'?'le grand confort':'l\'essentiel bien fait'}</small></button>`).join('');
 function draw(){
   if(!A.DEST[S.dest])S.dest='algarve';
@@ -726,9 +786,9 @@ function draw(){
   if(ON&&!first){const o={v:shownP};G.to(o,{v:q.total,duration:.8,ease:'power2.out',overwrite:true,onUpdate(){$('#b-p').textContent=n0(Math.round(o.v/5)*5)}});
     G.fromTo('#days li',{opacity:0,x:12},{opacity:1,x:0,duration:.45,stagger:.025,ease:'power2.out',overwrite:true})}
   else $('#b-p').textContent=n0(q.total);
-  shownP=q.total;first=false;}
+  shownP=q.total;first=false;mCal&&mCal.redraw();}
 const pickDest=k=>{if(!A.DEST[k])return;S.dest=k;H.dest=k;const L=OF.filter(o=>o.dest===k);if(L.length&&L.every(o=>+o.nights<=4)&&S.nuits>4){S.nuits=3;S.tours=3}draw()};
-md.addEventListener('click',()=>picker(md));
+var mCal=Cal($('#m-dt'),$('#m-cal'),{get:()=>S.start,set(v){S.start=v<minStart()?minStart():v;H.start=S.start;drawFind();draw()},nights:()=>S.nuits,min:minStart});
 md.addEventListener('change',()=>{if(md.value){S.start=md.value<minStart()?minStart():md.value;H.start=S.start;drawFind()}draw()});
 $('#qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('.sel'))return;
   if(b.dataset.v){const k=b.parentNode.dataset.k;S[k]=b.dataset.v}
@@ -742,6 +802,59 @@ $('#qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 $('#send').addEventListener('click',()=>{const c=cfgOf();delete c.room;window.BK.open({...c,start:S.start})});
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-d]');if(a&&!a.closest('#dml')){pickDest(a.dataset.d)}});
 
+/* ---------- plan du parcours (dessin indicatif, généré de façon déterministe pour chaque offre) ---------- */
+const seedOf=s=>{let h=1779033703^String(s).length;for(let i=0;i<String(s).length;i++){h=Math.imul(h^String(s).charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
+const PLANS={};
+function planOf(id){if(PLANS[id])return PLANS[id];const R=seedOf('plan:'+id),rn=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(rn(a,b+1));
+  /* pars : 4 par 3, 4 par 5, 10 par 4, sans deux par 3 consécutifs */
+  let P;for(let t=0;t<40;t++){P=[3,3,3,3,5,5,5,5,...Array(10).fill(4)];for(let i=P.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[P[i],P[j]]=[P[j],P[i]]}
+    const nine=a=>a.filter(x=>x===3).length===2&&a.filter(x=>x===5).length===2;if(!P.some((p,i)=>p===3&&P[i+1]===3)&&nine(P.slice(0,9))&&P[0]!==3)break}
+  const len=p=>Math.round((p===3?rn(125,195):p===4?rn(300,395):rn(445,525))/5)*5;
+  const H=P.map((p,i)=>({n:i+1,par:p,m:len(p)}));
+  /* deux boucles de neuf trous autour du club-house */
+  const C=[{x:282,y:292,rx:206,ry:214,a0:-.2,dir:-1},{x:718,y:292,rx:206,ry:214,a0:Math.PI+.2,dir:1}];
+  const pt=(c,a,k=1)=>[c.x+Math.cos(a)*c.rx*k,c.y+Math.sin(a)*c.ry*k];
+  [0,1].forEach(L=>{const c=C[L],hs=H.slice(L*9,L*9+9),tot=hs.reduce((s,h)=>s+h.m+90,0);let a=c.a0;
+    hs.forEach(h=>{const span=(h.m+90)/tot*(Math.PI*2-.5),a1=a+.11*c.dir,a2=a+(span-.1)*c.dir,k1=rn(.86,1.08),k2=rn(.86,1.08);
+      h.t=pt(c,a1,k1);h.g=pt(c,a2,k2);const mx=(h.t[0]+h.g[0])/2,my=(h.t[1]+h.g[1])/2,dx=h.g[0]-h.t[0],dy=h.g[1]-h.t[1],dl=Math.hypot(dx,dy)||1;
+      h.dog=h.par===3?0:(R()<.55?0:(R()<.5?-1:1));const off=h.dog*rn(18,34)+(c.x-mx)/dl*0;h.c=[mx-dy/dl*off,my+dx/dl*off];
+      h.b=Array.from({length:ri(1,3)},(_,k)=>{const s=k===0?.92:rn(.45,.8),side=R()<.5?-1:1,bx=h.t[0]+dx*s-dy/dl*side*rn(14,22),by=h.t[1]+dy*s+dx/dl*side*rn(14,22);return[bx,by,rn(9,14),rn(6,9),rn(-40,40)]});
+      a+=span*c.dir})});
+  /* plans d'eau à l'intérieur des boucles */
+  const W=Array.from({length:ri(1,3)},()=>{const c=C[ri(0,1)];return[c.x+rn(-70,70),c.y+rn(-80,80),rn(28,52),rn(20,34),rn(-30,30)]});
+  const near=(h,w)=>{const mx=(h.t[0]+h.g[0])/2,my=(h.t[1]+h.g[1])/2;return Math.hypot(mx-w[0],my-w[1])<w[2]+95};
+  H.forEach(h=>{h.w=W.some(w=>near(h,w));h.nb=h.b.length});
+  /* arbres, à l'écart des fairways */
+  const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+  const T=[];for(let i=0;i<260&&T.length<90;i++){const p=[rn(30,970),rn(30,560)];if(H.some(h=>segD(p,h.t,h.c)<30||segD(p,h.c,h.g)<30)||W.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+12)||Math.hypot(p[0]-500,p[1]-300)<50)continue;T.push([p[0],p[1],rn(5,9)])}
+  return PLANS[id]={H,W,T}}
+const HDESC=h=>{const d=h.dog<0?'vers la gauche':'vers la droite';
+  if(h.par===3)return h.w?'Un par 3 où l\'eau entre en jeu : le choix du club se fait au vent, le green pardonne peu.':`Un par 3 direct vers un green protégé par ${h.nb>1?h.nb+' bunkers':'un bunker'}. Le premier coup fait la différence.`;
+  if(h.par===5)return h.dog?`Un long par 5 qui tourne ${d}. Accessible en trois coups pour la plupart des joueurs, en deux pour les longs frappeurs.`:`Un par 5 droit devant, où la position du deuxième coup prépare une approche plus courte.${h.w?' Attention à l\'eau en chemin.':''}`;
+  return h.dog?`Un par 4 en dog-leg ${d} : un départ placé ouvre le green.${h.w?' L\'eau borde le fairway.':''}`:`Un par 4 droit, fairway généreux, green défendu par ${h.nb>1?h.nb+' bunkers':'un bunker'}.${h.w?' Un plan d\'eau à garder en tête.':''}`};
+function planSVG(pl,sel){const f=n=>n.toFixed(1),E=b=>`<ellipse cx="${f(b[0])}" cy="${f(b[1])}" rx="${f(b[2])}" ry="${f(b[3])}" transform="rotate(${f(b[4])} ${f(b[0])} ${f(b[1])})"/>`;
+  return `<svg class="cpv" viewBox="0 0 1000 590" role="group" aria-label="Plan indicatif des 18 trous">
+  <defs><pattern id="cpd" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".9" fill="rgba(4,38,98,.08)"/></pattern></defs>
+  <rect width="1000" height="590" rx="28" class="cp-bg"/><rect width="1000" height="590" rx="28" fill="url(#cpd)"/>
+  <g class="cp-w">${pl.W.map(E).join('')}</g>
+  <g class="cp-t">${pl.T.map(t=>`<circle cx="${f(t[0])}" cy="${f(t[1])}" r="${f(t[2])}"/>`).join('')}</g>
+  ${pl.H.map(h=>`<g class="cph${h.n===sel?' on':''}" data-hole="${h.n}" tabindex="0" role="button" aria-label="Trou ${h.n}, par ${h.par}, ${h.m} mètres environ" aria-pressed="${h.n===sel}">
+    <path class="cp-hit" d="M${f(h.t[0])} ${f(h.t[1])}Q${f(h.c[0])} ${f(h.c[1])} ${f(h.g[0])} ${f(h.g[1])}"/>
+    <path class="cp-fw${h.par===3?' p3':''}" d="M${f(h.t[0])} ${f(h.t[1])}Q${f(h.c[0])} ${f(h.c[1])} ${f(h.g[0])} ${f(h.g[1])}"/>
+    <g class="cp-b">${h.b.map(E).join('')}</g>
+    <circle class="cp-g" cx="${f(h.g[0])}" cy="${f(h.g[1])}" r="18"/>
+    <path class="cp-fl" d="M${f(h.g[0])} ${f(h.g[1])}v-27l15 5-15 5"/>
+    <rect class="cp-te" x="${f(h.t[0]-10)}" y="${f(h.t[1]-5)}" width="20" height="10" rx="5"/>
+    <g class="cp-n" transform="translate(${f(h.t[0])} ${f(h.t[1]-26)})"><circle r="16"/><text y="5">${h.n}</text></g></g>`).join('')}
+  <g class="cp-ch" transform="translate(500 300)"><rect x="-54" y="-18" width="108" height="36" rx="18"/><text y="5">Club-house</text></g></svg>`}
+function planHTML(o,co,sel){const pl=planOf(o.id),h=pl.H[(sel||1)-1],out=pl.H.slice(0,9),inn=pl.H.slice(9),sum=a=>a.reduce((s,x)=>s+x.par,0),sm=a=>a.reduce((s,x)=>s+x.m,0);
+  const name=co.length?co[0].split(/\s+—\s+/)[0]:'Le parcours principal';
+  return `<div class="hts2 hpl" id="ht-plan"><div class="hplh"><h2>Le parcours <em>trou par trou</em></h2><p class="hpln"><b>${esc(name)}</b> · plan indicatif</p></div>
+  <div class="hplw"><div class="hplm">${planSVG(pl,h.n)}</div>
+   <aside class="hpli" aria-live="polite"><p class="hplk">Trou</p><p class="hplb"><b>${h.n}</b><span>Par ${h.par}<small>${n0(h.m)} m environ</small></span></p><p class="hpld">${HDESC(h)}</p>
+    <div class="hplnv"><button type="button" data-hn="-1" aria-label="Trou précédent">${AL}</button><button type="button" data-hn="1" aria-label="Trou suivant">${AR}</button></div></aside></div>
+  <div class="hpls" role="group" aria-label="Carte de score indicative">${[['Aller',out],['Retour',inn]].map(([l,a])=>`<div class="hplr"><span class="hplt">${l}</span>${a.map(x=>`<button type="button" data-hole="${x.n}" aria-pressed="${x.n===h.n}"><b>${x.n}</b><small>${x.par}</small></button>`).join('')}<span class="hplt tot"><b>${sum(a)}</b><small>${n0(sm(a))} m</small></span></div>`).join('')}</div>
+  <p class="hnote">Plan stylisé, donné à titre indicatif : tracé, pars et distances illustrent le type de parcours et ne sont pas ceux de la carte de score officielle. Par ${sum(pl.H)} au total sur ce plan.</p></div>`}
 /* ---------- fiche hôtel (#hotel-<id>) ---------- */
 const SVI=[[/chambre|suite|villa|appartement|riad/i,'<path d="M2 15V7m0 5h16v3M2 12V9.5A1.5 1.5 0 0 1 3.5 8h5A1.5 1.5 0 0 1 10 9.5V12m0 0V10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'],
  [/golf|parcours|trous/i,'<path d="M6 18V2l8 3.5L6 9"/><ellipse cx="9" cy="18" rx="6" ry="1.4"/>'],
@@ -776,6 +889,7 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
         <dl class="htk"><div><dt>Séjour</dt><dd>${pl(+o.nights,'nuit')}</dd></div><div><dt>Golf</dt><dd>${esc(o.golf||'')}</dd></div><div><dt>Formule</dt><dd>${esc(o.board||'')}</dd></div><div><dt>Validité</dt><dd>${o.from?`${U.fmtD(o.from)} – `:'Jusqu\'au '}${mx?U.fmtD(mx):'sur demande'}</dd></div></dl></div>
       ${sv.length?`<div class="hts2"><h2>Services <em>de l'hôtel</em></h2><ul class="hsv">${sv.map(s=>`<li>${svIco(s)}<span>${esc(s)}</span></li>`).join('')}</ul></div>`:''}
       ${co.length?`<div class="hts2"><h2>Les parcours <em>à proximité</em></h2><ol class="hco">${co.map((c,k)=>{const [n,d]=c.split(/\s+—\s+/);return `<li><span class="rn">${String(k+1).padStart(2,'0')}</span><b>${esc(n)}</b><span>${esc(d||'')}</span></li>`}).join('')}</ol><p class="hnote">Distances à vol d'oiseau depuis l'hôtel. Départs réservés à l'avance par nos soins.</p></div>`:''}
+      ${planHTML(o,co,this.hole)}
       <div class="hts2 hin"><div><h2>Le prix <em>comprend</em></h2><ul class="hck">${(inc.length?inc:[`${pl(+o.nights,'nuit')}, ${o.golf}, ${String(o.board||'').toLowerCase()}`]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
         <div><h2>Ne comprend <em>pas</em></h2><ul class="hck no">${(exc.length?exc:['Vols, sauf mention contraire','Transferts ou location de voiture, sur demande']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
       ${per.length?`<div class="hts2"><h2>Périodes <em>et tarifs</em></h2><table class="hpt"><thead><tr><th>Période de séjour</th><th>Dès, par personne</th><th></th></tr></thead><tbody>${per.map(p=>`<tr><td>Du ${U.fmtD(p.from)} au ${U.fmtD(p.to)}</td><td class="n">${n0(p.price)} €</td><td><button type="button" class="pdt" data-pd="${p.from}">Choisir</button></td></tr>`).join('')}</tbody></table><p class="hnote">Prix par personne en chambre double, sous réserve de disponibilité.</p></div>`:''}
@@ -799,7 +913,7 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
     </div></aside></div>
     ${sim.length?`<div class="in hsm"><p class="eyebrow">Dans la même veine</p><div class="hsg">${sim.map(x=>`<article class="hso" data-id="${esc(x.id)}" tabindex="0"><span class="ph" data-n="${esc(x.name)}">${pic(x.img,x.name)}</span><span><small>${esc(locOf(x))}</small><b>${esc(x.name)}</b><em>Dès ${n0(x.price)} €</em></span></article>`).join('')}</div></div>`:''}`;
     if($('#ht-slot'))this.slot=Sel($('#ht-slot'),{opts:SLOTS.map(s=>({v:s,l:s})),value:this.slotV||SLOTS[0],change:v=>this.slotV=v});},
-  show(id){const same=this.id===id;this.id=id;if(!same){this.i=0;this.start=null;this.cb=false;this.sent=null}this.g=H.g;this.render();
+  show(id){const same=this.id===id;this.id=id;if(!same){this.i=0;this.start=null;this.cb=false;this.sent=null;this.hole=1}this.g=H.g;this.render();
     if(!this.open){this.open=true;ht.hidden=false;lockScroll(true);requestAnimationFrame(()=>ht.classList.add('on'));ht.scrollTop=0;
       if(ON){G.fromTo(ht,{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)',duration:.9,ease:'expo.inOut'});G.fromTo('#ht .hgs figure.on img',{scale:1.25},{scale:1,duration:1.8,ease:'expo.out'});G.fromTo('#ht .hgo>*',{opacity:0,y:30},{opacity:1,y:0,duration:1.1,stagger:.08,delay:.35,ease:'expo.out'});G.fromTo('#ht .hab,#ht .htm>*',{opacity:0,y:40},{opacity:1,y:0,duration:1.1,stagger:.06,delay:.5,ease:'expo.out'})}
       setTimeout(()=>{const b=$('#ht .htb');b&&b.focus({preventScroll:true})},60)}
@@ -814,7 +928,14 @@ addEventListener('hashchange',route);
 const go=(n)=>{const o=HT.o(),Gl=gallery(o);if(Gl.length<2)return;const prev=HT.i;HT.i=(n+Gl.length)%Gl.length;const F_=$$('#ht .hgs figure');F_.forEach((f,k)=>f.classList.toggle('on',k===HT.i));
   $$('#ht .hgt button').forEach((b,k)=>b.setAttribute('aria-current',k===HT.i));const out=$('#ht .hgn output');out&&(out.innerHTML=`<b>${String(HT.i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}`);
   if(ON){const f=F_[HT.i];G.fromTo(f,{clipPath:HT.i>prev?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',duration:.9,ease:'expo.inOut'});G.fromTo($('img',f)||f,{scale:1.15},{scale:1,duration:1.4,ease:'expo.out'})}};
+const pickHole=n=>{const o=HT.o();if(!o)return;n=((n-1+18)%18)+1;if(n===HT.hole&&$('#ht-plan .cph.on'))return;HT.hole=n;const el=$('#ht-plan');if(!el)return;const f=document.activeElement&&document.activeElement.closest('#ht-plan')?(document.activeElement.dataset.hole?'[data-hole]':document.activeElement.dataset.hn?`[data-hn="${document.activeElement.dataset.hn}"]`:''):'';
+  const isSvg=document.activeElement&&document.activeElement.closest('.cpv');el.outerHTML=planHTML(o,splitL(o.courses),n);if(f){const t=isSvg?$(`#ht-plan .cph[data-hole="${n}"]`):f==='[data-hole]'?$(`#ht-plan .hpls [data-hole="${n}"]`):$('#ht-plan '+f);t&&t.focus({preventScroll:true})}
+  if(ON)G.fromTo('#ht-plan .hpli>*',{opacity:0,y:6},{opacity:1,y:0,duration:.35,stagger:.03,ease:'power2.out'})};
+ht.addEventListener('pointerover',e=>{const h=e.target.closest('#ht-plan .cph[data-hole]');if(h&&matchMedia('(hover:hover)').matches)pickHole(+h.dataset.hole)});
+ht.addEventListener('keydown',e=>{const h=e.target.closest('#ht-plan [data-hole]');if(h&&(e.key==='Enter'||e.key===' ')&&h.tagName!=='BUTTON'){e.preventDefault();pickHole(+h.dataset.hole)}});
 ht.addEventListener('click',e=>{const t=e.target;
+  const hh=t.closest('#ht-plan [data-hole]');if(hh)return pickHole(+hh.dataset.hole);
+  const hn=t.closest('#ht-plan [data-hn]');if(hn)return pickHole((HT.hole||1)+ +hn.dataset.hn);
   if(t.closest('[data-hx]')){e.preventDefault();const a=t.closest('a[href="#cat"]');HT.close();if(a)goto('#cat');return}
   const g=t.closest('[data-g]');if(g)return go(HT.i+ +g.dataset.g);
   const gi=t.closest('[data-gi]');if(gi)return go(+gi.dataset.gi);
@@ -855,6 +976,9 @@ $('#nl').addEventListener('submit',e=>{e.preventDefault();const v=$('#nl-e').val
   A.logAct(`Inscription à la lettre d'information : ${v}`,'compte');A.save();
   m.className='ok';m.innerHTML=`Merci. Vos prochaines offres arriveront à ${esc(v)}. <a href="https://newsletter.agolfingexperience.com/lp/14qzm/QJYc3o2n8My_GzSZkrGle" target="_blank" rel="noopener">Confirmer sur la page officielle</a>`;$('#nl-e').value='';toast('Inscription enregistrée.')});
 $('#ft-acc').onclick=()=>$('#acc').click();
+/* pied de page : la balle roule jusqu'au trou quand la signature entre à l'écran, et rejoue au survol */
+{const w=$('#ftw');if(RM){w.classList.add('done')}else if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){w.classList.add('go');io.disconnect()}})},{threshold:.6});io.observe(w);
+  w.addEventListener('pointerenter',()=>{if(!w.classList.contains('go'))return;w.classList.remove('go');void w.offsetWidth;w.classList.add('go')})}else w.classList.add('done')}
 
 /* ---------- ancres ---------- */
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const h=a.getAttribute('href');if(mnu.classList.contains('on'))menu(false);
@@ -899,9 +1023,9 @@ if(window.AGESwing&&typeof AGESwing.mount==='function'){try{SW=AGESwing.mount($(
 if(SW&&SW.tl){
   $('#ld').classList.add('has-sw');G.set('#ld p',{opacity:0,y:10});
   try{SW.tl.paused&&SW.tl.paused(false)}catch(e){}
-  tl.add(SW.tl,0).add('hit').to('#ld p',{opacity:1,y:0,duration:.8,ease:'expo.out'},'hit-=.4')
-   .to('#ld .sw',{opacity:0,y:-30,duration:.45,ease:'power2.in'},'+=.3')
-   .to('#ld',{yPercent:-100,duration:.9,ease:'expo.inOut'},'-=.1');
+  tl.add(SW.tl,0).add('hit').to('#ld p',{opacity:1,y:0,duration:.5,ease:'expo.out'},'hit-=.45')
+   .to('#ld .sw',{opacity:0,y:-20,duration:.3,ease:'power2.in'},'+=.05')
+   .to('#ld',{yPercent:-100,duration:.7,ease:'expo.inOut'},'-=.15');
 }else{const cx=300,cy=200,r=172,d=arcD(cx,cy,r);$('#swp').setAttribute('d',d);
  const L=$('#swp').getTotalLength();G.set('#swp',{strokeDasharray:L,strokeDashoffset:L});
  const bx=cx,by=cy+r,b=$('#swb');G.set(b,{attr:{cx:bx,cy:by}});G.set('#ld img',{opacity:0,scale:.92,clipPath:'inset(0 100% 0 0)'});G.set('#ld p',{opacity:0,y:10});
@@ -949,7 +1073,7 @@ ST.create({trigger:'#c-gr',start:'top 88%',once:true,onEnter(){G.from($$('#c-gr 
 G.from('#dmap',{clipPath:'inset(0 0 100% 0)',duration:1.6,ease:'expo.inOut',scrollTrigger:{trigger:'.dmx',start:'top 80%'},onComplete:layMarkers});
 ST.create({trigger:'.dmx',start:'top 70%',once:true,onEnter(){G.from('#dml .mk',{scale:0,opacity:0,duration:.9,stagger:.035,delay:.7,ease:'back.out(2.2)'})}});
 G.from('#dpn',{opacity:0,x:40,duration:1.3,ease:E,scrollTrigger:{trigger:'.dmx',start:'top 75%'}});
-G.from('#dch li',{opacity:0,y:20,duration:1,stagger:.04,ease:E,scrollTrigger:{trigger:'#dch',start:'top 92%'}});
+G.from('#dch .dco',{opacity:0,y:20,duration:1,stagger:.04,ease:E,scrollTrigger:{trigger:'#dch',start:'top 92%'}});
 
 /* notre métier : mot à mot */
 {const p=$('#sayp');const walk=n=>{[...n.childNodes].forEach(ch=>{if(ch.nodeType===3){const f=document.createDocumentFragment();ch.textContent.split(/(\s+)/).forEach(t=>{if(!t.trim())f.append(t);else{const s=document.createElement('span');s.className='w';s.textContent=t;f.append(s)}});ch.replaceWith(f)}})};walk(p);

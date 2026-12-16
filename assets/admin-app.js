@@ -7,6 +7,8 @@ const {esc,eur,fmtD,fmtDS,iso,parse,addDays,today,ago,uid}=A.util;
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
 const G=window.gsap,RM=matchMedia('(prefers-reduced-motion:reduce)').matches,ON=!!G&&!RM;
 const MOB=()=>matchMedia('(max-width:760px)').matches;
+const T0=Date.now();setTimeout(()=>{if(typeof me!=='undefined'&&me&&A.mode()==='live')syncHTML()},9500);
+const liveKey=()=>{try{return localStorage.getItem('age.live.key')||''}catch(e){return ''}};
 A.injectDocCSS();
 
 /* ---------- icônes (trait 1,5 px, famille unique) ---------- */
@@ -107,14 +109,14 @@ const CHAN={studio:['Studio','home'],claude:['Claude','spark'],client:['Client',
 const viaTag=a=>{const c=chanOf(a);return `<span class="via ${c}">${ic(CHAN[c][1])}${CHAN[c][0]}</span>`};
 
 /* ---------- état de l'interface ---------- */
-let view='home',me=null,open=null,dtab='res',mailSel=null,offSel=null,docSel=null,docEdit=false,docF='all',docTab='docs',teamTab='members',jfP='all',jfC='all',pipeF='all',cq='',oq='',wkOff=0,lastAct=null,mcpTeam=null,instEvt=null;
+let view='home',memSel=null,tripV='list',stF='all',palSel=0,me=null,open=null,dtab='res',mailSel=null,offSel=null,docSel=null,docEdit=false,docF='all',docTab='docs',teamTab='members',jfP='all',jfC='all',pipeF='all',cq='',oq='',wkOff=0,lastAct=null,mcpTeam=null,instEvt=null;
 const chat=[];
 const V=[
- ['grp','Pilotage'],['home','Aujourd\'hui','today'],['me','Mon espace','me'],
- ['grp','Agence'],['trips','Réservations','trips'],['clients','Clients','clients'],['offers','Offres','offers'],['photos','Photos','image'],['docs','Factures et devis','invoice'],['mail','Emails','mail'],
- ['grp','Équipe'],['team','Équipe et journal','team'],['claude','Claude','spark'],['int','Intégrations','plug']];
-const TABS=['home','trips','clients','offers'];
-const TITLES={home:['Aujourd\'hui',()=>`Bonjour <em>${esc(me?me.n:'')}</em>`],me:['Mon espace',()=>`Mon <em>espace</em>`],trips:['Agence',()=>`Réser<em>vations</em>`],clients:['Agence',()=>`Clients`],offers:['Agence',()=>offSel?`Éditer <em>l'offre</em>`:`Offres`],photos:['Agence',()=>`Média<em>thèque</em>`],docs:['Agence',()=>`Factures <em>et devis</em>`],mail:['Agence',()=>`Emails <em>envoyés</em>`],team:['Équipe',()=>`L'<em>équipe</em>`],claude:['Équipe',()=>`Claude <em>et MCP</em>`],int:['Équipe',()=>`Intégra<em>tions</em>`]};
+ ['grp','Agence'],['home','Tableau de bord','home'],['trips','Réservations','trips'],['docs','Factures et devis','invoice'],['offers','Offres','offers'],['photos','Photos','image'],['clients','Clients','clients'],['mail','Emails','mail'],['int','Intégrations','plug'],
+ ['grp','Équipe'],['@team'],['team','Journal de l\'équipe','clock'],['@claude','Claude','spark']];
+const VN={me:'Mon espace',home:'Tableau de bord',trips:'Réservations',docs:'Factures et devis',offers:'Offres',photos:'Photos',clients:'Clients',mail:'Emails',team:'Journal de l\'équipe',claude:'Claude',int:'Intégrations'};
+const TABS=['home','trips','docs','offers'];
+const TITLES={home:['Aujourd\'hui',()=>`Bonjour <em>${esc(me?me.n:'')}</em>`],me:['Équipe',()=>{const M=member(memSel);return M&&M.id!==me.id?`Espace <em>de ${esc(M.n)}</em>`:`Mon <em>espace</em>`}],trips:['Agence',()=>`Réser<em>vations</em>`],clients:['Agence',()=>`Clients`],offers:['Agence',()=>offSel?`Éditer <em>l'offre</em>`:`Offres`],photos:['Agence',()=>`Média<em>thèque</em>`],docs:['Agence',()=>`Factures <em>et devis</em>`],mail:['Agence',()=>`Emails <em>envoyés</em>`],team:['Équipe',()=>`L'<em>équipe</em>`],claude:['Équipe',()=>`Claude <em>et MCP</em>`],int:['Agence',()=>`Intégra<em>tions</em>`]};
 
 /* ---------- tâches ---------- */
 function todos(only){const s=A.st(),T=[],soon=iso(addDays(today(),45));
@@ -138,7 +140,7 @@ function bars(vals,labels,col='#fff'){const w=240,h=46,mx=Math.max(1,...vals),bw
 function gateHTML(){const s=A.st();
   $('#team').innerHTML=team().map(m=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id);
     return `<button data-id="${esc(m.id)}">${mono(m,'lg dk')}<b class="nm">${esc(m.n)}</b><span class="sub">${n?plural(n,'dossier')+' en cours':m.email?esc(m.email):'Aucun dossier'}${la?' · '+ago(la.at):''}</span><i>${ic('arrow','s')}</i></button>`}).join('');
-  $('#gft').innerHTML=A.mode()==='live'?'Version réelle · données de l\'agence':'Données de démonstration · rien n\'est envoyé aux clients'}
+  $('#gft').innerHTML=A.mode()==='live'?(liveKey()?'Version réelle · données de l\'agence':'Version réelle non connectée : ouvrez le lien <code>?live=…</code> fourni, ou <button data-gm="demo">revenez à la démo</button>'):'Données de démonstration · rien n\'est envoyé aux clients'}
 gateHTML();
 let saved=null;try{saved=sessionStorage.getItem('age.team')}catch(e){}
 function enter(id,first){me=member(id);if(!me)return;try{sessionStorage.setItem('age.team',id)}catch(e){}
@@ -149,33 +151,52 @@ function enter(id,first){me=member(id);if(!me)return;try{sessionStorage.setItem(
   render(true)}
 function leave(){closeAll();try{sessionStorage.removeItem('age.team')}catch(e){}me=null;A.setActor(null);gateHTML();const g=$('#gate');g.style.display='';
   if(ON){G.fromTo(g,{yPercent:-100},{yPercent:0,duration:.9,ease:'expo.inOut'});G.from('#gate .g-team button',{opacity:0,y:24,duration:.9,delay:.5,stagger:.06,ease:'expo.out'})}}
+$('#gft').onclick=e=>{if(e.target.closest('[data-gm]'))A.setMode('demo')};
 $('#team').onclick=e=>{const b=e.target.closest('button');b&&enter(b.dataset.id)};
 
 function meHTML(){if(!me)return;
   $('#me').innerHTML=`${mono(me,'dk',true)}<div><b>${esc(me.n)}</b><span>${A.mode()==='live'?'Version réelle':'Démonstration'}</span></div><button data-act="leave" aria-label="Changer de membre" title="Changer de membre">${ic('logout','s')}</button>`;
-  $('#topme').innerHTML=mono(me,'sm',true)}
+  $('#topme').innerHTML=mono(me,'sm dk',true);$('#topme').title=`${me.n} · menu, changer de membre`}
 
 /* ---------- haut de page ---------- */
 $$('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===A.mode()));
-$('#mode').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.m!==A.mode())A.setMode(b.dataset.m)};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.m!==A.mode())switchMode(b.dataset.m)};
 $('#site').innerHTML=`${ic('ext','s')}Voir le site`;
-function syncHTML(){const lv=A.live&&A.live.on;$('#sync').className='sync'+(lv?' lv':'');$('#sync').innerHTML=`<i></i>${lv?'En direct avec Claude':'Synchronisé entre onglets'}`}
+function syncHTML(){const lv=A.live&&A.live.on,live=A.mode()==='live';$('#sync').className='sync'+(lv?' lv':live?' wt':'');$('#sync').innerHTML=`<i></i>${lv?'En direct':live?(liveKey()?'Connexion…':'Non connecté'):'Synchronisé entre onglets'}`;$('#sync').title=lv?'Version réelle : le Studio, le site et Claude partagent la même base':live?'Version réelle sans connexion à la base':'Démonstration : les onglets ouverts de ce navigateur se mettent à jour ensemble';
+  $('#mode').title=A.mode()==='live'?'Vous êtes sur la version réelle de l\'agence':'Vous êtes sur les données de démonstration';
+  const lb=$('#lvb'),fail=live&&liveKey()&&!lv&&Date.now()-T0>9000;if(fail){$('#sync').className='sync wt';$('#sync').innerHTML='<i></i>Connexion impossible'}
+  lb.innerHTML=fail?`<div class="lvb">${ic('key')}<div><b>La version réelle ne répond pas.</b><p>La clé enregistrée dans ce navigateur n'a pas permis de charger les données de l'agence (clé erronée ou réseau coupé). Rien n'a été modifié.</p></div><button class="btn g s" data-act="lvkey">Changer de clé</button><button class="btn s" data-act="mode">Revenir à la démo</button></div>`:live&&!liveKey()?`<div class="lvb">${ic('key')}<div><b>Version réelle non connectée.</b><p>Ce navigateur n'a pas la clé de l'agence : rien ne s'affiche tant qu'elle manque. Ouvrez le lien <code>?live=…</code> fourni, ou revenez à la démonstration.</p></div><button class="btn g s" data-act="lvkey">Saisir le lien</button><button class="btn s" data-act="mode">Revenir à la démo</button></div>`:''}
+/* Démo / Réel : on ne bascule en réel que si la clé de l'agence est connue */
+function switchMode(m){if(m==='demo'){A.setMode('demo');return}if(liveKey()){A.setMode('live');return}liveSheet()}
+function liveSheet(){sheet(`<form id="lvf"><div class="sh-h"><div><span class="lbl">Version réelle</span><h3>Ouvrir les <em>vraies données</em></h3></div><button type="button" class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
+  <div class="sh-b"><p class="mute">Le Studio affiche pour l'instant la <b>démonstration</b> : des clients et des dossiers fictifs, rien n'est envoyé. La version réelle s'ouvre avec le lien personnel de l'agence, de la forme <code>…/admin.html?live=&lt;clé&gt;</code>. Ce navigateur ne l'a pas encore reçu.</p>
+  <ol class="guide" style="margin-top:16px"><li><div><b>Ouvrez le lien fourni</b><p>Il mémorise la clé dans ce navigateur ; ensuite, « Réel » suffit.</p></div></li><li><div><b>Ou collez-le ici</b><p>Le lien complet ou la clé seule.</p></div></li></ol>
+  <label class="field" style="margin-top:14px"><span>Lien ou clé de la version réelle</span><input class="inp" name="k" autocomplete="off" spellcheck="false" placeholder="https://…/admin.html?live=…"></label>
+  <p class="note" style="margin-top:12px">${ic('lock','s')}<span>Sans clé, la version réelle resterait vide : le Studio reste donc en démonstration.</span></p></div>
+  <div class="sh-f"><button type="button" class="btn g" data-close>Rester en démo</button><button class="btn">${ic('key','s')}Ouvrir la version réelle</button></div></form>`)}
+
 
 /* ---------- navigation ---------- */
 function counts(){const s=A.st();return{home:todos().length,me:me?todos(me.id).length:0,trips:s.trips.filter(t=>t.status==='demande').length,docs:s.trips.filter(t=>['signe','acompte'].includes(t.status)).length}}
-function navHTML(){const C=counts();
-  $('#nav').innerHTML=V.map(v=>v[0]==='grp'?`<p class="grp">${v[1]}</p>`:`<button data-v="${v[0]}" aria-current="${view===v[0]}" title="${esc(v[1])}">${ic(v[2])}<span class="l">${v[1]}</span>${C[v[0]]?`<span class="cnt ${v[0]==='home'?'h':''}">${C[v[0]]}</span>`:''}</button>`).join('');
-  const L={home:'Aujourd\'hui',trips:'Dossiers',clients:'Clients',offers:'Offres'};
-  $('#tb').innerHTML=TABS.map(k=>{const v=V.find(x=>x[0]===k);return `<button data-v="${k}" aria-current="${view===k}">${ic(v[2])}${L[k]}${k==='home'&&C.home?`<span class="cnt">${C.home}</span>`:''}</button>`}).join('')+`<button data-act="more" aria-current="${!TABS.includes(view)}">${ic('more')}Plus</button>`}
-const go=v=>{if(v===view&&!offSel)return;view=v;if(v!=='offers')offSel=null;closeAll();render(true);scrollTo(0,0)};
-$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;go(b.dataset.v)}};
+function navHTML(){const C=counts(),s=A.st(),td=iso(today());
+  const mb=m=>{const cur=view==='me'&&(memSel||me.id)===m.id,n=todos(m.id).length;return `<button class="mem-b" data-v="me" data-mem="${esc(m.id)}" aria-current="${cur}" title="Espace de ${esc(m.n)}">${mono(m,'xs dk')}<span class="l">${esc(m.n)}${m.id===me.id?'<small>vous</small>':''}</span>${n&&m.id===me.id?`<span class="cnt">${n}</span>`:''}<i class="dot ${online(m)?'on':''}" title="${online(m)?'En ligne':'Hors ligne'}"></i></button>`};
+  $('#nav').innerHTML=V.map(v=>v[0]==='grp'?`<p class="grp">${v[1]}</p>`:v[0]==='@claude'?'':v[0]==='@team'?team().map(mb).join('')+`<button data-act="invite" class="inv-b" title="Inviter un membre">${ic('plus')}<span class="l">Inviter un membre</span></button>`:`<button data-v="${v[0]}" aria-current="${view===v[0]}" title="${esc(v[1])}">${ic(v[2])}<span class="l">${v[1]}</span>${C[v[0]]?`<span class="cnt ${v[0]==='trips'?'h':''}">${C[v[0]]}</span>`:''}</button>`).join('');
+  const ca=s.activity.filter(a=>a.via==='claude'),cd=ca.filter(a=>(a.at||'').slice(0,10)===td).length,lv=A.live&&A.live.on;
+  $('#nav').insertAdjacentHTML('beforeend',`<span class="sb-sp"></span><button class="sb-cl" data-v="claude" aria-current="${view==='claude'}"><b>${ic('spark','s')}Claude ${lv?'connecté':'pour l\'équipe'}</b><span>${cd?`${plural(cd,'action')} via Claude aujourd'hui, toutes tracées.`:ca.length?`${plural(ca.length,'action')} ${ca.length>1?'faites':'faite'} via Claude, ${ca.length>1?'toutes signées':'signée'} au prénom.`:'Chaque membre a son adresse : tout est signé à son prénom.'}</span></button>`);
+  const L={home:'Accueil',trips:'Dossiers',docs:'Factures',offers:'Offres'};
+  $('#tb').innerHTML=TABS.map(k=>{const v=V.find(x=>x[0]===k);return `<button data-v="${k}" aria-current="${view===k}">${ic(v[2])}${L[k]}${k==='trips'&&C.trips?`<span class="cnt">${C.trips}</span>`:''}</button>`}).join('')+`<button data-act="more" aria-current="${!TABS.includes(view)}">${ic('more')}Plus</button>`;
+  const crumb=view==='me'?(memSel&&memSel!==me.id?['Équipe',member(memSel).n]:['Équipe','Mon espace']):view==='offers'&&offSel?['Offres',(A.st().offers.find(o=>o.id===offSel)||{}).name||'Offre']:[VN[view]];
+  $('#crumb').innerHTML=`<button data-v="home">Studio</button>${crumb.map((c,k)=>`${ic('right','s')}${k===crumb.length-1?`<b>${esc(c)}</b>`:`<button data-v="${view==='offers'?'offers':view==='me'?'team':view}">${esc(c)}</button>`}`).join('')}`}
+const go=(v,mem)=>{mem=v==='me'?(mem&&mem!==me.id?mem:null):null;if(v===view&&!offSel&&mem===memSel)return;view=v;memSel=mem;if(v!=='offers')offSel=null;closeAll();closePal();render(true);scrollTo(0,0)};
+$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;go(b.dataset.v,b.dataset.mem)}};
+$('#crumb').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;view='';go(b.dataset.v)}};
 $('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){offSel=null;go(b.dataset.v)}else moreSheet()};
 $('#topme').onclick=()=>moreSheet();
-addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passive:true});
+addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scrollY>4),{passive:true});
 
 /* ---------- rendu, sans perdre la saisie en cours ---------- */
 function render(anim){if(!me)return;navHTML();syncHTML();
-  const T=TITLES[view];$('#kick').textContent=T[0]==='Aujourd\'hui'?longDate(new Date()):T[0];$('#ttl').innerHTML=T[1]();
+  const T=TITLES[view];$('#kick').textContent=T[0]==='Aujourd\'hui'?longDate(new Date()):T[0];$('#ttl').innerHTML=T[1]();$('#tact').innerHTML=(TACT[view]||(()=>''))();
   const ae=document.activeElement,key=ae&&ae.dataset&&ae.dataset.k,val=ae&&'value' in ae?ae.value:null,sel=ae&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
   const sc={};['.db','.conv','.paper','.mlist','.msgs','.sh-b'].forEach(q=>{const n=$(q);if(n)sc[q]=n.scrollTop});
   const y=scrollY;$('#view').innerHTML=VIEWS[view]();
@@ -191,6 +212,35 @@ function render(anim){if(!me)return;navHTML();syncHTML();
     G.from('#view .prog i',{scaleX:0,duration:1.4,ease:'expo.out',delay:.2})}
   else if(!anim)scrollTo(0,y)}
 
+/* actions de page, à droite du titre */
+const TACT={home:()=>`<button class="btn g" data-go="docs">${ic('invoice','s')}Factures et devis</button><button class="btn" data-go="trips">${ic('trips','s')}Réservations</button>`,
+ trips:()=>`<div class="seg" role="group" aria-label="Affichage"><button data-tv="list" aria-pressed="${tripV==='list'}">${ic('layers','s')}Liste</button><button data-tv="board" aria-pressed="${tripV==='board'}">${ic('more','s')}Tableau</button></div>`,
+ me:()=>{const M=member(memSel)||me;return `<button class="btn g" data-go="team" data-tt="journal" data-jpm="${esc(M.id)}">${ic('clock','s')}${M.id===me.id?'Tout mon journal':'Tout son journal'}</button>`}};
+
+/* ---------- recherche rapide (Ctrl K) ---------- */
+function palItems(q){const s=A.st(),n=norm(q.trim()),R=[],hit=x=>!n||norm(x).includes(n);
+  Object.entries(VN).forEach(([k,l])=>{if(k!=='me'&&hit(l+' page'))R.push({g:'Pages',i:(V.find(v=>v[0]===k)||[])[2]||'home',t:l,s:'Ouvrir la page',go:k})});
+  team().forEach(m=>{if(hit(m.n+' équipe espace'))R.push({g:'Équipe',m,t:m.id===me.id?'Mon espace':`Espace de ${m.n}`,s:'Dossiers, tâches et journal',mem:m.id})});
+  if(n){s.trips.forEach(t=>{const c=A.client(t.clientId);if(hit([t.id,t.id.replace('AGE','FA'),cname(c),t.hotel,(A.DEST[t.dest]||{}).n].join(' ')))R.push({g:'Dossiers',i:'trips',t:`${cname(c)} · ${t.hotel}`,s:`${t.id} · ${A.SL[t.status]} · ${eur(t.total)}`,open:t.id})});
+   s.clients.forEach(c=>{if(hit(cname(c)+' '+(c.email||'')+' '+(c.city||'')))R.push({g:'Clients',c,t:cname(c),s:[c.email,c.city].filter(Boolean).join(' · '),client:c.id})});
+   s.offers.forEach(o=>{if(hit(o.name+' '+(o.place||'')))R.push({g:'Offres',i:'offers',t:o.name,s:`${o.published?'En ligne':'Brouillon'} · dès ${eur(o.price)}`,offer:o.id})})}
+  return R.slice(0,n?40:18)}
+function palHTML(){const q=$('#palq').value,L=palItems(q);palSel=Math.min(palSel,Math.max(0,L.length-1));let g='';
+  $('#palr').innerHTML=L.map((x,k)=>{const h=x.g!==g?`<p class="pal-g">${x.g}</p>`:'';g=x.g;return h+`<button role="option" data-pk="${k}" aria-selected="${k===palSel}">${x.m?mono(x.m,'xs dk'):x.c?cmono(x.c,'xs'):`<span class="pal-i">${ic(x.i,'s')}</span>`}<span class="pal-t"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${ic('right','s')}</button>`}).join('')||`<div class="empty">${ic('search')}Rien ne correspond à « ${esc(q)} ».</div>`;palHTML.L=L}
+function openPal(){if(!me)return;closeSheet();$('#pal').classList.add('on');$('#palq').value='';palSel=0;palHTML();setTimeout(()=>$('#palq').focus(),30)}
+function closePal(){$('#pal').classList.remove('on')}
+function palGo(k){const x=(palHTML.L||[])[k];if(!x)return;closePal();
+  if(x.go){offSel=null;view='';go(x.go)}else if(x.mem){view='';go('me',x.mem)}else if(x.open){openTrip(x.open)}else if(x.client){openClient(x.client)}else if(x.offer){offSel=x.offer;edTab='ess';view='offers';closeAll();render(true);scrollTo(0,0)}}
+$('#qk').onclick=openPal;
+$('#qkk').textContent=/mac|iphone|ipad/i.test(navigator.platform||navigator.userAgent)?'⌘K':'Ctrl K';
+$('#pal').addEventListener('click',e=>{if(e.target.id==='pal')return closePal();const b=e.target.closest('[data-pk]');if(b)palGo(+b.dataset.pk)});
+$('#palq').addEventListener('input',()=>{palSel=0;palHTML()});
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#pal').classList.contains('on')?closePal():openPal();return}
+  if(!$('#pal').classList.contains('on'))return;const L=palHTML.L||[];
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closePal()}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();palSel=(palSel+(e.key==='ArrowDown'?1:-1)+L.length)%Math.max(1,L.length);palHTML();const a=$('#palr [aria-selected=true]');a&&a.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();palGo(palSel)}},true);
+
 /* ---------- vues ---------- */
 const VIEWS={};
 VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termine'),tot=act.reduce((a,t)=>a+t.total,0),paidAll=s.trips.reduce((a,t)=>a+A.paid(t),0),paidAct=act.reduce((a,t)=>a+A.paid(t),0),due=tot-paidAct;
@@ -201,10 +251,10 @@ VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termi
   const deps=s.trips.filter(t=>daysTo(t.start)>=0&&t.status!=='termine').sort((a,b)=>a.start<b.start?-1:1).slice(0,5);
   const sig=s.trips.filter(t=>t.status==='signe').reduce((a,t)=>a+Math.round(t.total*.3),0),sol=s.trips.filter(t=>t.status==='acompte').reduce((a,t)=>a+t.total-A.paid(t),0);
   return `<section class="kpis">
-   <div class="kpi dk"><span class="lbl">Volume en cours</span>${money(tot)}<p><b>${plural(act.length,'dossier')}</b> ouverts, départs des six prochains mois</p>${bars(mv,months.map(d=>MOS[d.getMonth()].replace('.','')))}</div>
-   <div class="kpi"><span class="lbl">Encaissé</span>${money(paidAll)}<p>Acomptes et soldes, <b>12 dernières semaines</b></p>${spark(cum)}</div>
-   <div class="kpi"><span class="lbl">À encaisser</span>${money(due)}<p>${next?`Prochain solde : <b>${esc(cname(A.client(next.clientId)))}</b>, ${fmtD(A.dueDate(next))}`:'Aucun solde en attente'}</p><div class="prog" style="margin-top:auto" title="${pct} % du volume encaissé"><i style="width:${pct}%"></i></div><div class="prog-l"><span>${pct} % réglé</span><span>${eur(sig)} d'acomptes · ${eur(sol)} de soldes</span></div></div>
-   <div class="kpi"><span class="lbl">À traiter</span><span class="fig" data-v="${T.length}"><span class="nv">${T.length}</span></span><p><b>${plural(dem,'demande')}</b>, ${plural(cb,'rappel')}, ${plural(msg,'message')}</p><div class="stack" style="margin-top:auto">${[[dem,'#1652a8'],[cb,'#b4233a'],[msg,'#b08d57'],[Math.max(0,T.length-dem-cb-msg),'#c9d3e3']].filter(x=>x[0]).map(x=>`<i style="flex:${x[0]};background:${x[1]}"></i>`).join('')||'<i style="flex:1;background:var(--mist)"></i>'}</div><div class="prog-l"><span>Demandes · rappels · messages</span></div></div>
+   <div class="kpi dk"><span class="kic">${ic('trend')}</span><span class="lbl">Volume en cours</span>${money(tot)}<p><b>${plural(act.length,'dossier')}</b> ouverts, départs des six prochains mois</p>${bars(mv,months.map(d=>MOS[d.getMonth()].replace('.','')))}</div>
+   <div class="kpi"><span class="kic">${ic('wallet')}</span><span class="lbl">Encaissé</span>${money(paidAll)}<p>Acomptes et soldes, <b>12 dernières semaines</b></p>${spark(cum)}</div>
+   <div class="kpi"><span class="kic">${ic('clock')}</span><span class="lbl">À encaisser</span>${money(due)}<p>${next?`Prochain solde : <b>${esc(cname(A.client(next.clientId)))}</b>, ${fmtD(A.dueDate(next))}`:'Aucun solde en attente'}</p><div class="prog" style="margin-top:auto" title="${pct} % du volume encaissé"><i style="width:${pct}%"></i></div><div class="prog-l"><span>${pct} % réglé</span><span>${eur(sig)} d'acomptes · ${eur(sol)} de soldes</span></div></div>
+   <div class="kpi"><span class="kic">${ic('bell')}</span><span class="lbl">À traiter</span><span class="fig" data-v="${T.length}"><span class="nv">${T.length}</span></span><p><b>${plural(dem,'demande')}</b>, ${plural(cb,'rappel')}, ${plural(msg,'message')}</p><div class="stack" style="margin-top:auto">${[[dem,'#1652a8'],[cb,'#b4233a'],[msg,'#b08d57'],[Math.max(0,T.length-dem-cb-msg),'#c9d3e3']].filter(x=>x[0]).map(x=>`<i style="flex:${x[0]};background:${x[1]}"></i>`).join('')||'<i style="flex:1;background:var(--mist)"></i>'}</div><div class="prog-l"><span>Demandes · rappels · messages</span></div></div>
   </section>
   <div class="g-home"><div class="col2">
    <section class="card"><div class="card-h"><div><span class="lbl">À faire</span><h3>Les priorités <em>du jour</em></h3></div><span class="mute">${plural(T.length,'tâche')}</span></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Tout est traité. Belle journée.</div>`}</section>
@@ -215,23 +265,30 @@ VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termi
 const depHTML=t=>{const c=A.client(t.clientId),d=parse(t.start),m=member(t.advisor);return `<div class="dep" data-open="${t.id}"><div class="dt"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOS[d.getMonth()]}</small></div><div><h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</p></div><div class="in">${inDays(t.start)}<div style="display:flex;justify-content:flex-end;margin-top:6px">${mono(m,'xs')}</div></div></div>`};
 const feedHTML=(a,k)=>{const w=whoOf(a);return `<li class="${k===0&&lastAct&&lastAct!==a.at?'new':''}">${avOf(a)}<div class="t"><b>${esc(w.label)}</b><br>${esc(a.text)}<small>${ago(a.at)} ${viaTag(a)}</small></div>${a.tripId&&A.trip(a.tripId)?`<button class="go" data-open="${esc(a.tripId)}" aria-label="Ouvrir le dossier">${ic('right','s')}</button>`:'<span></span>'}</li>`};
 
-VIEWS.me=()=>{const s=A.st(),mine=s.trips.filter(t=>t.advisor===me.id),act=mine.filter(t=>t.status!=='termine'),T=todos(me.id),vol=act.reduce((a,t)=>a+t.total,0),due=act.reduce((a,t)=>a+t.total-A.paid(t),0),log=s.activity.filter(a=>a.who===me.id).slice(0,14);
-  const ag=agendaItems(0,75).filter(e=>e.m&&e.m.id===me.id).slice(0,6);
-  return `<section class="mh">${mono(me,'xl dk',true)}<div><span class="lbl" style="color:#9fb8ea">Mon espace</span><h2>${esc(me.n)}<em>, votre journée</em></h2><p>${T.length?`${plural(T.length,'chose')} à faire sur vos dossiers.`:'Rien en attente sur vos dossiers.'}</p></div>
+VIEWS.me=()=>{const M=member(memSel)||me,self=M.id===me.id,s=A.st(),mine=s.trips.filter(t=>t.advisor===M.id),act=mine.filter(t=>t.status!=='termine'),T=todos(M.id),vol=act.reduce((a,t)=>a+t.total,0),due=act.reduce((a,t)=>a+t.total-A.paid(t),0),LA=s.activity.filter(a=>a.who===M.id),LC=LA.filter(a=>a.via==='claude').length,log=LA.slice(0,14);
+  const ag=agendaItems(0,75).filter(e=>e.m&&e.m.id===M.id).slice(0,6);
+  return `<section class="mh">${mono(M,'xl dk',true)}<div><span class="lbl" style="color:#9fb8ea">${self?'Mon espace':'Espace équipe'}</span><h2>${esc(M.n)}<em>${self?', votre journée':', sa journée'}</em></h2><p>${online(M)?'En ligne':'Hors ligne'}${M.email?' · '+esc(M.email):''} · ${T.length?`${plural(T.length,'chose')} à faire sur ${self?'vos':'ses'} dossiers.`:`Rien en attente sur ${self?'vos':'ses'} dossiers.`}</p></div>
    <div class="ms"><div><small>Dossiers</small><span class="fig">${act.length}</span></div><div><small>Volume</small>${money(vol)}</div><div><small>À encaisser</small>${money(due)}</div></div></section>
   <div class="g-home"><div class="col2">
-   <section class="card"><div class="card-h"><div><span class="lbl">Mes tâches</span><h3>À faire <em>pour moi</em></h3></div></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Aucune tâche sur vos dossiers.</div>`}</section>
-   <section class="card"><div class="card-h"><div><span class="lbl">Mes dossiers</span><h3>${plural(act.length,'voyage')} <em>en cours</em></h3></div></div><div class="mtrips">${act.map(tcHTML).join('')||`<div class="empty">${ic('trips')}Aucun dossier ne vous est attribué.</div>`}</div></section>
+   <section class="card"><div class="card-h"><div><span class="lbl">${self?'Mes tâches':'Ses tâches'}</span><h3>À faire <em>${self?'pour moi':'pour '+esc(M.n)}</em></h3></div></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Aucune tâche en attente.</div>`}</section>
+   <section class="card"><div class="card-h"><div><span class="lbl">${self?'Mes dossiers':'Ses dossiers'}</span><h3>${plural(act.length,'voyage')} <em>en cours</em></h3></div></div><div class="mtrips">${act.map(tcHTML).join('')||`<div class="empty">${ic('trips')}Aucun dossier attribué pour l\'instant.</div>`}</div></section>
   </div><div class="col2">
-   <section class="card"><div class="card-h"><div><span class="lbl">Mon agenda</span><h3>Prochaines <em>dates</em></h3></div><button class="btn t s" data-go="int">Outlook ${ic('arrow','s')}</button></div>${ag.map(e=>`<div class="task"><span class="ti ${e.tone}">${ic(e.i)}</span><div><b>${esc(e.t)}</b><span>${fmtDS(e.d)} · ${esc(e.s)}</span></div></div>`).join('')||`<div class="empty">${ic('cal')}Rien de prévu.</div>`}</section>
-   <section class="card"><div class="card-h"><div><span class="lbl">Mon activité</span><h3>Ce que <em>j'ai fait</em></h3></div></div><ul class="feed">${log.map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Vos actions apparaîtront ici.</div>`}</ul></section>
+   <section class="card"><div class="card-h"><div><span class="lbl">${self?'Mon agenda':'Son agenda'}</span><h3>Prochaines <em>dates</em></h3></div><button class="btn t s" data-go="int">Outlook ${ic('arrow','s')}</button></div>${ag.map(e=>`<div class="task"><span class="ti ${e.tone}">${ic(e.i)}</span><div><b>${esc(e.t)}</b><span>${fmtDS(e.d)} · ${esc(e.s)}</span></div></div>`).join('')||`<div class="empty">${ic('cal')}Rien de prévu.</div>`}</section>
+   <section class="card"><div class="card-h"><div><span class="lbl">${self?'Mon journal':'Son journal'}</span><h3>Qui a fait <em>quoi</em></h3></div><span class="mute">${plural(LA.length,'action')}${LC?` · dont ${LC} via Claude`:''}</span></div><ul class="feed">${log.map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Les actions apparaîtront ici, signées et datées.</div>`}</ul></section>
   </div></div>`};
 
 const COLS=[['demande','Demandes'],['devis','Devis envoyés'],['signe','Signés'],['acompte','Acompte reçu'],['solde','Soldés']];
 const tcHTML=t=>{const c=A.client(t.clientId),m=member(t.advisor),last=t.messages[t.messages.length-1];
   const flag=t.callback?'<span class="pill r">Rappel</span>':last&&last.from==='client'?'<span class="pill w">Message</span>':`<span class="pill n">${plural(t.pax.g+(t.pax.n||0),'pers.','pers.')}</span>`;
   return `<button class="tc" data-open="${t.id}" draggable="true" data-drag="${t.id}"><div class="ph"><img src="${esc(AGE.img(t.img))}" alt="" loading="lazy" draggable="false"><span class="lc">${esc(A.DEST[t.dest].n)} · ${fmtDS(t.start)}</span></div><div class="bd">${mono(m)}<h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits</p><div class="ft">${money(t.total)}${flag}</div></div></button>`};
+const STG=[['all','Toutes'],['demande','Demandes'],['devis','Devis'],['signe','Signés'],['acompte','Acompte'],['solde','Soldés'],['voyage','En voyage'],['termine','Terminés']];
+const STP={demande:'w',devis:'b',signe:'b',acompte:'ok',solde:'ok',voyage:'nv',termine:'n'};
+function tripList(s,f){const L=s.trips.filter(t=>f(t)&&(stF==='all'||t.status===stF)).sort((a,b)=>stF==='all'&&(a.status==='termine')!==(b.status==='termine')?(a.status==='termine'?1:-1):a.start<b.start?-1:1),C=k=>s.trips.filter(t=>f(t)&&(k==='all'||t.status===k)).length;
+  return `<section class="card rsv"><div class="rsv-h"><div class="seg sc" role="group" aria-label="Étape">${STG.map(([k,l])=>`<button data-st="${k}" aria-pressed="${stF===k}">${l}<span>${C(k)}</span></button>`).join('')}</div><span class="mute sm">${plural(L.length,'dossier')} · ${eur(L.reduce((a,t)=>a+t.total,0))}</span></div>
+  ${L.length?`<div class="scroll"><table class="tbl rsp"><thead><tr><th>Client</th><th>Voyage</th><th>Départ</th><th>Étape</th><th class="hm">Réglé</th><th class="hm">Conseiller</th><th class="r">Montant</th></tr></thead><tbody>${L.map(t=>{const c=A.client(t.clientId),m=member(t.advisor),pd=A.paid(t),pc=t.total?Math.round(pd/t.total*100):0,last=t.messages[t.messages.length-1],fl=t.callback?'<span class="pill r">Rappel</span>':last&&last.from==='client'?'<span class="pill w">Message</span>':'';
+   return `<tr data-open="${t.id}" tabindex="0"><td><div class="cl"><span class="th"><img src="${esc(AGE.img(t.img))}" alt="" loading="lazy"></span><span><b>${esc(cname(c))}</b><small>${t.id} · ${plural(t.pax.g+(t.pax.n||0),'pers.','pers.')}</small></span></div></td><td><span class="tv">${esc(t.hotel)}</span><small>${esc((A.DEST[t.dest]||{}).n||'')} · ${t.nights} nuits</small></td><td class="nw"><span class="tv">${fmtD(t.start)}</span><small>${inDays(t.start)}</small></td><td><span class="pill ${STP[t.status]||''}">${esc(A.SL[t.status])}</span>${fl?' '+fl:''}</td><td class="hm"><div class="prog sm2" title="${pc} % réglé"><i style="width:${pc}%"></i></div><small>${pc} %</small></td><td class="hm">${m?`<span class="who2">${mono(m,'xs')}${esc(m.n)}</span>`:''}</td><td class="r">${money(t.total)}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${ic('trips')}Aucun dossier à cette étape${pipeF!=='all'?' pour ce conseiller':''}.<br><button class="btn g s" data-st="all" style="margin-top:12px">Voir toutes les étapes</button></div>`}</section>`}
 VIEWS.trips=()=>{const s=A.st(),f=t=>pipeF==='all'||t.advisor===pipeF;
+  if(tripV==='list')return `<div class="bar"><div class="chips"><button class="chip" data-pf="all" aria-pressed="${pipeF==='all'}">Toute l'équipe</button>${team().map(m=>`<button class="chip" data-pf="${m.id}" aria-pressed="${pipeF===m.id}">${mono(m)}${esc(m.n)}</button>`).join('')}</div></div>${tripList(s,f)}`;
   return `<div class="bar"><div class="chips"><button class="chip" data-pf="all" aria-pressed="${pipeF==='all'}">Toute l'équipe</button>${team().map(m=>`<button class="chip" data-pf="${m.id}" aria-pressed="${pipeF===m.id}">${mono(m)}${esc(m.n)}</button>`).join('')}</div><span class="sp"></span><span class="mute sm">${MOB()?'Touchez un dossier pour l\'ouvrir':'Glissez une carte pour changer d\'étape'}</span></div>
   <div class="pipe">${COLS.map(([k,l])=>{const ts=s.trips.filter(t=>t.status===k&&f(t)).sort((a,b)=>a.start<b.start?-1:1);return `<div class="col" data-col="${k}"><div class="col-h"><b>${l}</b><span>${ts.length}</span></div><p class="col-s">${eur(ts.reduce((a,t)=>a+t.total,0))}</p>${ts.map(tcHTML).join('')}</div>`}).join('')}</div>
   <section class="card passe"><div class="card-h"><div><span class="lbl">Sur place et rentrés</span><h3>En voyage <em>et terminés</em></h3></div></div>${s.trips.filter(t=>(t.status==='termine'||t.status==='voyage')&&f(t)).map(t=>{const c=A.client(t.clientId);return `<div class="task"><span class="ti">${ic('flag')}</span><div><b>${esc(cname(c))}</b><span>${esc(t.hotel)} · ${fmtD(t.start)} · ${esc(A.SL[t.status])}</span></div>${mono(member(t.advisor),'xs')}<button class="btn g s" data-open="${t.id}">Ouvrir</button></div>`}).join('')||`<div class="empty">${ic('flag')}Aucun pour l'instant.</div>`}</section>`};
@@ -454,7 +511,7 @@ VIEWS.mail=()=>{const s=A.st(),E=s.emails.slice(0,60);if(!mailSel||!E.find(e=>e.
 VIEWS.team=()=>{const s=A.st(),T=team();
   const head=`<div class="bar"><div class="seg"><button data-ttab="members" aria-pressed="${teamTab==='members'}">${ic('team','s')}Membres</button><button data-ttab="journal" aria-pressed="${teamTab==='journal'}">${ic('clock','s')}Journal</button></div><span class="sp"></span><button class="btn" data-act="invite">${ic('plus','s')}Inviter un membre</button></div>`;
   if(teamTab==='members')return head+`<div class="team">${T.map(m=>{const mine=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine'),la=s.activity.find(a=>a.who===m.id),n=s.activity.filter(a=>a.who===m.id).length;
-    return `<button class="mem" data-jp="${m.id}">${me.id===m.id?'<span class="pill b you">Vous</span>':''}${mono(m,'lg',true)}<h4>${esc(m.n)}</h4><p class="mute sm">${m.email?esc(m.email):online(m)?'En ligne':'Hors ligne'}${m.invited?' · invité·e '+ago(m.invited):''}</p>
+    return `<button class="mem" data-go="me" data-gm="${esc(m.id)}" title="Ouvrir l'espace de ${esc(m.n)}">${me.id===m.id?'<span class="pill b you">Vous</span>':''}${mono(m,'lg',true)}<h4>${esc(m.n)}</h4><p class="mute sm">${m.email?esc(m.email):online(m)?'En ligne':'Hors ligne'}${m.invited?' · invité·e '+ago(m.invited):''}</p>
      <div class="st2"><div><span class="fig">${mine.length}</span><small>${mine.length>1?'dossiers':'dossier'}</small></div><div>${money(mine.reduce((a,t)=>a+t.total,0))}<small>en charge</small></div></div><p class="la">${la?`${esc(la.text)} · ${ago(la.at)}`:'Pas encore d\'action.'}</p></button>`}).join('')}<button class="mem inv" data-act="invite"><div>${ic('plus')}<b>Inviter un membre</b><p class="sm">Prénom et email, c'est tout.</p></div></button></div>
    <div class="callout" style="margin-top:18px"><span style="color:#c2643f">${ic('spark')}</span><div style="flex:1"><b>Chaque membre a sa propre adresse Claude.</b><p>Ce que Claude fait est signé à son prénom dans le journal (« Sophie via Claude »).</p></div><button class="btn g s" data-go="claude">Connecter Claude</button></div>`;
   let L=s.activity.slice();if(jfP!=='all')L=L.filter(a=>jfP==='clients'?(a.who||'').startsWith('client:'):a.who===jfP);if(jfC!=='all')L=L.filter(a=>chanOf(a)===jfC);
@@ -561,9 +618,13 @@ function sheet(html){const s=$('#sheet');s.innerHTML=html;s.classList.add('on');
 function closeSheet(){$('#sheet').classList.remove('on');if(!open)$('#scrim').classList.remove('on')}
 function moreSheet(){const ios=/iphone|ipad/i.test(navigator.userAgent),st=matchMedia('(display-mode:standalone)').matches;
   sheet(`<div class="sh-h"><div><span class="lbl">AGE Studio</span><h3>${esc(me.n)}<em>, que voulez-vous ouvrir ?</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
-  <div class="sh-b"><div class="more">${[['me','Mon espace','me'],['photos','Photos','image'],['docs','Factures','invoice'],['mail','Emails','mail'],['team','Équipe','team'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a><button data-act="mode">${ic('layers')}${A.mode()==='live'?'Passer en démo':'Passer en réel'}</button><button data-act="leave">${ic('logout')}Changer de membre</button></div>
+  <div class="sh-b"><button class="more-q" data-act="pal">${ic('search','s')}<span>Rechercher un client, un dossier…</span></button>
+  <p class="more-g">Agence</p><div class="more">${[['clients','Clients','clients'],['photos','Photos','image'],['mail','Emails','mail'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}" aria-current="${view===x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a></div>
+  <p class="more-g">Équipe</p><div class="more-t">${team().map(m=>`<button data-go="me" data-gm="${esc(m.id)}">${mono(m,'sm dk',true)}<span>${esc(m.n)}${m.id===me.id?'<small>vous</small>':''}</span></button>`).join('')}<button data-go="team" data-tt="journal">${ic('clock')}<span>Journal</span></button><button data-act="invite">${ic('plus')}<span>Inviter</span></button></div>
+  <p class="more-g">Données</p><div class="mode-m"><div class="mode" role="group" aria-label="Données affichées"><button data-act="mode" aria-pressed="${A.mode()==='demo'}" ${A.mode()==='demo'?'disabled':''}>Démo</button><button data-act="mode" aria-pressed="${A.mode()==='live'}" ${A.mode()==='live'?'disabled':''}>Réel</button></div><span class="mute sm">${A.mode()==='live'?(A.live&&A.live.on?'Version réelle, en direct':'Version réelle'):'Démonstration : rien n\'est envoyé aux clients'}</span></div>
+  <button class="more-x" data-act="leave">${ic('logout','s')}Changer de membre</button>
   ${st?'':`<div class="callout" style="margin-top:16px"><span style="color:var(--royal)">${ic('install')}</span><div style="flex:1"><b>Installer AGE Studio</b><p>${instEvt?'Ajoutez le Studio à votre écran d\'accueil, comme une application.':ios?'Dans Safari : bouton Partager, puis « Sur l\'écran d\'accueil ».':'Dans le menu du navigateur : « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».'}</p></div>${instEvt?`<button class="btn s" data-act="install">Installer</button>`:''}</div>`}
-  <p class="mute sm" style="margin-top:14px;text-align:center">${A.mode()==='live'?'Version réelle':'Données de démonstration'}${A.live&&A.live.on?' · en direct':''}</p></div>`)}
+  </div>`)}
 function inviteSheet(){sheet(`<form id="invf"><div class="sh-h"><div><span class="lbl">Équipe</span><h3>Inviter <em>un membre</em></h3></div><button type="button" class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
   <div class="sh-b"><p class="mute" style="margin-bottom:18px">Il apparaîtra tout de suite dans le choix de connexion du Studio. Il pourra ensuite connecter Claude avec sa propre adresse.</p><div class="frm" style="grid-template-columns:1fr"><label class="field"><span>Prénom</span><input class="inp" name="n" required autocomplete="off" placeholder="Prénom"></label><label class="field"><span>Email professionnel</span><input class="inp" name="e" type="email" required autocomplete="off" placeholder="prenom@agolfingexperience.com"></label></div></div>
   <div class="sh-f"><button type="button" class="btn g" data-close>Annuler</button><button class="btn">${ic('send','s')}Inviter</button></div></form>`)}
@@ -589,12 +650,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(b.closest('#gate'))return;
   if(d.close!==undefined){closeSheet();return}
   if(d.yes!==undefined){closeSheet();confirmSheet.fn&&confirmSheet.fn();return}
-  if(d.go){closeSheet();if(d.tt)teamTab=d.tt;if(d.phf)phF=d.phf;offSel=null;view='';go(d.go);return}
+  if(d.go){closeSheet();if(d.tt)teamTab=d.tt;if(d.jpm){jfP=d.jpm;jfC='all'}if(d.phf)phF=d.phf;offSel=null;view='';go(d.go,d.gm);return}
   if(d.act){const a=d.act;
     if(a==='close')return closeAll();
     if(a==='leave'){closeSheet();return leave()}
     if(a==='more')return moreSheet();
-    if(a==='mode')return A.setMode(A.mode()==='live'?'demo':'live');
+    if(a==='pal')return openPal();
+    if(a==='mode'){closeSheet();return switchMode(A.mode()==='live'?'demo':'live')}
+    if(a==='lvkey')return liveSheet();
     if(a==='install'&&instEvt){instEvt.prompt();instEvt=null;closeSheet();return}
     if(a==='invite')return inviteSheet();
     if(a==='newoffer'){const x=A.createOffer({name:'Nouvelle offre',place:'Algarve',dest:'algarve',img:'penina',tag:'Nouveauté',golf:'5 green fees',nights:7,price:0,published:false});offSel=x.id;edTab='ess';view='offers';render(true);scrollTo(0,0);toast('Offre créée en brouillon');return}
@@ -637,6 +700,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.tagx){const o=curOffer();if(!o)return;const [f,i]=d.tagx.split('|'),L=listOf(o,f),x=L.splice(+i,1)[0];setList(o,f,L,`${f==='services'?'service':'parcours'} retiré (${x})`);return}
   if(d.tagadd){const o=curOffer();if(!o)return;const k=d.tagadd.indexOf('|'),f=d.tagadd.slice(0,k);addTag(o,f,d.tagadd.slice(k+1));return}
   if(d.pf){pipeF=d.pf;render();return}
+  if(d.st){stF=d.st;render();return}
+  if(d.tv){tripV=d.tv;render(true);return}
   if(d.dtab){docTab=d.dtab;render();return}
   if(d.df){docF=d.df;render();return}
   if(d.ttab){teamTab=d.ttab;render();return}
@@ -653,6 +718,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(b.closest('#sugg')){ask(b.textContent);return}
 });
 $('#scrim').onclick=()=>{closeSheet();closeAll()};
+document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-open]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTrip(r.dataset.open)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet();else closeAll()}});
 
 document.addEventListener('change',e=>{const i=e.target;if(!me)return;
@@ -670,6 +736,8 @@ document.addEventListener('input',e=>{const i=e.target;
   if(i.id==='phu'){previewURL(i.value);return}
   if(i.dataset.of&&offSel&&$('#pv')){const o={...A.st().offers.find(x=>x.id===offSel)};o[i.dataset.of]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value;$('#pv').innerHTML=pvHTML(o)}});
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
+  if(f.id==='lvf'){const v=f.k.value.trim();let k=v;try{const u=new URL(v);k=u.searchParams.get('live')||new URLSearchParams(u.hash.replace(/^#/,'?')).get('live')||''}catch(x){k=v.replace(/^.*[?&#]live=/,'').replace(/[&#].*$/,'')}
+    if(!k||/\s/.test(k)){toast('Lien ou clé introuvable : collez le lien ?live=… fourni','x');return}try{localStorage.setItem('age.live.key',k)}catch(x){}toast('Clé enregistrée : ouverture de la version réelle','key');setTimeout(()=>A.setMode('live'),500);return}
   if(f.id==='phuf'){addURL(f);return}
   if(f.id==='dmf'){const v=$('#dmi').value.trim();if(!v)return;$('#dmi').value='';A.message(open.id,'agence',v,me.id);A.logAct(`Message envoyé à ${cname(A.client(A.trip(open.id).clientId))}`,'message',open.id);A.save();toast('Message envoyé dans l\'espace client');return}
   if(f.id==='cf'){const v=$('#cqi').value.trim();if(v){$('#cqi').value='';ask(v)}return}

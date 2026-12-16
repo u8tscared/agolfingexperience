@@ -717,3 +717,27 @@ body.v-esp #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 .tabbar sup{top:3px}
 .apph-av{background:rgba(255,255,255,.1)}
 }
+
+/* =====================================================================
+   v5 : espace client, arrondis harmonisés et conseiller mis en avant
+   ===================================================================== */
+.fl input,.fl textarea{border-radius:14px}
+.inst-l li,.trv li,.ar{border-radius:14px}
+.ct-d,.ct-n,.vir,.dr{border-radius:16px}
+.who,.pad,.add,.w-app,.w-cards>div,.w-lv button,.w-ch button{border-radius:18px}
+.docwrap,.mail,.w-ws button{border-radius:20px}
+.dr-ic{border-radius:10px}
+.ee-im img{border-radius:18px}
+.msg{border-radius:18px}
+.note,.facts,.adv,.blk,.es-nx,.es-empty,.chatb{border-radius:24px}
+.sch-bar{border-radius:99px}
+/* conseiller : avatar plus grand, cerclé, statut lisible */
+.adv{padding:24px}
+.adv .hd{gap:18px}
+.adv .hd .mono{--s:78px;box-shadow:inset 0 0 0 1px #b9c8e2,inset 0 0 0 5px #fff,inset 0 0 0 99px var(--sky),0 10px 24px -12px rgba(4,38,98,.45)}
+.adv .hd .mono i{font-size:40px}
+.adv .hd .mono.on::after{width:16px;height:16px;right:2px;bottom:4px;box-shadow:0 0 0 3px #fff}
+.adv .hd b{font-size:28px}
+.adv .hd>div>span{display:inline-flex;align-items:center;gap:6px;margin-top:4px;height:24px;padding:0 10px;border-radius:99px;background:#e7f5ee;color:#16774f;font-weight:700;font-size:11.5px}
+.adv .hd>div>span .dot{width:6px;height:6px;border-radius:50%;background:#1f9d6b}
+@media (max-width:560px){.adv .hd .mono{--s:64px}.adv .hd .mono i{font-size:32px}.adv .hd b{font-size:24px}}
