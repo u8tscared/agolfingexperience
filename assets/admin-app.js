@@ -115,7 +115,6 @@ const viaTag=a=>{const c=chanOf(a);return `<span class="via ${c}">${ic(CHAN[c][1
 
 /* ---------- état de l'interface ---------- */
 let view='home',memSel=null,tripV='list',stF='all',palSel=0,me=null,open=null,dtab='res',mailSel=null,offSel=null,docSel=null,docEdit=false,docF='all',docTab='docs',teamTab='members',jfP='all',jfC='all',pipeF='all',cq='',oq='',wkOff=0,lastAct=null,mcpTeam=null,instEvt=null;
-const chat=[];
 const V=[
  ['grp','Agence'],['home','Tableau de bord','home'],['trips','Réservations','trips'],['docs','Factures et devis','invoice'],['quote','Atelier de devis','pen'],['offers','Offres','offers'],['photos','Photos','image'],['clients','Clients','clients'],['mail','Emails','mail'],['int','Intégrations','plug'],
  ['grp','Équipe'],['@team'],['team','Journal de l\'équipe','clock'],['@claude','Claude','spark']];
@@ -187,7 +186,7 @@ function navHTML(){const C=counts(),s=A.st(),td=iso(today());
   const mb=m=>{const cur=view==='me'&&(memSel||me.id)===m.id,n=todos(m.id).length;return `<button class="mem-b" data-v="me" data-mem="${esc(m.id)}" aria-current="${cur}" title="Espace de ${esc(m.n)}">${mono(m,'xs dk')}<span class="l">${esc(m.n)}${m.id===me.id?'<small>vous</small>':''}</span>${n&&m.id===me.id?`<span class="cnt">${n}</span>`:''}<i class="dot ${online(m)?'on':''}" title="${online(m)?'En ligne':'Hors ligne'}"></i></button>`};
   $('#nav').innerHTML=V.map(v=>v[0]==='grp'?`<p class="grp">${v[1]}</p>`:v[0]==='@claude'?'':v[0]==='@team'?team().map(mb).join('')+`<button data-act="invite" class="inv-b" title="Inviter un membre">${ic('plus')}<span class="l">Inviter un membre</span></button>`:`<button data-v="${v[0]}" aria-current="${view===v[0]}" title="${esc(v[1])}">${ic(v[2])}<span class="l">${v[1]}</span>${C[v[0]]?`<span class="cnt ${v[0]==='trips'?'h':''}">${C[v[0]]}</span>`:''}</button>`).join('');
   const ca=s.activity.filter(a=>a.via==='claude'),cd=ca.filter(a=>(a.at||'').slice(0,10)===td).length,lv=A.live&&A.live.on;
-  $('#nav').insertAdjacentHTML('beforeend',`<span class="sb-sp"></span><button class="sb-cl" data-v="claude" aria-current="${view==='claude'}"><b>${ic('spark','s')}Claude ${lv?'connecté':'pour l\'équipe'}</b><span>${cd?`${plural(cd,'action')} via Claude aujourd'hui, toutes tracées.`:ca.length?`${plural(ca.length,'action')} ${ca.length>1?'faites':'faite'} via Claude, ${ca.length>1?'toutes signées':'signée'} au prénom.`:'Chaque membre a son adresse : tout est signé à son prénom.'}</span></button>`);
+  $('#nav').insertAdjacentHTML('beforeend',`<span class="sb-sp"></span><button class="sb-cl" data-v="claude" aria-current="${view==='claude'}"><b>${ic('spark','s')}Claude via MCP</b><span>${cd?`${plural(cd,'action')} faite${cd>1?'s':''} depuis l'app Claude aujourd'hui, signée${cd>1?'s':''} au prénom.`:ca.length?`${plural(ca.length,'action')} faite${ca.length>1?'s':''} depuis l'app Claude, tracée${ca.length>1?'s':''} ici.`:'Claude travaille depuis son app : guide de connexion et suivi.'}</span></button>`);
   const L={home:'Accueil',trips:'Dossiers',docs:'Factures',offers:'Offres'};
   $('#tb').innerHTML=TABS.map(k=>{const v=V.find(x=>x[0]===k);return `<button data-v="${k}" aria-current="${view===k}">${ic(v[2])}${L[k]}${k==='trips'&&C.trips?`<span class="cnt">${C.trips}</span>`:''}</button>`}).join('')+`<button data-act="more" aria-current="${!TABS.includes(view)}">${ic('more')}Plus</button>`;
   const crumb=view==='me'?(memSel&&memSel!==me.id?['Équipe',member(memSel).n]:['Équipe','Mon espace']):view==='offers'&&offSel?['Offres',(A.st().offers.find(o=>o.id===offSel)||{}).name||'Offre']:[VN[view]];
@@ -203,12 +202,11 @@ addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scrollY>4),{passiv
 function render(anim){if(!me)return;navHTML();syncHTML();
   const T=TITLES[view];$('#kick').textContent=T[0]==='Aujourd\'hui'?longDate(new Date()):T[0];$('#ttl').innerHTML=T[1]();$('#tact').innerHTML=(TACT[view]||(()=>''))();
   const ae=document.activeElement,key=ae&&ae.dataset&&ae.dataset.k,val=ae&&'value' in ae?ae.value:null,sel=ae&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
-  const sc={};['.db','.conv','.paper','.mlist','.msgs','.sh-b'].forEach(q=>{const n=$(q);if(n)sc[q]=n.scrollTop});
+  const sc={};['.db','.paper','.mlist','.msgs','.sh-b'].forEach(q=>{const n=$(q);if(n)sc[q]=n.scrollTop});
   const y=scrollY;$('#view').innerHTML=VIEWS[view]();
   if(open)drawer(true);
   if(key){const n=$(`[data-k="${CSS.escape(key)}"]`);if(n){if(val!=null&&n.type!=='checkbox'&&n.tagName!=='SELECT')n.value=val;n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
   Object.keys(sc).forEach(q=>{const n=$(q);if(n)n.scrollTop=sc[q]});
-  const cv=$('#conv');if(cv&&anim)cv.scrollTop=cv.scrollHeight;
   if(anim&&ON){G.fromTo('#view>*',{opacity:0,y:22},{opacity:1,y:0,duration:.9,stagger:.06,ease:'expo.out',clearProps:'transform,opacity'});
     G.fromTo('#ttl',{opacity:0,y:12},{opacity:1,y:0,duration:.8,ease:'expo.out',clearProps:'all'});
     $$('#view .kpi .fig[data-v]').forEach(f=>{const nv=$('.nv',f),o={v:0},to=+f.dataset.v;G.to(o,{v:to,duration:1.4,ease:'expo.out',onUpdate:()=>nv.textContent=nf(o.v)})});
@@ -313,7 +311,7 @@ const sofHTML=o=>{const D=A.DEST[o.dest]||{};return `<div class="sof ${o.publish
 VIEWS.offers=()=>{const s=A.st();if(offSel){const o=s.offers.find(x=>x.id===offSel);if(o)return offEd(o);offSel=null}
   const q=oq.toLowerCase(),L=s.offers.filter(o=>!q||(o.name+' '+o.place).toLowerCase().includes(q)),pub=s.offers.filter(o=>o.published).length;
   return `<div class="bar"><label class="srch">${ic('search','s')}<input data-k="oq" id="oq" placeholder="Rechercher une offre" value="${esc(oq)}" aria-label="Rechercher une offre"></label><span class="sp"></span><span class="mute sm">${pub} en ligne sur ${s.offers.length}</span><button class="btn g" data-go="photos">${ic('image','s')}Photos</button><button class="btn" data-act="newoffer">${ic('plus','s')}Nouvelle offre</button></div>
-  <div class="callout" style="margin-bottom:18px"><span class="cmark" style="width:40px;height:40px;border-radius:12px">${ic('spark')}</span><div style="flex:1"><b>Claude peut aussi importer vos offres depuis un site partenaire.</b><p>Donnez-lui le lien de la page partenaire : il crée ou met à jour les offres ici (outil <code>importer_offres</code>), et le site suit aussitôt.</p></div><button class="btn g s" data-ask="Importe les offres de notre site partenaire et mets à jour le Studio">Demander à Claude</button></div>
+  <div class="callout" style="margin-bottom:18px"><span class="cmark" style="width:40px;height:40px;border-radius:12px">${ic('spark')}</span><div style="flex:1"><b>Claude peut aussi importer vos offres depuis un site partenaire.</b><p>Donnez-lui le lien de la page partenaire : il crée ou met à jour les offres ici (outil <code>importer_offres</code>), et le site suit aussitôt.</p></div><button class="btn g s" data-copy="Importe les offres de notre site partenaire et mets à jour le Studio : " data-copymsg="Demande copiée : collez-la dans l'app Claude avec le lien">${ic('copy','s')}Copier la demande</button></div>
   <div class="ofs">${L.map(o=>{const n=photosOf(o).length;return `<button class="ofc ${o.published?'':'off'}" data-offer="${o.id}"><div class="ph"><img src="${esc(AGE.img(o.img))}" alt="" loading="lazy"><span class="pill ${o.published?'ok':'n'}">${o.published?'En ligne':'Brouillon'}</span>${n>1?`<span class="phn" title="${n} photos">${ic('image','s')}${n}</span>`:''}</div><div class="bd"><span class="loc">${esc((A.DEST[o.dest]||{}).n||'')}</span><h4>${esc(o.name)}</h4><p>${o.nights} nuits · ${esc(o.golf)} · ${esc(o.board)}</p><div class="ft"><div><small>dès, par personne</small>${money(o.price)}</div><span class="mute sm">${o.until?'jusqu\'au '+fmtD(o.until):''}</span></div></div></button>`}).join('')}<button class="ofc new" data-act="newoffer"><div>${ic('plus')}<b>Nouvelle offre</b><p>Hôtel, nuits, green fees, prix</p></div></button></div>`};
 const fld=(o,f,label,cls,html)=>{const t=/^<(input|select|textarea)/.test(html)?'label':'div';return `<${t} class="field ${cls}"><span>${label}</span>${html}</${t}>`};
 const inp=(o,f,type='text',extra='')=>`<input class="inp ${type==='number'?'n':''}" type="${type}" data-of="${f}" data-k="of-${o.id}-${f}" value="${esc(o[f]??'')}" ${extra}>`;
@@ -527,27 +525,60 @@ VIEWS.team=()=>{const s=A.st(),T=team();
    <div class="chips"><button class="chip" data-jc="all" aria-pressed="${jfC==='all'}">Tous les canaux</button>${Object.entries(CHAN).map(([k,v])=>`<button class="chip" data-jc="${k}" aria-pressed="${jfC===k}">${ic(v[1],'s')}${v[0]}</button>`).join('')}</div></div>
    <ul class="feed">${rows||`<div class="empty">${ic('clock')}Aucune action pour ce filtre.</div>`}</ul></section>`};
 
-/* Claude */
-const TOOLS_R=['tableau_de_bord','rechercher','lister_reservations','voir_voyage','voir_client','estimer_prix','lister_offres','activite_recente'],TOOLS_W=['creer_devis','modifier_voyage','modifier_facture','changer_statut','enregistrer_paiement','envoyer_message','relancer_solde','creer_client','modifier_client','publier_offre','modifier_prix','importer_offres'];
-const SUGG=['Résume-moi la journée','Trouve la facture de Claire Martin','Ajoute un green fee à la facture de Claire Martin','Quels soldes dois-je relancer ?','Passe Druids Glen à 1 290 €','Réponds à Julien Roche que l\'Île aux Cerfs est confirmée'];
+/* Claude : il travaille dans l'app Claude, relié au Studio par le connecteur MCP. Aucune conversation ici. */
+const MCP_G=[
+ ['search','Lire et chercher','Le point du jour, une recherche, ce qui a bougé.',['tableau_de_bord','rechercher','activite_recente']],
+ ['trips','Dossiers et devis','Préparer, chiffrer et faire avancer un voyage.',['creer_devis','estimer_prix','lister_reservations','voir_voyage','modifier_voyage','changer_statut']],
+ ['wallet','Factures et paiements','Facturer, encaisser, relancer.',['voir_facture','modifier_facture','conditions_paiement','enregistrer_paiement','envoyer_lien_paiement','relancer_solde']],
+ ['clients','Clients et joueurs','Fiches, handicaps, préférences et messages.',['creer_client','voir_client','modifier_client','profil_joueur','envoyer_message']],
+ ['offers','Offres et site','Ce que le site affiche, à jour tout de suite.',['lister_offres','publier_offre','modifier_prix','importer_offres']],
+ ['team','Équipe','Qui fait quoi, et les nouveaux venus.',['equipe','inviter_membre','reinitialiser_demo']]];
+const MCP_W=['creer_devis','modifier_voyage','changer_statut','modifier_facture','conditions_paiement','enregistrer_paiement','envoyer_lien_paiement','relancer_solde','creer_client','modifier_client','profil_joueur','envoyer_message','publier_offre','modifier_prix','importer_offres','inviter_membre','reinitialiser_demo'];
+const MCP_N=MCP_G.reduce((a,g)=>a+g[3].length,0);
+const MCP_EX=[
+ ['pen','Devis','Prépare un devis pour Claire Martin à Penina, 7 nuits, 2 joueurs.'],
+ ['wallet','Paiement','Relance le solde de Thomas Leroy.'],
+ ['plane','Agenda','Quels départs la semaine prochaine ?'],
+ ['card','Paiement','Envoie à Julien Roche le lien de paiement de son acompte.'],
+ ['flag','Joueur','Note que Claire Martin joue handicap 14 et préfère les départs du matin.'],
+ ['offers','Offres','Passe Druids Glen à 1 290 € et publie-la sur le site.'],
+ ['today','Journée','Résume-moi la journée de l\'agence.']];
 function loadMcp(){if(mcpTeam!==null||!(A.live&&A.live.on))return;mcpTeam='loading';let k='';try{k=localStorage.getItem('age.live.key')||''}catch(e){}
   fetch('https://sdeaihcpcqbqxrrbrxmx.supabase.co/functions/v1/agolfing-mcp/api/team?key='+encodeURIComponent(k),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{mcpTeam=Array.isArray(j)?j:(j&&j.team)||[];if(view==='claude')render()}).catch(()=>{mcpTeam='error';if(view==='claude')render()})}
-function addrHTML(){const lv=A.live&&A.live.on;if(lv)loadMcp();
+function addrHTML(){const lv=A.live&&A.live.on;
+  if(!lv)return `<div class="addr cx-ph"><div>${mono(me,'sm')}<div><b>${esc(me.n)} · vous</b><code>https://…/agolfing-mcp/mcp?cle=••••••••</code><small>${ic('lock','s')}Exemple : dans la version en direct, votre adresse personnelle s'affiche ici, prête à copier.</small></div></div></div>`;
+  loadMcp();
   return `<div class="addr">${team().map(m=>{const r=Array.isArray(mcpTeam)?mcpTeam.find(x=>x.id===m.id):null;
-   return `<div>${mono(m,'sm')}<div><b>${esc(m.n)}${me.id===m.id?' · vous':''}</b>${r&&r.mcp_url?`<code>${esc(r.mcp_url)}</code>`:`<span class="na">${!lv?'Disponible dans la version en direct':mcpTeam==='loading'?'Chargement…':'Adresse à créer par l\'administrateur'}</span>`}</div>${r&&r.mcp_url?`<button class="btn g s" data-copy="${esc(r.mcp_url)}">${ic('copy','s')}Copier</button>`:''}</div>`}).join('')}</div>`}
-VIEWS.claude=()=>{const lv=A.live&&A.live.on;
-  return `<div class="cl-g"><section class="card"><div class="cl-h"><span class="cmark">${ic('spark')}</span><div style="flex:1"><h3>Claude, relié <em>à l'agence</em></h3><span class="pill ${lv?'ok':'ai'}" style="margin-top:6px">${lv?'Connecteur MCP en direct':'Démonstration : agit sur les données de démo'}</span></div></div>
-   <div class="conv" id="conv"><div class="cm c">Bonjour ${esc(me.n)}. Je vois les réservations, les clients, les offres, les factures et les emails de l'agence. Demandez-moi ce que vous voulez, en français.</div>${chat.join('')}</div>
-   <div class="sugg" id="sugg">${SUGG.map(x=>`<button>${esc(x)}</button>`).join('')}</div>
-   <form class="cbox" id="cf"><input class="inp" id="cqi" data-k="claude-q" placeholder="Demander à Claude…" autocomplete="off" aria-label="Demander à Claude"><button class="btn" aria-label="Envoyer">${ic('send','s')}</button></form></section>
-  <div class="col2"><section class="card"><div class="card-h"><div><span class="lbl">Connecter Claude</span><h3>En quatre <em>étapes</em></h3></div></div>
-   <ol class="guide"><li><div><b>Ouvrez Claude</b><p>Sur claude.ai ou dans l'application Claude, sur ordinateur ou sur téléphone, avec votre propre compte.</p></div></li>
-   <li><div><b>Ajoutez un connecteur personnalisé</b><div class="path"><span>Paramètres</span>${ic('right','s')}<span>Connecteurs</span>${ic('right','s')}<span>Ajouter un connecteur personnalisé</span></div><p style="margin-top:8px">Nom : « A Golfing Experience ». Sur un abonnement Team, c'est le propriétaire de l'organisation qui l'ajoute.</p></div></li>
-   <li><div><b>Collez votre adresse personnelle</b><p>Chaque membre a la sienne : ce que Claude fait est signé à votre prénom dans le journal.</p>${addrHTML()}</div></li>
-   <li><div><b>Autorisez, puis demandez</b><p>Validez l'accès, activez le connecteur dans la conversation (menu des outils), et parlez normalement.</p></div></li></ol>
-   <p class="mute sm" style="margin-top:6px">Un nouveau membre ? Invitez-le dans <button class="btn t s" data-go="team" style="height:26px;padding:0 6px">Équipe</button>, puis il suit ces quatre étapes.</p></section>
-   <section class="card"><div class="card-h"><div><span class="lbl">Exemples</span><h3>Ce que l'on <em>demande</em></h3></div></div><div class="ex"><p>« Trouve la facture de Claire Martin et envoie-moi le PDF. »</p><p>« Importe les offres du site partenaire et publie celles d'Irlande. »</p><p>« Prépare le devis du Golf Club des Monts d'Or, 16 joueurs, 4 nuits au K Club. »</p></div></section>
-   <section class="card"><div class="card-h"><div><span class="lbl">Outils du connecteur</span><h3>${TOOLS_R.length+TOOLS_W.length} <em>outils</em></h3></div></div><p class="mute sm" style="margin-bottom:10px">Lecture</p><div class="tools">${TOOLS_R.map(x=>`<code>${x}</code>`).join('')}</div><p class="mute sm" style="margin:14px 0 10px">Écriture, toujours tracée dans le journal</p><div class="tools">${TOOLS_W.map(x=>`<code class="${x==='importer_offres'?'n':''}">${x}</code>`).join('')}</div></section></div></div>`};
+   return `<div class="${me.id===m.id?'me':''}">${mono(m,'sm')}<div><b>${esc(m.n)}${me.id===m.id?' · vous':''}</b>${r&&r.mcp_url?`<code>${esc(r.mcp_url)}</code>`:`<span class="na">${mcpTeam==='loading'?'Chargement…':'Adresse à créer par l\'administrateur'}</span>`}</div>${r&&r.mcp_url?`<button class="btn g s" data-copy="${esc(r.mcp_url)}" data-copymsg="Adresse copiée : collez-la dans l'app Claude">${ic('copy','s')}Copier</button>`:''}</div>`}).join('')}</div>`}
+VIEWS.claude=()=>{const lv=A.live&&A.live.on,s=A.st(),CA=s.activity.filter(a=>a.via==='claude'),td=iso(today()),cd=CA.filter(a=>(a.at||'').slice(0,10)===td).length,who=[...new Set(CA.map(a=>a.who).filter(Boolean))].map(member).filter(Boolean);
+  const st=(n,l)=>`<li><b>${n}</b><span>${l}</span></li>`;
+  return `<section class="cx-hero"><div class="cx-hx"><span class="lbl">Comment ça marche</span>
+    <h2>Claude travaille dans <em>l'app Claude</em>, relié à AGE Studio par le connecteur MCP.</h2>
+    <p>On ne parle pas à Claude ici. Chacun lui écrit dans claude.ai ou l'application Claude, sur ordinateur ou téléphone : il lit et modifie les mêmes dossiers que le Studio, et chaque action revient ici, signée « ${esc(me.n)} via Claude ».</p>
+    <div class="cx-pills"><span class="pill ${lv?'ok':'ai'}">${lv?'Connecteur en direct':'Version démo'}</span><span class="cx-p">${ic('plug','s')}${MCP_N} outils</span><span class="cx-p">${ic('key','s')}Une adresse par membre</span></div></div>
+   <div class="cx-flow" aria-hidden="true"><div class="cx-n cl"><span>${ic('spark')}</span><b>App Claude</b><small>claude.ai · ordinateur · téléphone</small></div>
+    <div class="cx-w"><i></i><em>MCP</em><i></i></div>
+    <div class="cx-n st"><span>${ic('home')}</span><b>AGE Studio</b><small>Dossiers · factures · offres · journal</small></div></div></section>
+  <div class="cx-g">
+   <section class="card cx-guide"><div class="card-h"><div><span class="lbl">Connecter Claude</span><h3>Cinq minutes, <em>une seule fois</em></h3></div></div>
+    <ol class="guide"><li><div><b>Ouvrez l'app Claude</b><p>claude.ai dans le navigateur, ou l'application Claude sur ordinateur ou téléphone, avec votre propre compte.</p></div></li>
+    <li><div><b>Allez dans les connecteurs</b><div class="path"><span>Paramètres</span>${ic('right','s')}<span>Connecteurs</span></div></div></li>
+    <li><div><b>Ajoutez un connecteur personnalisé</b><div class="path"><span>Ajouter un connecteur personnalisé</span></div><p style="margin-top:8px">Nom : « A Golfing Experience ». Sur un abonnement Team, c'est le propriétaire de l'organisation qui l'ajoute.</p></div></li>
+    <li><div><b>Collez votre adresse MCP personnelle</b><p>Chacun a la sienne : ce que Claude fait est signé à votre prénom dans le journal.</p>${addrHTML()}</div></li>
+    <li><div><b>Autorisez, puis parlez normalement</b><p>Validez l'accès et activez le connecteur dans la conversation (menu des outils). C'est tout.</p></div></li></ol>
+    <p class="mute sm cx-inv">${ic('plus','s')}<span>Un nouveau membre ? Invitez-le depuis la page <button class="btn t s" data-go="team">Équipe</button>, puis il suit ces étapes avec sa propre adresse.</span></p></section>
+   <section class="card cx-ex"><div class="card-h"><div><span class="lbl">Ce que vous pouvez demander</span><h3>À taper <em>dans Claude</em></h3></div></div>
+    <p class="mute sm cx-note">${ic('spark','s')}Quelques exemples, en français, comme à un collègue. Copiez-en un et collez-le dans l'app Claude.</p>
+    <ul class="cx-q">${MCP_EX.map(x=>`<li><span class="cx-qi">${ic(x[0],'s')}</span><div><small>${x[1]}</small><q>${esc(x[2])}</q></div><button class="btn g ib" data-copy="${esc(x[2])}" data-copymsg="Demande copiée : collez-la dans l'app Claude" aria-label="Copier la demande">${ic('copy','s')}</button></li>`).join('')}</ul></section>
+  </div>
+  <div class="cx-g b">
+   <section class="card cx-log"><div class="card-h"><div><span class="lbl">Ce que Claude a fait</span><h3>Tout est <em>tracé</em></h3></div><button class="btn g s" data-go="team" data-tt="journal">${ic('clock','s')}Journal complet</button></div>
+    <ul class="cx-st">${st(CA.length,CA.length>1?'actions via Claude':'action via Claude')}${st(cd,'aujourd\'hui')}${st(who.length,who.length>1?'membres':'membre')}</ul>
+    ${CA.length?`<ul class="feed">${CA.slice(0,10).map((a,k)=>feedHTML(a,k)).join('')}</ul>`:`<div class="empty">${ic('spark')}Rien pour l'instant. Dès qu'un membre demande quelque chose à Claude, l'action apparaît ici, signée à son prénom.</div>`}</section>
+   <section class="card cx-tools"><div class="card-h"><div><span class="lbl">Outils du connecteur</span><h3>${MCP_N} <em>outils</em></h3></div></div>
+    <p class="mute sm cx-note"><span class="cx-k"><code>lecture</code><code class="w">écriture, tracée</code></span>Claude choisit l'outil tout seul : vous n'avez pas à les connaître.</p>
+    <div class="cx-tg">${MCP_G.map(g=>`<div><h5><span>${ic(g[0],'s')}</span>${g[1]}</h5><p>${g[2]}</p><div class="tools">${g[3].map(x=>`<code class="${MCP_W.includes(x)?'w':''}">${x}</code>`).join('')}</div></div>`).join('')}</div></section>
+  </div>`};
 
 /* intégrations */
 function agendaItems(off,len=7){const s=A.st(),from=addDays(today(),off),to=addDays(from,len),E=[];const inR=d=>{const x=parse(d);return x>=from&&x<to};
@@ -852,7 +883,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
     if(a==='seeas'){A.impersonate(d.c);window.open('index.html#espace','_blank','noopener');return}
     return}
   if(d.copy){navigator.clipboard&&navigator.clipboard.writeText(d.copy).then(()=>toast(d.copymsg||'Adresse copiée'),()=>toast('Copie impossible : sélectionnez l\'adresse','x'));return}
-  if(d.ask){view='claude';render(true);setTimeout(()=>ask(d.ask),400);return}
   if(d.a){const t=A.trip(open.id),c=A.client(t.clientId),a=d.a;
     if(a==='devis'){A.setStatus(t.id,'devis');toast(`Devis envoyé à ${cname(c)}`)}
     if(a==='sign'){t.signed={at:nowISO(),name:cname(c)};A.setStatus(t.id,'signe');toast('Devis marqué comme signé')}
@@ -895,7 +925,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.addl){const t=A.trip(d.addl),L=linesOf(t);L.push(['Nouvelle prestation','',1,0]);by('studio',()=>{setLines(t,L);A.logAct(`Ligne ajoutée à la facture ${t.id.replace('AGE','FA')}`,'facture',t.id)});A.save();return}
   if(d.dell!==undefined&&d.t){const t=A.trip(d.t),L=linesOf(t),rm=L.splice(+d.dell,1)[0];setLines(t,L);A.logAct(`Ligne « ${rm?rm[0]:''} » retirée de la facture ${t.id.replace('AGE','FA')} (${eur(t.total)})`,'facture',t.id);A.save();toast('Ligne supprimée','trash');return}
   if(d.resetl){const t=A.trip(d.resetl);delete t.invoiceLines;t.total=A.quote(t).total;A.logAct(`Facture ${t.id.replace('AGE','FA')} recalculée automatiquement (${eur(t.total)})`,'facture',t.id);A.save();toast('Facture recalculée');return}
-  if(b.closest('#sugg')){ask(b.textContent);return}
 });
 $('#scrim').onclick=()=>{closeSheet();closeAll()};
 document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-open]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTrip(r.dataset.open)}});
@@ -925,7 +954,6 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
     if(!k||/\s/.test(k)){toast('Lien ou clé introuvable : collez le lien ?live=… fourni','x');return}try{localStorage.setItem('age.live.key',k)}catch(x){}toast('Clé enregistrée : ouverture de la version réelle','key');setTimeout(()=>A.setMode('live'),500);return}
   if(f.id==='phuf'){addURL(f);return}
   if(f.id==='dmf'){const v=$('#dmi').value.trim();if(!v)return;$('#dmi').value='';A.message(open.id,'agence',v,me.id);A.logAct(`Message envoyé à ${cname(A.client(A.trip(open.id).clientId))}`,'message',open.id);A.save();toast('Message envoyé dans l\'espace client');return}
-  if(f.id==='cf'){const v=$('#cqi').value.trim();if(v){$('#cqi').value='';ask(v)}return}
   if(f.id==='invf'){const n=f.n.value.trim(),em=f.e.value.trim();if(!n||!em)return;const R=roster();if(team().some(m=>m.email&&m.email.toLowerCase()===em.toLowerCase())){toast('Ce membre est déjà invité','x');return}
     const id=n.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'').slice(0,12)+'-'+Math.random().toString(36).slice(2,5);R.push({id,n:n[0].toUpperCase()+n.slice(1),email:em,invited:nowISO(),by:me.id});
     A.logAct(`${n} a été invité·e dans le Studio (${em})`,'equipe');A.save();closeSheet();teamTab='members';toast(`${n} est invité·e`)}});
@@ -971,28 +999,8 @@ document.addEventListener('drop',e=>{if(hasFiles(e)){e.preventDefault();$$('[dat
   if(gFrom==null)return;const t=e.target.closest&&e.target.closest('.gt'),o=curOffer();if(!t||!o)return;e.preventDefault();const to=+t.dataset.gdrag,from=gFrom;gFrom=null;if(to===from)return;
   const p=photosOf(o),x=p.splice(from,1)[0];p.splice(to,0,x);setPhotos(o,p,to===0||from===0?'nouvelle photo principale':'ordre des photos modifié');toast(to===0?'Photo principale mise à jour sur le site':'Ordre des photos enregistré','image')});
 
-/* ---------- Claude : démonstration des outils MCP sur les vraies données ---------- */
+/* ---------- utilitaire de recherche ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const findClient=q=>A.st().clients.find(c=>norm(q).includes(norm(c.last))||norm(q).includes(norm(c.first+' '+c.last)));
-function ask(q){const conv=$('#conv');if(!conv)return;const u=`<div class="cm u">${esc(q)}</div>`;chat.push(u);conv.insertAdjacentHTML('beforeend',u+`<div class="cm c" id="think"><span class="dots"><i></i><i></i><i></i></span></div>`);conv.scrollTop=conv.scrollHeight;
-  setTimeout(()=>{const r=by('claude',()=>answer(q)),h=`<div class="cm c">${r}<span class="by">Claude · pour ${esc(me.n)} · signé « ${esc(me.n)} via Claude » dans le journal</span></div>`;chat.push(h);const th=$('#think');if(th){th.outerHTML=h}else render();const cv=$('#conv');if(cv){if(ON)G.from(cv.lastElementChild,{opacity:0,y:10,duration:.6,ease:'expo.out'});cv.scrollTop=cv.scrollHeight}},900+Math.random()*500)}
-function answer(q){const s=A.st(),n=norm(q),T=x=>`<span class="tcall">${ic('tool')}${esc(x)}</span>`;
-  if(/green ?fee|ajoute/.test(n)){const c=findClient(q);if(!c)return 'De quel client s\'agit-il ?';const t=A.tripsOf(c.id).find(t=>t.status!=='termine');if(!t)return `${esc(cname(c))} n'a pas de voyage en cours.`;
-    const D=A.DEST[t.dest],L=linesOf(t),gf=D.gf||95;L.push(['Green fee supplémentaire',D.c[5]||'Parcours additionnel',t.pax.g,gf]);setLines(t,L);
-    const d=t.days.find(d=>!d.g&&d.t.startsWith('Journée libre'))||t.days.find(d=>!d.g&&d!==t.days[0]&&d!==t.days[t.days.length-1]);if(d){d.t=D.c[5]||'Parcours supplémentaire';d.g=1;d.tee='09:20'}
-    A.logAct(`Green fee ajouté à la facture ${t.id.replace('AGE','FA')} (${eur(t.total)})`,'facture',t.id);A.message(t.id,'agence',`Bonne nouvelle : nous avons ajouté un parcours à ${D.c[5]||'votre programme'}. Votre facture est à jour dans votre espace.`,me.id);
-    return `${T(`voir_voyage({ref:"${t.id}"})`)}${T(`modifier_facture({ref:"${t.id}", ajouter:"Green fee", quantite:${t.pax.g}, prix:${gf}})`)}${T(`envoyer_message({ref:"${t.id}"})`)}C'est fait. J'ai ajouté ${plural(t.pax.g,'green fee')} à ${eur(gf)} sur la facture de ${esc(cname(c))}, et le parcours apparaît dans son programme. Nouveau total : <b>${eur(t.total)}</b>. ${esc(c.first)} voit déjà la facture à jour dans son espace.`}
-  if(/factur|devis|pdf/.test(n)){const c=findClient(q);if(!c)return 'De quel client voulez-vous la facture ?';const TS=A.tripsOf(c.id),FS=['signe','acompte','solde','voyage','termine'],t=(/devis/.test(n)?TS.filter(t=>t.status!=='demande'):TS.filter(t=>FS.includes(t.status))).pop()||TS.filter(t=>t.status!=='demande').pop();if(!t)return `${esc(cname(c))} n'a pas encore de devis.`;const ty=['signe','acompte','solde','voyage','termine'].includes(t.status)?'facture':'devis',rem=t.total-A.paid(t);
-    return `${T(`rechercher({texte:"${cname(c)}"})`)}${T(`voir_voyage({ref:"${t.id}"})`)}Voici ${ty==='facture'?'la facture':'le devis'} <b>${t.id.replace('AGE',ty==='facture'?'FA':'DV')}</b> de ${esc(cname(c))} : ${esc(t.hotel)}, ${fmtD(t.start)}, total <b>${eur(t.total)}</b>${ty==='facture'?`, ${rem>0?'reste '+eur(rem)+' à régler':'acquittée'}`:''}.<div class="quick"><button class="btn g s" data-docgo="${t.id}|${ty}">${ic('eye','s')}Ouvrir dans le Studio</button><a class="btn s" href="${pdfURL(t,ty)}" target="_blank" rel="noopener">${ic('download','s')}PDF</a></div>`}
-  if(/relan|solde/.test(n)){const due=s.trips.filter(t=>t.status==='acompte'||t.status==='signe');due.forEach(t=>A.remind(t.id));
-    return `${T('lister_reservations({statut:["signe","acompte"]})')}${T(`relancer_solde({refs:[${due.map(t=>'"'+t.id+'"').join(', ')}]})`)}J'ai relancé ${plural(due.length,'dossier')}, chacun avec un email aux couleurs de l'agence :<ul>${due.map(t=>`<li>${esc(cname(A.client(t.clientId)))} : ${eur(t.status==='signe'?Math.round(t.total*.3):t.total-A.paid(t))} ${t.status==='signe'?'(acompte)':'avant le '+fmtD(A.dueDate(t))}</li>`).join('')}</ul>`}
-  if(/import|partenaire/.test(n))return `${T('importer_offres({source:"…"})')}Donnez-moi l'adresse de la page partenaire (ou collez la liste des offres) : je crée ou mets à jour chaque offre dans le Studio, avec l'hôtel, le lien, les nuits, le golf et le prix, puis je vous montre ce qui change avant de publier.`;
-  if(/prix|passe|publi/.test(n)){const o=s.offers.find(o=>n.includes(norm(o.name.split(' ')[0]))&&o.name.length>3)||s.offers.find(o=>n.includes(norm(o.name)));const m=q.replace(/\s/g,'').match(/(\d{3,5})/);if(!o||!m)return 'Quelle offre, et à quel prix ?';
-    A.updateOffer(o.id,{price:+m[1],published:true});return `${T(`modifier_prix({offre:"${o.id}", prix:${m[1]}})`)}${T(`publier_offre({offre:"${o.id}"})`)}${esc(o.name)} est maintenant à <b>${eur(+m[1])}</b> par personne, en ligne sur le site.`}
-  if(/repond|dis a|ecris/.test(n)){const c=findClient(q);if(!c)return 'À quel client ?';const t=A.tripsOf(c.id).find(t=>t.status!=='termine');if(!t)return `${esc(cname(c))} n'a pas de voyage en cours.`;const txt=`Bonjour ${c.first}, ${q.split(/que |:/).slice(1).join(' ').trim()||'tout est en ordre pour votre voyage'}. Belle journée, ${me.n}`;A.message(t.id,'agence',txt,me.id);A.logAct(`Message envoyé à ${cname(c)}`,'message',t.id);A.save();
-    return `${T(`envoyer_message({ref:"${t.id}"})`)}Message envoyé à ${esc(cname(c))} : « ${esc(txt)} ». Il apparaît dans son espace client.`}
-  if(/resum|journee|aujourd|activit/.test(n)){const T2=todos(),dm=s.trips.find(t=>t.status==='demande');return `${T('tableau_de_bord()')}${T('activite_recente({limite:20})')}Voici la journée :<ul><li>${plural(s.trips.filter(t=>t.status==='demande').length,'nouvelle demande','nouvelles demandes')}${dm?`, dont ${esc(cname(A.client(dm.clientId)))}`:''}</li><li>${plural(s.trips.filter(t=>t.callback).length,'rappel demandé','rappels demandés')}</li><li>${eur(s.trips.reduce((a,t)=>a+A.paid(t),0))} encaissés au total</li><li>${plural(T2.length,'tâche')} dans « Aujourd'hui »</li></ul>`}
-  return 'Je peux par exemple résumer la journée, retrouver une facture, la modifier, relancer les soldes, changer le prix d\'une offre ou écrire à un client.'}
 
 /* ---------- atelier, paiements et dossier : événements ---------- */
 const PVW=(title,k,html)=>sheet(`<div class="sh-h"><div><span class="lbl">${k}</span><h3>${title}</h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div><div class="sh-b pv-b">${html}</div>`);
