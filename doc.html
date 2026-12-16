@@ -27,6 +27,7 @@ svg{display:block;flex:none}
 main{padding:clamp(16px,4vw,48px) clamp(10px,3vw,32px) 64px}
 .paper{max-width:820px;margin:0 auto}
 .note{max-width:820px;margin:16px auto 0;text-align:center;font-size:12.5px;color:#5d6b88}
+.pdf[hidden]{display:none!important}
 .miss{max-width:520px;margin:12vh auto 0;text-align:center;background:#fff;border-radius:8px;padding:44px 32px;box-shadow:0 30px 70px -40px rgba(2,26,71,.45)}
 .miss img{width:150px;height:auto;margin:0 auto 26px;display:block}
 .miss h1{font:400 28px/1.15 Marcellus,Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#042662}
@@ -71,6 +72,11 @@ function render(){
   if(!t){
     document.title='Document introuvable · A Golfing Experience';$('#tk').textContent='Document';$('#tn').textContent='Introuvable';$('#pdf').hidden=true;
     $('#m').innerHTML=`<div class="miss"><img src="img/logo.png" alt="A Golfing Experience"><h1>Ce document est <em>introuvable</em></h1><p>${ref?`Aucun voyage ne correspond à la référence « ${A.util.esc(ref)} ».`:'La référence du voyage manque dans le lien.'} Retrouvez tous vos documents dans votre espace, ou appelez votre conseiller au 04 78 39 48 20.</p><a href="${studio?'admin.html':'index.html#espace'}">${studio?'Retour au Studio':'Ouvrir mon espace'}</a></div>`;
+    $('#nt').textContent='';return}
+  /* demande de devis : tant que l'agence n'a pas émis le devis, le client ne voit pas de prix (le Studio, lui, prévisualise) */
+  if(t.status==='demande'&&type!=='carnet'&&!studio){const ad=(A.TEAM.find(x=>x.id===t.advisor)||{n:'Votre conseiller'}).n;
+    document.title='Devis en préparation · A Golfing Experience';$('#tk').textContent=K[0];$('#tn').textContent=`${t.id} · ${t.hotel}`;$('#pdf').hidden=true;
+    $('#m').innerHTML=`<div class="miss"><img src="img/logo.png" alt="A Golfing Experience"><h1>Votre devis est <em>en préparation</em></h1><p>${A.util.esc(ad)} étudie votre demande et vous envoie le devis exact au plus tard le ${A.util.fmtD(A.reqDue(t.created))}. Vous le retrouverez ici et dans votre espace.</p><a class="btn" href="index.html#espace">Ouvrir mon espace</a></div>`;
     $('#nt').textContent='';return}
   const num=type==='carnet'?t.id:t.id.replace('AGE',K[1]),c=A.client(t.clientId)||{first:'',last:''};
   document.title=`${K[0]} ${num} · ${c.first} ${c.last} · A Golfing Experience`;

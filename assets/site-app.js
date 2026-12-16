@@ -1,4 +1,4 @@
-/* A Golfing Experience — réservation en ligne, comptes, onboarding, espace client (app sur mobile) */
+/* A Golfing Experience — demande de devis en ligne, comptes, onboarding, espace client (app sur mobile) */
 {
 const A=window.AGE,{esc,eur,fmtD,fmtDL,fmtDS,iso,parse,addDays,today,ago}=A.util;
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
@@ -185,7 +185,7 @@ const WEL={play(c0,o={},done){
   const V={
    hello:()=>`<div class="w-hello"><div class="w-tx"><div class="w-sw"><svg viewBox="0 0 300 220" aria-hidden="true"><path class="w-arc" d="${ARC}"/><circle class="w-ball" cx="150" cy="200" r="3"/></svg></div>
      <p class="w-k">Votre compte est créé</p><h2><span class="ln"><span>Bienvenue,</span></span><span class="ln"><span><em>${esc(me().first)}.</em></span></span></h2>
-     <p class="w-p">${o.auto?'Votre devis vous attend. Nous le préparons sous vos yeux.':`Trois questions, trente secondes, et votre espace vous ressemble. Un email de confirmation vient de partir à ${esc(me().email)}.`}</p></div>
+     <p class="w-p">${o.auto?'Votre espace est prêt : votre demande part tout de suite chez votre conseiller.':`Trois questions, trente secondes, et votre espace vous ressemble. Un email de confirmation vient de partir à ${esc(me().email)}.`}</p></div>
      <div class="w-im"><img src="img/couple.webp" alt=""><span>${o.auto?'Devis en préparation':'Membre depuis aujourd\'hui'}</span></div></div>`,
    level:()=>`<div class="w-q"><p class="w-k">01 · Votre jeu</p><h2><span class="ln"><span>Quel golfeur</span></span><span class="ln"><span><em>êtes-vous ?</em></span></span></h2>
      <div class="w-lv">${LEVELS.map(x=>`<button type="button" data-lv="${x[0]}" aria-pressed="${pf.level===x[1]}"><b>${x[3]}</b><span>${x[1]}</span><small>${x[2]}</small></button>`).join('')}</div>
@@ -245,9 +245,13 @@ const WEL={play(c0,o={},done){
 }};
 window.WEL=WEL;
 
-/* ================= réservation en ligne ================= */
+/* ================= demande de devis en ligne ================= */
+/* Le site ne réserve pas directement : le client compose son voyage, voit les prix « dès » publiés
+   et une estimation indicative, puis ENVOIE une demande (A.request). L'agence renvoie le devis exact ;
+   la signature et l'acompte (BK.resume) ne s'ouvrent qu'à partir d'un devis émis par l'agence. */
 const STEPS=['Votre voyage','Options','Coordonnées','Votre devis','Signature','Paiement','Confirmé'];
-const bk=add(`<div class="ov" id="bk" role="dialog" aria-modal="true" aria-label="Réserver">
+const SQ=['Votre voyage','Prestations','Vos envies','Récapitulatif','Demande envoyée'];
+const bk=add(`<div class="ov" id="bk" role="dialog" aria-modal="true" aria-label="Demande de devis">
  <div class="bk-l"><img id="bk-img" src="img/penina.webp" alt=""><div class="bk-lt"><img src="img/logo-w.png" alt=""></div>
   <div class="bk-lc"><small id="bk-dn"></small><h3 id="bk-h"></h3><dl class="bk-rc" id="bk-rc"></dl><div class="bk-tot"><div><small>Total TTC estimé</small><b id="bk-p">0 €</b></div><span id="bk-pp"></span></div></div></div>
  <div class="bk-r"><div class="bk-h"><div class="bk-st" id="bk-st">${STEPS.slice(0,6).map(()=>'<i></i>').join('')}</div><span class="bk-sl" id="bk-sl"></span><button class="x" id="bk-x" aria-label="Fermer">${X}</button></div>
@@ -261,35 +265,48 @@ const curTotal=()=>B.tripId&&B.locked?(A.trip(B.tripId)||{}).total||0:A.quote({.
 /* départs possibles : bornés à la validité de l'offre (et de ses périodes publiées) quand le tunnel part d'une offre */
 const offB=()=>B.bound&&B.cfg.offerId?A.st().offers.find(x=>x.id===B.cfg.offerId):null;
 const rngB=()=>{const o=offB();return o?A.offerRange(o,minStart()):{min:minStart(),max:''}};
-function price(){const tot=curTotal(),pax=B.cfg.pax.g+(B.cfg.pax.n||0),tl=$('.bk-tot small');if(tl){const t=B.tripId&&A.trip(B.tripId);tl.textContent=t&&t.signed?'Total TTC':'Total TTC estimé'}
+function price(){if(B.mode==='req')return priceReq();const tot=curTotal(),pax=B.cfg.pax.g+(B.cfg.pax.n||0),tl=$('.bk-tot small');if(tl){const t=B.tripId&&A.trip(B.tripId);tl.textContent=t&&t.signed?'Total TTC':'Total TTC estimé'}{const ml=$('.bk-m small');if(ml)ml.textContent='Total TTC'}
   const set=(el,v)=>{const o={v:+(el.dataset.v||0)};el.dataset.v=v;ON&&o.v?G.to(o,{v,duration:.6,ease:'power2.out',overwrite:true,onUpdate(){el.textContent=NB(Math.round(o.v/5)*5)},onComplete(){el.textContent=NB(v)}}):el.textContent=NB(v)};
   set($('#bk-p'),tot);set($('#bk-pm'),tot);$('#bk-pp').textContent=`soit ${A.ppS?A.ppS(tot/Math.max(1,pax)):NB(Math.round(tot/Math.max(1,pax)))} par voyageur`}
+const draft=()=>({...B.cfg,start:B.start,req:{...B.req,opts:{...B.cfg.opts,clubs:B.req.clubs?1:0,dinner:B.req.dinner?1:0}}});
+const est=()=>A.reqEstimate({...B.cfg,start:B.start});
+function priceReq(){const e=est(),tl=$('.bk-tot small');if(tl)tl.textContent='Estimation indicative, dès';const ml=$('.bk-m small');if(ml)ml.textContent='Dès / pers.';
+  const set=(el,v)=>{const o={v:+(el.dataset.v||0)};el.dataset.v=v;ON&&o.v?G.to(o,{v,duration:.6,ease:'power2.out',overwrite:true,onUpdate(){el.textContent=NB(Math.round(o.v/10)*10)},onComplete(){el.textContent=NB(v)}}):el.textContent=NB(v)};
+  set($('#bk-p'),e.pp);set($('#bk-pm'),e.pp);$('#bk-p').dataset.total=e.total;$('#bk-pp').textContent='par personne · devis exact sous 24 h ouvrées'}
 function head(){const c=B.cfg,D=A.DEST[c.dest],o=c.opts||{};$('#bk-h').textContent=c.hotel;$('#bk-dn').textContent=D.country&&D.country!==D.n?`${D.n} · ${D.country}`:D.n;
   const im=$('#bk-img');if(!im.src.endsWith(c.img+'.webp'))im.src=`${AGE.img(c.img)}`;
-  const opts=A.OPTS.filter(x=>o[x[0]]||(x[0]==='flights'&&D.vol)).map(x=>({transfer:'Transferts',cart:'Voiturettes',flights:'Vols',insurance:'Assurance'})[x[0]]);
-  $('#bk-rc').innerHTML=[['Dates',`${fmtDS(B.start)} → ${fmtDS(endOf())}`],['Séjour',`${S2(c.nights,'nuit')} · ${c.tours} parcours`],['Voyageurs',`${S2(c.pax.g,'golfeur')}${c.pax.n?` · ${S2(c.pax.n,'accompagnant')}`:''}${c.pax.k?` · ${S2(c.pax.k,'enfant')} (tarif sur demande)`:''}`],['Chambre',(c.roomType?c.roomType+', ':'')+(c.room==='single'?(c.roomType?'individuelle':'Individuelle'):(c.roomType?'double ou twin':'Double ou twin'))],['Options',opts.join(', ')||'Aucune']].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}
+  const opts=A.OPTS.filter(x=>o[x[0]]||(x[0]==='flights'&&D.vol)).map(x=>({transfer:'Transferts',cart:'Voiturettes',flights:'Vols',insurance:'Assurance'})[x[0]]);if(B.mode==='req'&&B.req){if(B.req.clubs)opts.push('Location de clubs');if(B.req.dinner)opts.push('Dîners')}
+  $('#bk-rc').innerHTML=[['Dates',`${fmtDS(B.start)} → ${fmtDS(endOf())}`],['Séjour',`${S2(c.nights,'nuit')} · ${c.tours} parcours`],['Voyageurs',`${S2(c.pax.g,'golfeur')}${c.pax.n?` · ${S2(c.pax.n,B.mode==='req'?'non-golfeur':'accompagnant')}`:''}${c.pax.k?` · ${S2(c.pax.k,'enfant')} (tarif sur demande)`:''}`],['Chambre',(c.roomType?c.roomType+', ':'')+(c.room==='single'?(c.roomType?'individuelle':'Individuelle'):(c.roomType?'double ou twin':'Double ou twin'))],['Options',opts.join(', ')||'Aucune']].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}
 const stepper=(k,v,lbl,min,max)=>`<div class="ct-st"><button type="button" data-s="${k}" data-d="-1" aria-label="Moins" ${v<=min?'disabled':''}>${I('minus',16,1.8)}</button><output id="bo-${k}" class="tn">${lbl}</output><button type="button" data-s="${k}" data-d="1" aria-label="Plus" ${v>=max?'disabled':''}>${I('plus',16,1.8)}</button></div>`;
-const LIM={nights:[2,14],g:[1,24],n:[0,12],tours:[1,14]};
+const LIM={nights:[2,14],g:[1,24],n:[0,12],k:[0,10],tours:[1,14]};
 const row=(ic,t,s,ctl,id)=>`<div class="ct-r"${id?` id="${id}"`:''}><span class="ct-ic">${I(ic,20)}</span><div class="ct-t"><b>${t}</b><small>${s}</small></div>${ctl}</div>`;
 const seg=(k,cur,opts)=>`<div class="ct-sg" data-k="${k}">${opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${cur===o[0]}">${o[1]}</button>`).join('')}</div>`;
 const R={
- 0(){const c=B.cfg,D=A.DEST[c.dest];return `<div><p class="bk-k">Étape 1 · Votre voyage</p><h2>Vos dates, <em>vos règles</em></h2><p class="lead">Chaque réglage se modifie ici, et le prix suit en direct.</p>
+ 0(){const c=B.cfg,D=A.DEST[c.dest];return `<div><p class="bk-k">Étape 1 · Votre voyage</p><h2>Vos dates, <em>vos règles</em></h2><p class="lead">Chaque réglage se modifie ici, et l'estimation suit en direct.</p>
   <div class="ct-dates"><label class="ct-d" id="ct-dep"><small>${I('cal',15)} Départ</small><b id="d-dep"></b><span id="d-depy"></span><input type="date" id="bk-date" value="${B.start}" min="${rngB().min}"${rngB().max?` max="${rngB().max}"`:''} aria-label="Date de départ"></label>
    <div class="ct-n"><small>${I('moon',15)} Nuits</small>${stepper('nights',c.nights,c.nights,...LIM.nights)}</div>
    <div class="ct-d ro"><small>${I('cal',15)} Retour</small><b id="d-ret"></b><span id="d-rety"></span></div></div>
   <p class="ct-hint" id="ct-hint"></p>
   <div class="ct-list">
    ${row('users','Golfeurs','Green fees et départs réservés',stepper('g',c.pax.g,c.pax.g,...LIM.g))}
-   ${row('heart','Accompagnants','Même séjour, sans green fees',stepper('n',c.pax.n||0,c.pax.n||0,...LIM.n))}
+   ${row('heart','Non-golfeurs','Même séjour, sans green fees',stepper('n',c.pax.n||0,c.pax.n||0,...LIM.n))}
+   ${row('user','Enfants','Moins de 12 ans, tarif sur demande',stepper('k',c.pax.k||0,c.pax.k||0,...LIM.k))}
    ${row('flag','Parcours','Un parcours par jour au plus',stepper('tours',c.tours,c.tours,LIM.tours[0],c.nights),'ct-tours')}
    ${(()=>{const RM=roomsFor(c);return RM.length?`<div class="ct-r ct-rt"><span class="ct-ic">${I('bed',20)}</span><div class="ct-t"><b>Type de chambre</b><small id="ct-rt-s"></small></div><label class="ct-rts"><span class="sr">Type de chambre</span><select id="bk-rt">${RM.map(r=>`<option value="${esc(r.name)}"${r.name===c.roomType?' selected':''}>${esc(r.name)}${rSupp(r)?` · +${rSupp(r)} € / nuit / pers.`:' · inclus'}</option>`).join('')}</select></label></div>`:''})()}
    ${row('bed','Chambre','<span id="ct-room-s"></span>',seg('room',c.room,[['double','Double'],['single','Individuelle']]))}
    ${row('star','Hôtel','<span id="ct-std-s"></span>',seg('std',c.std==='4'?'4':'5',[['5','5 étoiles'],['4','4 étoiles']]))}
   </div>${D.vol?'<p class="ct-note">Vols aller-retour inclus pour cette destination.</p>':''}</div>`},
- 1(){const o=B.cfg.opts,D=A.DEST[B.cfg.dest],ic={transfer:'car',cart:'flag',flights:'plane',insurance:'shield'};return `<div><p class="bk-k">Étape 2 · Options</p><h2>Le voyage <em>sans détour</em></h2><p class="lead">On s'occupe de tout, ou seulement de ce que vous voulez.</p><div class="opts">${A.OPTS.map(x=>{const inc=x[0]==='flights'&&D.vol;return `<button type="button" class="opt" data-o="${x[0]}" aria-pressed="${!!(o[x[0]]||inc)}" ${inc?'disabled':''}><span class="ct-ic">${I(ic[x[0]],20)}</span><div><b>${x[1]}</b><span>${x[2]}</span></div><em class="tn">${inc?'Inclus':x[4]==='pct'?'4,5 %':x[4]==='cart'?NB(x[3])+' / parcours':NB(x[3])+' / pers.'}</em><span class="tg" aria-hidden="true"><i></i></span></button>`}).join('')}</div></div>`},
- 2(){const me=A.me();return me?`<div><p class="bk-k">Étape 3 · Coordonnées</p><h2>C'est bien <em>vous ?</em></h2><p class="lead">Votre devis sera enregistré dans votre espace, et votre conseiller le reçoit aussitôt.</p><div class="who">${mono(me.first[0])}<div><b>${esc(me.first)} ${esc(me.last)}</b><span>${esc(me.email)}${me.phone?' · '+esc(me.phone):''}</span></div><button class="lnk" id="bk-sw" type="button">Ce n'est pas moi</button></div></div>`
-  :`<div><p class="bk-k">Étape 3 · Coordonnées</p><h2>Créons votre <em>espace</em></h2><p class="lead">Pour recevoir votre devis, le signer en ligne et suivre chaque détail de votre voyage.</p><div class="who"><span class="ct-ic">${I('lock',20)}</span><div><b>Un compte en vingt secondes</b><span>Vos documents, paiements et messages, au même endroit.</span></div></div><div class="bk-acts"><button class="btn" id="bk-up" type="button">Créer mon compte <i>${AR}</i></button><button class="btn g" id="bk-in" type="button">J'ai déjà un compte <i>${AR}</i></button></div></div>`},
- 3(){const t=A.trip(B.tripId);return `<div><p class="bk-k">Étape 4 · Votre devis</p><h2>Votre <em>devis</em></h2><p class="lead">Il est aussi dans votre espace, et ${esc(advOf(t).n)} l'a reçu.</p><div class="docwrap">${A.doc(t,'devis')}</div><div class="bk-acts sm"><a class="lnk" href="${docURL(t,'devis')}" target="_blank" rel="noopener">${I('dl',16)} Télécharger le devis</a><button class="lnk" id="bk-cb" type="button">${I('phone',16)} Je préfère en parler avec un conseiller</button></div></div>`},
+ 1(){const o=B.cfg.opts,r=B.req,D=A.DEST[B.cfg.dest],ic={transfer:'car',cart:'flag',flights:'plane',insurance:'shield'},fl=o.flights||D.vol;return `<div><p class="bk-k">Étape 2 · Prestations</p><h2>Tout ce qui <em>compte</em></h2><p class="lead">Cochez ce que vous souhaitez : votre conseiller l'intègre à votre devis. Les montants sont nos tarifs publics de base.</p><div class="opts">${A.OPTS.map(x=>{const inc=x[0]==='flights'&&D.vol;return `<button type="button" class="opt" data-o="${x[0]}" aria-pressed="${!!(o[x[0]]||inc)}" ${inc?'disabled':''}><span class="ct-ic">${I(ic[x[0]],20)}</span><div><b>${x[0]==='flights'?'Vols souhaités':x[1]}</b><span>${x[0]==='flights'?'Aller-retour, bagage golf inclus, depuis l\'aéroport de votre choix':x[2]}</span></div><em class="tn">${inc?'Inclus':x[4]==='pct'?'4,5 %':x[4]==='cart'?NB(x[3])+' / parcours':'dès '+NB(x[3])+' / pers.'}</em><span class="tg" aria-hidden="true"><i></i></span></button>`}).join('')}
+  ${A.REQ.EXTRA.map(x=>`<button type="button" class="opt" data-q="${x[0]}" aria-pressed="${!!r[x[0]]}"><span class="ct-ic">${I(x[0]==='clubs'?'case':'dine',20)}</span><div><b>${x[1]}</b><span>${x[2]}</span></div><em class="tn">Sur devis</em><span class="tg" aria-hidden="true"><i></i></span></button>`).join('')}</div>
+  <div class="rq-b" id="rq-air" ${fl?'':'hidden'}><p class="rq-l">${I('plane',15)} Aéroport de départ</p>${rqChips('air',r.air,A.PFX.AIR)}</div>
+  <label class="fl rq-f"><input id="rq-courses" placeholder=" " value="${esc(r.courses||'')}" autocomplete="off" maxlength="160"><span>Parcours souhaités, green fees en plus (facultatif)</span></label></div>`},
+ 2(){const r=B.req;return `<div><p class="bk-k">Étape 3 · Vos envies</p><h2>Dites-nous <em>tout</em></h2><p class="lead">Plus votre conseiller en sait, plus votre devis sera juste du premier coup.</p>
+  <div class="rq-b"><p class="rq-l">${I('clock',15)} Vos heures de départ</p>${rqChips('tee',r.tee,A.PFX.TEE.map(x=>[x[0],x[1]]))}</div>
+  <div class="rq-b"><p class="rq-l">${I('star',15)} Une occasion à fêter ?</p>${rqChips('occ',r.occ,[['','Aucune'],...A.PFX.OCC])}</div>
+  <div class="rq-b"><p class="rq-l">${I('card',15)} Votre budget, par personne</p>${rqChips('budget',r.budget,A.REQ.BUDGET)}</div>
+  <div class="opts"><button type="button" class="opt" data-q="flexible" aria-pressed="${!!r.flexible}"><span class="ct-ic">${I('cal',20)}</span><div><b>Mes dates sont flexibles</b><span>Quelques jours avant ou après, pour le meilleur tarif</span></div><em></em><span class="tg" aria-hidden="true"><i></i></span></button></div>
+  <label class="fl rq-f"><textarea id="rq-msg" rows="4" placeholder=" " maxlength="1200">${esc(r.message||'')}</textarea><span>Un message pour votre conseiller</span></label></div>`},
+ 3(){const t=A.trip(B.tripId);return `<div><p class="bk-k">Étape 4 · Votre devis</p><h2>Votre <em>devis</em></h2><p class="lead">Préparé pour vous par ${esc(advOf(t).n)}. Signez-le en ligne, puis réglez l'acompte pour tout bloquer.</p><div class="docwrap">${A.doc(t,'devis')}</div><div class="bk-acts sm"><a class="lnk" href="${docURL(t,'devis')}" target="_blank" rel="noopener">${I('dl',16)} Télécharger le devis</a><button class="lnk" id="bk-cb" type="button">${I('phone',16)} Je préfère en parler avec un conseiller</button></div></div>`},
  4(){const me=A.me(),t=A.trip(B.tripId);return `<div><p class="bk-k">Étape 5 · Signature</p><h2>Signez <em>en ligne</em></h2><p class="lead">Avec le doigt, la souris, ou simplement votre nom.</p><div class="pad"><canvas id="bk-pad"></canvas><span></span><small>Signez ici</small><button type="button" id="bk-clr">Effacer</button></div>
   <label class="fl"><input id="bk-sn" placeholder=" " value="${esc(me.first+' '+me.last)}"><span>Nom du signataire</span></label>
   <label class="chk"><input type="checkbox" id="bk-cg"> <span>J'ai lu et j'accepte le devis ${esc(B.tripId.replace('AGE','DV'))} de <b class="tn">${NB(t.total)}</b> et les conditions particulières de vente.</span></label><p class="bk-se" id="bk-se" role="alert" hidden></p></div>`},
@@ -303,18 +320,35 @@ const R={
   <p>${B.kind==='rappel'?`${esc(advOf(t).n)} vous rappelle très vite. Votre devis vous attend dans votre espace.`:B.kind==='solde'?'Votre carnet de voyage est disponible dans votre espace. Il ne reste qu\'à préparer vos clubs.':'Vos départs et votre hôtel sont bloqués. Un email de confirmation vient de partir.'}</p>
   <div class="tick"><div><small>Référence</small><b>${esc(t.id)}</b></div><div><small>Départ</small><b>${fmtD(t.start)}</b></div><div><small>${B.kind==='rappel'?'Total estimé':'Réglé'}</small><b class="tn">${NB(B.kind==='rappel'?t.total:B.amt)}</b></div></div>
   <div class="acts"><button class="btn" id="dn-go" type="button">Voir mon voyage <i>${AR}</i></button><button class="btn g" id="dn-mail" type="button">Voir l'email reçu <i>${AR}</i></button></div></div></div>`}};
+const rqChips=(k,cur,list)=>`<div class="rq-ch" data-rq="${k}">${list.map(x=>`<button type="button" data-v="${esc(x[0])}" aria-pressed="${(cur||'')===x[0]}">${esc(x[1])}</button>`).join('')}</div>`;
+const Q={
+ 3(){const me=A.me(),e=est();return `<div><p class="bk-k">Étape 4 · Récapitulatif</p><h2>Votre <em>demande</em></h2><p class="lead">Vérifiez, puis envoyez : votre conseiller vous répond avec le devis exact sous 24 h ouvrées. Gratuit et sans engagement.</p>
+  <dl class="rq-rc">${A.reqLines(draft()).map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+  <div class="rq-est"><div><small>Estimation indicative</small><b class="tn">à partir de ${NB(e.pp)}<span> / pers.</span></b></div><p>${I('clock',15)} Estimation indicative, selon nos tarifs publics. Votre conseiller vous envoie le devis exact sous 24 h ouvrées.</p></div>
+  ${me?`<div class="who">${mono(me.first[0])}<div><b>${esc(me.first)} ${esc(me.last)}</b><span>${esc(me.email)}${me.phone?' · '+esc(me.phone):''}</span></div><button class="lnk" id="bk-sw" type="button">Ce n'est pas moi</button></div>`
+   :`<div class="who"><span class="ct-ic">${I('lock',20)}</span><div><b>Votre espace, en vingt secondes</b><span>Pour recevoir votre devis, le signer en ligne et suivre votre voyage.</span></div><button class="lnk" id="bk-in" type="button">J'ai déjà un compte</button></div>`}</div>`},
+ 4(){const t=A.trip(B.tripId),me=A.me(),a=advOf(t);return `<div class="done rq-done"><div><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="52" fill="none" stroke="#dfe9fb" stroke-width="2"/><circle id="dn-c" cx="55" cy="55" r="52" fill="none" stroke="#042662" stroke-width="2" stroke-linecap="round" transform="rotate(-90 55 55)"/><path id="dn-p" d="M36 57l12 12 26-28" fill="none" stroke="#042662" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h2>Demande <em>envoyée</em>, ${esc(me.first)}.</h2>
+  <p>${esc(a.n)} étudie votre demande et vous envoie votre devis exact au plus tard le ${fmtD(A.reqDue(t.created))}. Un email de confirmation vient de partir à ${esc(me.email)}.</p>
+  <div class="tick"><div><small>Référence</small><b>${esc(t.id)}</b></div><div><small>Votre conseiller</small><b>${esc(a.n)}</b></div><div><small>Réponse</small><b>sous 24 h ouvrées</b></div></div>
+  <ol class="rq-tl"><li class="ok"><span>${I('check',12,2.4)}</span><div><b>Demande reçue</b><small>À l'instant</small></div></li><li><span></span><div><b>Votre devis exact</b><small>Par email et dans votre espace</small></div></li><li><span></span><div><b>Signature et acompte</b><small>En ligne, quand vous êtes prêt</small></div></li></ol>
+  <div class="acts"><button class="btn" id="dn-go" type="button">Suivre ma demande <i>${AR}</i></button><button class="btn g" id="dn-mail" type="button">Voir l'email reçu <i>${AR}</i></button></div></div></div>`}};
 const cardHTML=()=>`<div class="card"><img src="img/logo-w.png" alt=""><code>4242 4242 4242 4242</code><div><span>${esc(A.me().first+' '+A.me().last)}</span><span>12/29</span></div></div><p class="demo">Mode démonstration : carte de test, aucun débit réel</p>`;
 const NX=['Choisir mes options','Continuer','Voir mon devis','Signer le devis','Valider ma signature','Payer','Fermer'];
-function go(n,dir=1){B.step=n;$$('#bk-st i').forEach((e,k)=>e.classList.toggle('on',k<=n));$('#bk-sl').textContent=`${Math.min(n+1,6)} / 6 · ${STEPS[n]}`;
-  const b=$('#bk-b');b.innerHTML=R[n]();b.scrollTop=0;bk.dataset.step=n;head();price();
-  const nx=$('#bk-nx');nx.querySelector('span').textContent=n===5?`Payer ${NB(B.amt)}`:NX[n];nx.disabled=n===2&&!A.me();nx.style.display=n===6?'none':'';
+const NQ=['Choisir mes prestations','Continuer','Vérifier ma demande','Envoyer ma demande',''];
+function go(n,dir=1){B.step=n;const rq=B.mode==='req',cnt=rq?4:3,off=rq?0:3,st=$('#bk-st');
+  if(st.children.length!==cnt)st.innerHTML='<i></i>'.repeat(cnt);
+  $$('#bk-st i').forEach((e,k)=>e.classList.toggle('on',k<=n-off));bk.dataset.mode=rq?'req':'pay';
+  $('#bk-sl').textContent=rq?(n<4?`${n+1} / 4 · ${SQ[n]}`:SQ[n]):(n<6?`${Math.max(1,n-2)} / 3 · ${STEPS[n]}`:STEPS[n]);
+  const b=$('#bk-b');b.innerHTML=(rq&&n>=3?Q:R)[n]();b.scrollTop=0;bk.dataset.step=n;head();price();
+  const nx=$('#bk-nx');nx.querySelector('span').textContent=rq?(n===3&&!A.me()?'Créer mon compte et envoyer':NQ[n]):n===5?`Payer ${NB(B.amt)}`:NX[n];nx.disabled=!rq&&n===2&&!A.me();nx.style.display=n===6||(rq&&n===4)?'none':'';
   $('#bk-bk').classList.toggle('off',!(n>0&&n<4&&!B.locked));
   bind(n);if(ON)G.fromTo('#bk-b>div>*',{opacity:0,x:36*dir},{opacity:1,x:0,duration:.7,stagger:.04,ease:'expo.out'});
-  if(n===6&&ON){const c=$('#dn-c'),L=2*Math.PI*52,p=$('#dn-p'),pl=p.getTotalLength();G.fromTo(c,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,duration:1.1,ease:'expo.inOut'});G.fromTo(p,{strokeDasharray:pl,strokeDashoffset:pl},{strokeDashoffset:0,duration:.6,delay:.8,ease:'power3.out'})}
+  if((n===6||(rq&&n===4))&&ON){const c=$('#dn-c'),L=2*Math.PI*52,p=$('#dn-p'),pl=p.getTotalLength();G.fromTo(c,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,duration:1.1,ease:'expo.inOut'});G.fromTo(p,{strokeDasharray:pl,strokeDashoffset:pl},{strokeDashoffset:0,duration:.6,delay:.8,ease:'power3.out'})}
 }
 function upd0(){const c=B.cfg,D=A.DEST[c.dest],pax=c.pax.g+(c.pax.n||0),dep=parse(B.start),ret=parse(endOf());
   const set=(k,v,max)=>{const o=$('#bo-'+k);if(!o)return;o.textContent=v;const [mn,mx]=LIM[k];$$(`[data-s=${k}]`).forEach(b=>b.disabled=b.dataset.d<0?v<=mn:v>=(max??mx))};
-  set('nights',c.nights);set('g',c.pax.g);set('n',c.pax.n||0);set('tours',c.tours,c.nights);
+  set('nights',c.nights);set('g',c.pax.g);set('n',c.pax.n||0);set('k',c.pax.k||0);set('tours',c.tours,c.nights);
   $('#d-dep').textContent=fmtDS(dep);$('#d-depy').textContent=dep.getFullYear();$('#d-ret').textContent=fmtDS(ret);$('#d-rety').textContent=ret.getFullYear();
   const extra=c.tours-Math.min(c.incl!=null?+c.incl:5,c.nights);
   $('#ct-hint').innerHTML=`<b>${S2(c.nights,'nuit')}</b>, ${S2(c.nights+1,'jour')} sur place · ${S2(pax,'voyageur')} · ${c.tours} parcours${extra>0&&D.gf?`, dont ${extra} en supplément`:''}`;
@@ -338,12 +372,14 @@ function bind(n){
         if(k==='tours')c.tours=Math.max(1,Math.min(c.nights,c.tours+d));
         if(k==='g')c.pax.g=Math.max(mn,Math.min(mx,c.pax.g+d));
         if(k==='n')c.pax.n=Math.max(mn,Math.min(mx,(c.pax.n||0)+d));
+        if(k==='k')c.pax.k=Math.max(mn,Math.min(mx,(c.pax.k||0)+d));
         upd0();const o=$('#bo-'+k);if(ON&&o)G.fromTo(o,{y:d*-8,opacity:0},{y:0,opacity:1,duration:.35,ease:'power2.out'})}
       if(sg){const k=sg.parentNode.dataset.k,v=sg.dataset.v;if(k==='room')c.room=v;if(k==='std'){c.std=v;c.hotel=v==='4'?`Sélection 4 étoiles, ${A.DEST[c.dest].n}`:B.hotel0}upd0()}};
     upd0()}
+  if(B.mode==='req'&&n>0)return bindReq(n);
   if(n===1)$$('.opt').forEach(b=>b.onclick=()=>{const k=b.dataset.o;c.opts[k]=c.opts[k]?0:1;b.setAttribute('aria-pressed',!!c.opts[k]);if(ON)G.fromTo(b.querySelector('.tg i'),{scale:.7},{scale:1,duration:.5,ease:'back.out(3)'});head();price()});
   if(n===2){const r=()=>go(2,0);$('#bk-up')&&($('#bk-up').onclick=()=>openAuth('up',r));$('#bk-in')&&($('#bk-in').onclick=()=>openAuth('in',r));$('#bk-sw')&&($('#bk-sw').onclick=()=>{A.logout();ACC.paint();B.tripId=null;B.snap=null;go(2,0)})}
-  if(n===3)$('#bk-cb').onclick=()=>{A.setStatus(B.tripId,'demande');A.callback(B.tripId,'Dès que possible');B.kind='rappel';B.locked=1;go(6)};
+  if(n===3)$('#bk-cb').onclick=()=>{A.callback(B.tripId,'Dès que possible');B.kind='rappel';B.locked=1;go(6)};
   if(n===4){const cv=$('#bk-pad'),ctx=cv.getContext('2d');const fit=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.scale(d,d);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#042662'};fit();B.ink=0;
     let dn=0,lx,ly;const Pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
     cv.onpointerdown=e=>{dn=1;[lx,ly]=Pt(e);cv.setPointerCapture(e.pointerId);$('.pad').classList.add('ink')};cv.onpointermove=e=>{if(!dn)return;const [x,y]=Pt(e);ctx.beginPath();ctx.moveTo(lx,ly);ctx.quadraticCurveTo(lx,ly,(x+lx)/2,(y+ly)/2);ctx.lineTo(x,y);ctx.stroke();lx=x;ly=y;B.ink++};cv.onpointerup=()=>dn=0;
@@ -351,14 +387,26 @@ function bind(n){
   if(n===5)$('#bk-pm2').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#bk-pm2 button').forEach(x=>x.setAttribute('aria-pressed',x===b));B.method=b.textContent;$('#bk-pmc').innerHTML=b.textContent==='Virement'?`<div class="vir">${I('receipt',22)}<div><b>Virement bancaire</b><p>Votre conseiller vous transmet les coordonnées bancaires de l'agence. Indiquez la référence <b>${esc(B.tripId)}</b> : la réception est confirmée dans votre espace.</p></div></div><p class="demo">Mode démonstration</p>`:cardHTML();if(ON)G.from('#bk-pmc>*',{opacity:0,y:12,duration:.5,stagger:.05})};
   if(n===6){$('#dn-go').onclick=()=>{close();E.tab='voyage';E.trip=B.tripId;location.hash==='#espace'?ESP.render():location.hash='espace'};$('#dn-mail').onclick=()=>{const e=A.st().emails.find(x=>x.tripId===B.tripId);e&&openMail(e)}}
 }
+function bindReq(n){const c=B.cfg,r=B.req,body=$('#bk-b');
+  const pulse=b=>{if(ON)G.fromTo(b.querySelector('.tg'),{scale:.9},{scale:1,duration:.5,ease:'back.out(3)',clearProps:'transform'})};
+  $$('.opt[data-o]',body).forEach(b=>b.onclick=()=>{const k=b.dataset.o;c.opts[k]=c.opts[k]?0:1;b.setAttribute('aria-pressed',!!c.opts[k]);pulse(b);
+    if(k==='flights'){const ab=$('#rq-air');if(ab){ab.hidden=!c.opts.flights;if(ON&&!ab.hidden)G.fromTo(ab,{opacity:0,y:-8},{opacity:1,y:0,duration:.45})}}head();price()});
+  $$('.opt[data-q]',body).forEach(b=>b.onclick=()=>{const k=b.dataset.q;r[k]=r[k]?0:1;b.setAttribute('aria-pressed',!!r[k]);pulse(b);head()});
+  $$('[data-rq] button',body).forEach(b=>b.onclick=()=>{const g=b.parentNode,k=g.dataset.rq,v=b.dataset.v;r[k]=r[k]===v&&k!=='budget'&&k!=='occ'?'':v;$$('button',g).forEach(x=>x.setAttribute('aria-pressed',(r[k]||'')===x.dataset.v))});
+  const cs=$('#rq-courses');cs&&(cs.oninput=()=>r.courses=cs.value.trim());const ms=$('#rq-msg');ms&&(ms.oninput=()=>r.message=ms.value.trim());
+  if(n===3){$('#bk-sw')&&($('#bk-sw').onclick=()=>{A.logout();ACC.paint();go(3,0)});$('#bk-in')&&($('#bk-in').onclick=()=>openAuth('in',sendReq))}
+  if(n===4){$('#dn-go').onclick=()=>{close();E.tab='voyage';E.trip=B.tripId;location.hash==='#espace'?ESP.render():location.hash='espace'};$('#dn-mail').onclick=()=>{const e=A.st().emails.find(x=>x.tripId===B.tripId&&x.kind==='demande');e&&openMail(e)}}}
+/* envoi de la demande : un voyage « demande » avec trip.req, journal, email de confirmation */
+function sendReq(){if(!B||B.mode!=='req')return;if(!A.me()){go(3,0);return}
+  if(!B.tripId){const r=B.req,ms=$('#rq-msg');if(ms)r.message=ms.value.trim();
+    const t=A.request({...JSON.parse(JSON.stringify(B.cfg)),start:B.start},{air:r.air||'',courses:r.courses||'',tee:r.tee||'',occ:r.occ||'',budget:r.budget||'',flexible:!!r.flexible,message:r.message||'',kids:B.cfg.pax.k||0,opts:{clubs:r.clubs?1:0,dinner:r.dinner?1:0},via:'site'});
+    if(!t){toast('Connectez-vous pour envoyer votre demande.');return}B.tripId=t.id;B.locked=1}
+  if(!bk.classList.contains('on'))show();go(4)}
 const snap=()=>JSON.stringify([B.cfg,B.start]);
 function sigImg(){const cv=$('#bk-pad');if(!cv||!B.ink)return null;try{const o=document.createElement('canvas'),r=cv.width/cv.height;o.width=360;o.height=Math.round(360/r);const x=o.getContext('2d');x.drawImage(cv,0,0,o.width,o.height);return o.toDataURL('image/png')}catch(_){return null}}
 $('#bk-nx').onclick=()=>{const n=B.step,c=B.cfg;
+  if(B.mode==='req'){if(n<3)return go(n+1);if(n===3){if(B.tripId)return go(4);return A.me()?sendReq():openAuth('up',sendReq)}return close()}
   if(n===0||n===1)return go(n+1);
-  if(n===2){if(!A.me())return;
-    if(!B.tripId){const t=A.book(JSON.parse(JSON.stringify(c)),B.start,'devis');B.tripId=t.id;B.snap=snap()}
-    else if(B.snap!==snap()){const t=A.trip(B.tripId),cfg=JSON.parse(JSON.stringify(c));Object.assign(t,cfg,{start:B.start,days:A.buildDays(cfg,B.start),total:A.quote({...cfg,start:B.start}).total});A.logAct(`Devis ${t.id} ajusté en ligne : ${eur(t.total)}`,'devis',t.id);A.save();B.snap=snap()}
-    return go(3)}
   if(n===3)return go(4);
   if(n===4){const er=m=>{const p=$('#bk-se');if(p){p.textContent=m;p.hidden=false}toast(m)};
     if(!$('#bk-cg').checked){er(B.ink||$('#bk-sn').value.trim()?'Cochez la case pour accepter le devis et les conditions de vente.':'Signez dans le cadre (ou indiquez votre nom), puis cochez la case pour accepter le devis.');if(ON)G.fromTo('#bk-b .chk',{x:-8},{x:0,duration:.6,ease:'elastic.out(1,.3)'});return}const nm=$('#bk-sn').value.trim();if(!nm&&!B.ink){er('Signez dans le cadre ou indiquez votre nom.');return}
@@ -370,12 +418,15 @@ $('#bk-bk').onclick=()=>B.step>0&&!B.locked&&go(B.step-1,-1);
 const roomsFor=c=>{const o=c&&c.offerId&&A.st().offers.find(x=>x.id===c.offerId);return(o&&Array.isArray(o.rooms)?o.rooms:[]).filter(r=>r&&r.name)};
 const rSupp=r=>{const v=+r.supp;return v>0?Math.round(v):0};
 function open(cfg){const c={...cfg,pax:{g:2,n:0,...(cfg.pax||{})},opts:{...(cfg.opts||{})},room:cfg.room||'double',std:cfg.std==='4'?'4':'5'};
-  B={cfg:c,hotel0:cfg.hotel,start:/^\d{4}-\d{2}-\d{2}$/.test(cfg.start||'')&&cfg.start>=minStart()?cfg.start:startDef(),step:0,tripId:null,kind:'acompte',bound:!!cfg.bound};delete c.start;delete c.bound;
+  const pf=A.me()?A.profile(A.me()):{};
+  B={cfg:c,hotel0:cfg.hotel,start:/^\d{4}-\d{2}-\d{2}$/.test(cfg.start||'')&&cfg.start>=minStart()?cfg.start:startDef(),step:0,tripId:null,kind:'acompte',bound:!!cfg.bound,mode:'req',
+   req:{air:pf.air||'',courses:'',tee:pf.tee&&pf.tee!=='egal'?pf.tee:'',occ:pf.occ||'',budget:'',flexible:0,message:'',clubs:pf.rent?1:0,dinner:0}};delete c.start;delete c.bound;
+  if(pf.cart&&c.opts.cart==null)c.opts.cart=1;
   {const o=offB();if(o)B.start=A.offerStart(o,/^\d{4}-\d{2}-\d{2}$/.test(cfg.start||'')?cfg.start:B.start,minStart())}
-  c.nights=Math.max(2,Math.min(14,+c.nights||7));c.tours=Math.max(1,Math.min(c.nights,+c.tours||5));c.pax.g=Math.max(1,+c.pax.g||1);c.pax.n=Math.max(0,+c.pax.n||0);if(c.std==='4')c.hotel=`Sélection 4 étoiles, ${A.DEST[c.dest].n}`;
+  c.nights=Math.max(2,Math.min(14,+c.nights||7));c.tours=Math.max(1,Math.min(c.nights,+c.tours||5));c.pax.g=Math.max(1,+c.pax.g||1);c.pax.n=Math.max(0,+c.pax.n||0);c.pax.k=Math.max(0,+c.pax.k||0);if(c.std==='4')c.hotel=`Sélection 4 étoiles, ${A.DEST[c.dest].n}`;
   {const RM=roomsFor(c);if(RM.length){const r=RM.find(x=>x.name===c.roomType)||[...RM].sort((a,b)=>rSupp(a)-rSupp(b))[0];c.roomType=String(r.name);c.roomSupp=rSupp(r)}else{delete c.roomType;delete c.roomSupp}}
   show();go(0)}
-function resume(t,step,kind){B={cfg:t,hotel0:t.hotel,start:t.start,step,tripId:t.id,kind,locked:1};show();go(step)}
+function resume(t,step,kind){B={cfg:t,hotel0:t.hotel,start:t.start,step,tripId:t.id,kind,locked:1,mode:'pay'};show();go(step)}
 function show(){bk.classList.add('on');lock(1);if(ON){G.fromTo('.bk-l',{clipPath:'inset(0% 100% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:1.1,ease:'expo.inOut'});G.fromTo('.bk-r',{opacity:0,x:60},{opacity:1,x:0,duration:1,delay:.2,ease:'expo.out'});G.fromTo('#bk-img',{scale:1.3},{scale:1,duration:1.8,ease:'expo.out'});G.fromTo('.bk-lc>*',{opacity:0,y:20},{opacity:1,y:0,duration:1,stagger:.06,delay:.5,ease:'expo.out'})}}
 function close(){const f=()=>{bk.classList.remove('on');settle();if(location.hash==='#espace')ESP.render()};ON?G.to('#bk',{opacity:0,duration:.35,onComplete(){G.set('#bk',{opacity:1});f()}}):f()}
 $('#bk-x').onclick=close;
@@ -395,14 +446,14 @@ addEventListener('popstate',e=>{const st=e.state||{};
   if(location.hash==='#espace'&&st.esp&&document.body.classList.contains('v-esp')&&(st.tab!==E.tab||st.trip!==E.trip)){if(sh.classList.contains('on'))closeSheet();E.tab=st.tab||'voyage';if(st.trip)E.trip=st.trip;render();if(ON)G.fromTo('#pane>*',{opacity:0,y:18},{opacity:1,y:0,duration:.5,stagger:.04,ease:'expo.out'})}});
 const TABS=[['voyage','Voyage','case'],['prog','Programme','flag'],['carnet','Carnet','book'],['docs','Documents','doc'],['msg','Messages','chat'],['compte','Profil','user']];
 const ST_ORDER=['demande','devis','signe','acompte','solde','voyage','termine'];
-const PROG=[['devis','Devis'],['signe','Signé'],['acompte','Acompte'],['solde','Soldé'],['voyage','Départ']];
+const PROG=[['demande','Demande'],['devis','Devis'],['signe','Signé'],['acompte','Acompte'],['solde','Soldé'],['voyage','Départ']];
 const ADD=[['Ajouter un parcours','Un départ de plus, sur le parcours de votre choix','flag'],['Ajouter des transferts','Berline avec chauffeur, aéroport, hôtel et parcours','car','transfer'],['Réserver des voiturettes','Une voiturette pour deux golfeurs','case','cart'],['Réserver une table','Une belle adresse choisie par votre conseiller','dine'],['Prolonger le séjour','Une nuit de plus, avant ou après','moon'],['Prendre une leçon','Une heure avec le professionnel du club','star']];
 const readKey=t=>'age.read.'+t.id;
 const unreadOf=t=>{let r='';try{r=localStorage.getItem(readKey(t))||''}catch(_){}return t.messages.filter(m=>m.from==='agence'&&m.at>r).length};
 const markRead=t=>{try{localStorage.setItem(readKey(t),new Date().toISOString())}catch(_){}};
 function next(t){const due=A.dueDate(t),rest=t.total-A.paid(t),a=advOf(t).n;
-  return{demande:['Votre demande',`${a} prépare votre proposition`,t.callback?`Rappel prévu : ${t.callback.slot.toLowerCase()}`:'Réponse sous 24 heures',null],
-   devis:['À faire','Signez votre devis en ligne',`Valable 7 jours · ${NB(t.total)}`,['Voir et signer','sign']],
+  return{demande:['Votre demande','Demande envoyée, devis en préparation',t.callback?`Rappel prévu : ${t.callback.slot.toLowerCase()}`:`${a} vous envoie votre devis exact sous 24 h ouvrées`,['Compléter ma demande','req']],
+   devis:['Votre devis est prêt','Signez votre devis en ligne',`Valable 7 jours · ${NB(t.total)}`,['Voir et signer','sign']],
    signe:['À faire','Réglez l\'acompte pour tout bloquer',`${NB(PP(t).deposit)}, soit ${PP(t).pct} %`,['Payer l\'acompte','acompte']],
    acompte:['Prochaine étape',`Solde de ${NB(rest)} avant le ${fmtD(due)}`,'Par carte ou virement, en un instant',['Régler le solde','solde']],
    solde:['Tout est prêt','Votre carnet de voyage est disponible','Horaires, adresses et contacts sur place',['Ouvrir le carnet','carnet']],
@@ -423,7 +474,7 @@ function paneHTML(t,me){
   if(!t){if(tab==='voyage')return emptyHTML();return `<div class="es-empty sm">${I(TABS.find(x=>x[0]===tab)[2],28,1.2)}<h3>Rien <em>pour l'instant</em></h3><p class="muted">${tab==='msg'?'Votre conseiller est joignable au 04 78 39 48 20, et ici dès votre premier devis.':'Tout apparaîtra ici dès votre premier devis.'}</p><button class="btn" data-go="mesure">Composer un voyage <i>${AR}</i></button></div>`}
   const a=advOf(t),done=t.status==='termine';
   if(tab==='voyage'){const trav=t.travellers||[],pax=t.pax.g+(t.pax.n||0);
-    return `<section class="blk">${H('Paiements','Votre <em>échéancier</em>')}${schedule(t)}</section>
+    return `${t.status==='demande'?reqHTML(t,a):`<section class="blk">${H('Paiements','Votre <em>échéancier</em>')}${schedule(t)}</section>`}
     <section class="blk">${H('Voyageurs',S2(pax,'voyageur'),'Indiquez les noms tels qu\'ils figurent sur les pièces d\'identité.')}<ul class="trv">${Array.from({length:pax},(_,i)=>{const golf=i<t.pax.g,lbl=golf?'Golfeur':'Accompagnant';return i===0?`<li>${mono(me.first[0],'sm')}<div><b>${esc(me.first)} ${esc(me.last)}</b><small>Vous · ${lbl.toLowerCase()}</small></div></li>`:`<li>${mono(trav[i]?trav[i][0].toUpperCase():String(i+1),'sm '+(trav[i]?'':'ghost'))}<label><input data-trv="${i}" value="${esc(trav[i]||'')}" placeholder="Prénom et nom" ${done?'disabled':''} aria-label="${lbl} ${golf?i+1:i+1-t.pax.g}"><small>${lbl} ${golf?i+1:i+1-t.pax.g}</small></label></li>`}).join('')}</ul></section>
     ${done?'':`<section class="blk">${H('Sur mesure','Ajouter <em>à votre voyage</em>',`Une envie de plus ? ${esc(a.n)} s'en occupe et vous confirme le prix.`)}<div class="adds">${ADD.filter(x=>!(x[3]&&t.opts[x[3]])).map(x=>{const asked=t.messages.some(m=>m.from==='client'&&m.text.startsWith('Demande d\'option : '+x[0]));return `<button class="add ${asked?'on':''}" data-add="${esc(x[0])}" ${asked?'disabled':''}><span class="ct-ic">${I(x[2],20)}</span><b>${x[0]}</b><small>${asked?`Demande envoyée à ${esc(a.n)}`:x[1]}</small><em>${asked?I('check',16,2):I('plus',16,1.8)}</em></button>`}).join('')}</div></section>`}`}
   if(tab==='prog')return progHTML(t,me);
@@ -431,7 +482,7 @@ function paneHTML(t,me){
   if(tab==='docs'){const em=A.st().emails.filter(e=>e.clientId===me.id&&(!e.tripId||e.tripId===t.id)).slice(0,8),paid=A.paid(t),sold=paid>=t.total;
     const row=(k,ic,title,meta,ok)=>`<li class="dr ${ok?'':'lock'}"><span class="dr-ic">${I(ic,22,1.3)}</span><div><b>${title}</b><small>${meta}</small></div>${ok?`<div class="dr-a"><button class="dr-b" data-doc="${k}">${I('eye',16)}<span>Voir</span></button><a class="dr-b" href="${docURL(t,k,1)}" target="_blank" rel="noopener">${I('dl',16)}<span>Télécharger</span></a></div>`:`<span class="dr-l">${I('lock',15)}</span>`}</li>`;
     return `<section class="blk">${H('Documents','Vos <em>documents</em>','Consultez-les ici, ou téléchargez-les en PDF.')}<ul class="dl">
-     ${row('devis','doc',`Devis ${esc(t.id.replace('AGE','DV'))}`,`${t.signed?'Signé le '+fmtD(t.signed.at.slice(0,10)):'En attente de signature'} · <span class="tn">${NB(t.total)}</span>`,1)}
+     ${t.status==='demande'?row('devis','doc',`Devis ${esc(t.id.replace('AGE','DV'))}`,`En préparation par ${esc(a.n)} · sous 24 h ouvrées`,0):row('devis','doc',`Devis ${esc(t.id.replace('AGE','DV'))}`,`${t.signed?'Signé le '+fmtD(t.signed.at.slice(0,10)):'En attente de signature'} · <span class="tn">${NB(t.total)}</span>`,1)}
      ${row('facture','receipt',`Facture ${esc(t.id.replace('AGE','FA'))}`,t.payments.length?(sold?'Acquittée':`<span class="tn">${NB(paid)}</span> réglés · solde à venir`):'Disponible après l\'acompte',t.payments.length)}
      ${row('carnet','book','Carnet de voyage',sold?'Horaires, adresses, contacts sur place':'Édition provisoire · complétée au fil des confirmations',1)}</ul></section>
      ${t.payments.length?`<section class="blk">${H('Règlements','Reçus de <em>paiement</em>')}<ul class="rc">${t.payments.map(x=>`<li><span class="dr-ic sm">${I('card',18,1.4)}</span><div><b>${x.kind==='acompte'?'Acompte':'Solde'}</b><small>${fmtD(x.at.slice(0,10))} · ${esc(x.method)}</small></div><b class="tn">${NB(x.amount)}</b></li>`).join('')}</ul></section>`:''}
@@ -442,7 +493,15 @@ function paneHTML(t,me){
    <div class="chat" id="chat">${t.messages.length?t.messages.map(m=>{const d=dayLbl(m.at),sep=d!==lastDay?`<p class="ch-day"><span>${d}</span></p>`:'';lastDay=d;return sep+`<div class="msg ${m.from==='client'?'me':''}">${esc(m.text)}<small>${m.from==='client'?'Vous':esc((A.TEAM.find(x=>x.id===m.who)||a).n)} · ${hm(m.at)}</small></div>`}).join(''):`<div class="ch-empty">${mono(a.n[0])}<p>Posez votre question à ${esc(a.n)} : horaires, parcours, transferts, chambre, tout ce qui compte.</p></div>`}</div>
    <div class="qrs">${['Changer une heure de départ','Une question sur le paiement','Une demande pour l\'hôtel'].map(q=>`<button type="button" data-q="${q}">${q}</button>`).join('')}</div>
    <form class="cin" id="cin"><input id="cin-i" placeholder="Écrire à ${esc(a.n)}…" autocomplete="off" aria-label="Votre message"><button aria-label="Envoyer">${I('send',18,1.6)}</button></form></section>`}
-function emptyHTML(){return `<div class="es-empty"><div class="ee-im"><img src="img/penina.webp" alt=""><img src="img/anahita.webp" alt=""><img src="img/kclub.webp" alt=""></div><p class="eyebrow">Votre premier voyage</p><h3>Le prochain départ <em>commence ici</em></h3><p class="muted">Composez-le en quelques réglages : votre devis arrive aussitôt, et votre conseiller l'affine avec vous.</p><div class="ee-a"><button class="btn" data-go="mesure">Composer mon voyage <i>${AR}</i></button><button class="btn g" data-go="offres">Voir les offres <i>${AR}</i></button></div></div>`}
+/* demande de devis envoyée : récapitulatif, estimation indicative, prochaine étape */
+function reqHTML(t,a){const r=t.req||{},e=r.est||A.reqEstimate(t),due=A.reqDue(t.created),notes=t.messages.filter(m=>m.from==='client'&&/^Complément à ma demande/.test(m.text));
+  return `<section class="blk rq-sp">${H('Votre demande',`Demande envoyée, <em>devis en préparation</em>`,`${esc(a.n)} vérifie les disponibilités et les meilleurs tarifs, et vous envoie votre devis exact au plus tard le ${fmtD(due)}.`)}
+   <ol class="rq-tl"><li class="ok"><span>${I('check',12,2.4)}</span><div><b>Demande reçue</b><small>${fmtD(String(t.created||'').slice(0,10)||iso(today()))}</small></div></li><li class="cur"><span></span><div><b>Devis en préparation</b><small>Par ${esc(a.n)}, sous 24 h ouvrées</small></div></li><li><span></span><div><b>Signature et acompte</b><small>En ligne, depuis votre espace</small></div></li></ol>
+   <dl class="rq-rc">${A.reqLines(t).map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+   ${notes.length?`<ul class="rq-nt">${notes.map(m=>`<li>${I('chat',15)}<span>${esc(m.text.replace(/^Complément à ma demande : /,''))}</span><small>${ago(m.at)}</small></li>`).join('')}</ul>`:''}
+   <div class="rq-est"><div><small>Estimation indicative</small><b class="tn">à partir de ${NB(e.pp)}<span> / pers.</span></b></div><p>${I('clock',15)} Selon nos tarifs publics. Le devis exact de ${esc(a.n)} fait foi.</p></div>
+   <div class="bk-acts"><button class="btn" data-act="req">Compléter ma demande <i>${AR}</i></button><button class="btn g" data-tab="msg">Écrire à ${esc(a.n)} <i>${AR}</i></button></div></section>`}
+function emptyHTML(){return `<div class="es-empty"><div class="ee-im"><img src="img/penina.webp" alt=""><img src="img/anahita.webp" alt=""><img src="img/kclub.webp" alt=""></div><p class="eyebrow">Votre premier voyage</p><h3>Le prochain départ <em>commence ici</em></h3><p class="muted">Composez-le en quelques réglages et envoyez votre demande : votre conseiller vous adresse le devis exact sous 24 h ouvrées.</p><div class="ee-a"><button class="btn" data-go="mesure">Composer mon voyage <i>${AR}</i></button><button class="btn g" data-go="offres">Voir les offres <i>${AR}</i></button></div></div>`}
 function sideHTML(me,t){const a=advOf(t);
   return `${me.confirmed||A.tripsOf(me.id).some(x=>(x.payments||[]).length)?'':`<div class="note">${I('mail',22,1.3)}<b>Confirmez votre adresse</b><p>Un email vous attend pour activer votre compte.</p><button class="btn w" id="es-cf">Voir l'email <i>${AR}</i></button></div>`}
   ${me.onb||A.pfDone(A.profile(me))>=80?'':`<div class="note lt">${I('star',22,1.3)}<b>Votre espace, <em>à votre goût</em></b><p>Trois questions sur votre jeu et vos envies. Trente secondes.</p><button class="btn" id="es-onb2">Personnaliser <i>${AR}</i></button></div>`}
@@ -451,8 +510,8 @@ function sideHTML(me,t){const a=advOf(t);
   ${t&&t.callback?`<p class="cbk">${I('check',15,2)} Rappel demandé : ${esc(t.callback.slot.toLowerCase())}</p>`:t?`<button class="btn g" id="es-cb">Être rappelé <i>${AR}</i></button><div class="cb" id="es-cbs"><div class="cb-l">${['Ce matin','Cet après-midi','Demain matin','Demain après-midi'].map(x=>`<button data-slot="${x}">${x}</button>`).join('')}</div></div>`:''}
   ${t?`<button class="btn" data-tab="msg">Écrire à ${esc(a.n)} <i>${AR}</i></button>`:''}</div>
   ${pfMini(me)}
-  ${t?`<div class="facts"><p class="eyebrow">En bref</p><dl><div><dt>Hôtel</dt><dd>${esc(t.hotel)}</dd></div><div><dt>Chambre</dt><dd>${t.room==='single'?'Individuelle':'Double ou twin'}</dd></div><div><dt>Voyageurs</dt><dd>${t.pax.g+(t.pax.n||0)}</dd></div><div><dt>Options</dt><dd>${A.OPTS.filter(o=>t.opts[o[0]]).map(o=>o[1]).join(', ')||'Aucune'}</dd></div><div class="tt"><dt>Total TTC</dt><dd class="tn">${NB(t.total)}</dd></div></dl></div>`:''}
-  <button class="newt" data-go="mesure"><span>${I('plus',18,1.6)}</span><div><b>Préparer un autre voyage</b><small>Un devis en quelques réglages</small></div></button>`}
+  ${t?`<div class="facts"><p class="eyebrow">En bref</p><dl><div><dt>Hôtel</dt><dd>${esc(t.hotel)}</dd></div><div><dt>Chambre</dt><dd>${t.room==='single'?'Individuelle':'Double ou twin'}</dd></div><div><dt>Voyageurs</dt><dd>${t.pax.g+(t.pax.n||0)}</dd></div><div><dt>Options</dt><dd>${A.OPTS.filter(o=>t.opts[o[0]]).map(o=>o[1]).join(', ')||'Aucune'}</dd></div>${t.status==='demande'?`<div class="tt"><dt>Estimation</dt><dd class="tn">dès ${NB((t.req&&t.req.est||A.reqEstimate(t)).pp)} / pers.</dd></div>`:`<div class="tt"><dt>Total TTC</dt><dd class="tn">${NB(t.total)}</dd></div>`}</dl></div>`:''}
+  <button class="newt" data-go="mesure"><span>${I('plus',18,1.6)}</span><div><b>Préparer un autre voyage</b><small>Une demande de devis en quelques réglages</small></div></button>`}
 /* ================= profil du golfeur ================= */
 const PX=A.PFX,PL=A.pfLabel;
 const myPf=()=>A.profile(A.me());
@@ -611,14 +670,17 @@ function render(){
   const bar=`<nav class="tabbar" aria-label="Navigation">${TABS.map(x=>`<button data-tab="${x[0]}" aria-pressed="${E.tab===x[0]}">${I(x[2],22,1.4)}<span>${x[1]}</span>${x[0]==='msg'&&un?`<sup>${un}</sup>`:''}</button>`).join('')}</nav>`;
   let hero='';
   if(t){const D=A.DEST[t.dest],days=Math.round((parse(t.start)-today())/864e5),nx=next(t),si=ST_ORDER.indexOf(t.status),end=iso(addDays(parse(t.start),t.nights));
-    hero=`<article class="es-hero"><img src="${esc(AGE.img(t.img))}" alt=""><div class="es-ht"><span class="es-pill ${si<3?'w':''}">${esc(A.SL[t.status])}</span>${days>0?`<div class="es-cd"><b class="tn">${days}</b><span>jour${days>1?'s':''} avant<br>le départ</span></div>`:''}</div>
+    hero=`<article class="es-hero"><img src="${esc(AGE.img(t.img))}" alt=""><div class="es-ht"><span class="es-pill ${si<3?'w':''}">${t.status==='demande'?'Demande envoyée · devis en préparation':esc(A.SL[t.status])}</span>${days>0?`<div class="es-cd"><b class="tn">${days}</b><span>jour${days>1?'s':''} avant<br>le départ</span></div>`:''}</div>
      <div class="es-hc"><p class="eyebrow">${esc(t.id)} · ${esc(D.n)}</p><h2>${esc(t.hotel)}</h2><p>${fmtD(t.start)} → ${fmtD(end)} · ${S2(t.nights,'nuit')} · ${S2(t.pax.g,'golfeur')}${t.pax.n?` et ${S2(t.pax.n,'accompagnant')}`:''}${t.pax.k?`, ${S2(t.pax.k,'enfant')}`:''}</p>
      <ol class="prog">${PROG.map(p=>{const i=ST_ORDER.indexOf(p[0]);return `<li class="${si>i?'on':si===i?'on cur':''}"><i></i><span>${p[1]}</span></li>`}).join('')}</ol></div></article>
-     <div class="es-nx"><span class="ct-ic">${I(nx[3]?nx[3][1]==='carnet'?'book':nx[3][1]==='sign'?'edit':nx[3][1]==='avis'?'star':'card':'clock',20)}</span><div><small>${nx[0]}</small><b>${nx[1]}</b><span class="muted">${nx[2]}</span></div>${nx[3]?`<button class="btn" data-act="${nx[3][1]}">${nx[3][0]} <i>${AR}</i></button>`:''}</div>`}
+     <div class="es-nx"><span class="ct-ic">${I(nx[3]?nx[3][1]==='carnet'?'book':nx[3][1]==='req'?'chat':nx[3][1]==='sign'?'edit':nx[3][1]==='avis'?'star':'card':'clock',20)}</span><div><small>${nx[0]}</small><b>${nx[1]}</b><span class="muted">${nx[2]}</span></div>${nx[3]?`<button class="btn" data-act="${nx[3][1]}">${nx[3][0]} <i>${AR}</i></button>`:''}</div>`}
   esp.innerHTML=top+`<div class="es-g"><div class="es-main">${hero}${tabsNav}<div class="pane" id="pane">${paneHTML(t,me)}</div></div><aside class="side">${sideHTML(me,t)}</aside></div>`+bar;
   wire(t);pfWire();if($('#cin-i')){$('#cin-i').value=keep;if(foc==='cin-i')$('#cin-i').focus()}const ch=$('#chat');ch&&(ch.scrollTop=ch.scrollHeight);
 }
-function act(t,a){if(a==='sign')BK.resume(t,3,'acompte');else if(a==='acompte'||a==='solde')BK.resume(t,5,a);else if(a==='carnet')openDoc(t,'carnet');else if(a==='avis')sheet('Votre <em>avis</em>',`<form class="shf" id="av-f"><p class="muted">Comment s'est passé votre voyage à ${esc(t.hotel)} ?</p><div class="stars" id="av-s">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} sur 5">${I('star',26,1.3)}</button>`).join('')}</div><label class="fl"><textarea id="av-t" placeholder=" " rows="4"></textarea><span>Ce que vous avez aimé, ce que l'on peut mieux faire</span></label><button class="btn" type="submit">Envoyer mon avis <i>${AR}</i></button></form>`,c=>{let n=0;$('#av-s',c).onclick=e=>{const b=e.target.closest('button');if(!b)return;n=+b.dataset.n;$$('#av-s button',c).forEach(x=>x.classList.toggle('on',+x.dataset.n<=n))};$('#av-f',c).onsubmit=e=>{e.preventDefault();A.message(t.id,'client',`Mon avis : ${n?n+'/5. ':''}${$('#av-t',c).value.trim()}`.trim());closeSheet();toast('Merci, votre avis a bien été transmis.')}})}
+function reqMore(t){const a=advOf(t);
+  sheet('Compléter <em>ma demande</em>',`<form class="shf" id="rq-f"><div class="shf-h"><span class="ct-ic">${I('chat',22)}</span><p>Une précision, un changement de dates, un parcours à ajouter ? ${esc(a.n)} en tient compte dans votre devis.</p></div><label class="fl"><textarea id="rq-t" placeholder=" " rows="4" maxlength="1200"></textarea><span>Votre précision</span></label><button class="btn" type="submit">Envoyer à ${esc(a.n)} <i>${AR}</i></button></form>`,
+   c=>{$('#rq-f',c).onsubmit=e=>{e.preventDefault();const v=$('#rq-t',c).value.trim();if(!v){$('#rq-t',c).focus();return}A.message(t.id,'client',`Complément à ma demande : ${v}`);closeSheet();toast(`Précision envoyée à ${a.n}.`)}})}
+function act(t,a){if(a==='req')return reqMore(t);if(a==='sign')BK.resume(t,3,'acompte');else if(a==='acompte'||a==='solde')BK.resume(t,5,a);else if(a==='carnet')openDoc(t,'carnet');else if(a==='avis')sheet('Votre <em>avis</em>',`<form class="shf" id="av-f"><p class="muted">Comment s'est passé votre voyage à ${esc(t.hotel)} ?</p><div class="stars" id="av-s">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} sur 5">${I('star',26,1.3)}</button>`).join('')}</div><label class="fl"><textarea id="av-t" placeholder=" " rows="4"></textarea><span>Ce que vous avez aimé, ce que l'on peut mieux faire</span></label><button class="btn" type="submit">Envoyer mon avis <i>${AR}</i></button></form>`,c=>{let n=0;$('#av-s',c).onclick=e=>{const b=e.target.closest('button');if(!b)return;n=+b.dataset.n;$$('#av-s button',c).forEach(x=>x.classList.toggle('on',+x.dataset.n<=n))};$('#av-f',c).onsubmit=e=>{e.preventDefault();A.message(t.id,'client',`Mon avis : ${n?n+'/5. ':''}${$('#av-t',c).value.trim()}`.trim());closeSheet();toast('Merci, votre avis a bien été transmis.')}})}
 function askAdd(t,title){const a=advOf(t),x=ADD.find(z=>z[0]===title),w=title.split(' ');
   sheet(`${esc(w.slice(0,-1).join(' '))} <em>${esc(w.slice(-1)[0])}</em>`,`<form class="shf" id="ad-f"><div class="shf-h"><span class="ct-ic">${I(x[2],22)}</span><p>${x[1]}. ${esc(a.n)} vous confirme la disponibilité et le prix par message.</p></div><label class="fl"><textarea id="ad-t" placeholder=" " rows="3"></textarea><span>Une précision ? (facultatif)</span></label><button class="btn" type="submit">Envoyer la demande à ${esc(a.n)} <i>${AR}</i></button></form>`,
    c=>{$('#ad-f',c).onsubmit=e=>{e.preventDefault();const note=$('#ad-t',c).value.trim();A.message(t.id,'client',`Demande d'option : ${title}.${note?' '+note:''}`);closeSheet();toast(`Demande envoyée à ${a.n}.`)}})}

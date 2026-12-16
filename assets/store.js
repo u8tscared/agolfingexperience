@@ -941,3 +941,60 @@ A.emailHTML=(e,base='')=>{let h=em0(e,base);const t=e&&e.tripId?A.trip(e.tripId)
   if(e.kind==='lien'){const L=P.link||{};h=h.replace(/>Ouvrir mon espace</,P.rest<=0?'>Ouvrir mon espace<':'>Régler en ligne<').replace(/<small>Montant du voyage<\/small><b class="em-n">[^<]*<\/b>[^<]*/,`<small>${P.rest<=0?'Paiement':L.kind==='solde'?'Solde à régler':'Acompte à régler'}</small>${P.rest<=0?'<b class="em-n">Dossier soldé</b>Aucun montant à régler':`<b class="em-n">${NB(L.amount||(L.kind==='solde'?P.rest:P.deposit))}</b>${L.kind==='solde'?'Avant le '+fmtD(P.balanceDue):P.pct+' % du voyage'}`}`)}
   return h};
 })();
+
+/* ---------- demandes de devis en ligne (trip.req) ----------
+   Ajout : aucune fonction existante n'est modifiée (quote, buildDays, book, pay restent intactes).
+   Le site ne réserve plus directement : le client compose son voyage et envoie une DEMANDE,
+   l'agence (Studio ou Claude) renvoie le devis exact en passant le dossier en « devis ».
+   A.request(cfg,extras) : crée le voyage au statut « demande » (cfg = celui de quote(), avec cfg.start),
+     journal « Nouvelle demande de devis : … » (via site), email 'demande' au client.
+   trip.req = {opts:{transfer,cart,flights,insurance,clubs,dinner}, air, courses, tee, occ, budget,
+               flexible, message, est:{pp,total}, at, via}
+   A.reqEstimate(cfg) : estimation indicative « à partir de » (par personne, arrondie à la dizaine inférieure).
+   A.reqLines(t) : récapitulatif lisible [[libellé, valeur]] (espace client, email, Studio, Claude). */
+(()=>{
+const A=window.AGE;if(!A)return;
+const {esc,eur,fmtD,iso,parse,addDays,uid}=A.util;
+const NB=n=>eur(n).replace(/\s€$/,' €');
+A.MAILS.demande=['Nous avons bien reçu votre demande','Merci de votre confiance. Votre conseiller vérifie les disponibilités et les meilleurs tarifs, puis vous envoie votre devis exact sous 24 heures ouvrées. Vous pouvez compléter votre demande à tout moment depuis votre espace.'];
+A.REQ={
+ EXTRA:[['clubs','Location de clubs','Un jeu complet sur place, droitier ou gaucher'],['dinner','Dîners et tables','Les belles adresses, réservées pour vous']],
+ BUDGET:[['','Pas de budget précis'],['m1500','Moins de 1 500 € / pers.'],['1500','1 500 à 2 500 € / pers.'],['2500','2 500 à 4 000 € / pers.'],['p4000','Plus de 4 000 € / pers.']]};
+const lb=(list,v)=>(list.find(x=>x[0]===v)||[])[1]||'';
+A.reqEstimate=cfg=>{const q=A.quote(cfg),pax=Math.max(1,(cfg.pax.g||1)+(cfg.pax.n||0));return{pp:Math.max(0,Math.floor(q.total/pax/10)*10),total:q.total}};
+/* réponse promise : 24 h ouvrées (lundi → vendredi) */
+A.reqDue=at=>{let d=new Date(at||Date.now());d=new Date(d.getTime()+864e5);while(d.getDay()===0||d.getDay()===6)d=new Date(d.getTime()+864e5);return iso(d)};
+A.request=(cfg,extras={})=>{const s=A.st();if(!s.session)return null;const c=A.client(s.session)||{first:'',last:''};
+  const x=JSON.parse(JSON.stringify(cfg||{})),start=x.start;delete x.start;
+  x.pax={g:1,n:0,...(x.pax||{})};x.opts={...(x.opts||{})};
+  const now=new Date().toISOString(),id=`AGE-27-0${++s.seq}`,q=A.quote({...x,start}),est=A.reqEstimate({...x,start}),pax=x.pax.g+(x.pax.n||0);
+  const req={...JSON.parse(JSON.stringify(extras||{})),opts:{...x.opts,...((extras||{}).opts||{})},est,at:now,via:(extras&&extras.via)||'site'};
+  const t={id,clientId:s.session,...x,start,days:A.buildDays(x,start),total:q.total,status:'demande',advisor:x.dest==='maurice'||x.dest==='garde'?'sophie':'stephane',created:now,payments:[],messages:[],signed:null,callback:null,req};
+  if(req.message)t.messages.push({from:'client',text:`Ma demande : ${req.message}`,at:now});
+  s.trips.push(t);
+  const D=A.DEST[x.dest]||{n:''};
+  A.logAct(`Nouvelle demande de devis : ${c.first} ${c.last}, ${x.hotel}${D.n?' ('+D.n+')':''}, ${pax} voyageur${pax>1?'s':''}, ${x.nights} nuits dès le ${fmtD(start)}${req.flexible?' (dates flexibles)':''}, estimation dès ${eur(est.pp)} / pers.`,'demande',id,null,'site');
+  s.emails.unshift({id:uid('e'),tripId:id,clientId:t.clientId,kind:'demande',at:now});
+  A.save();return t};
+A.reqLines=t=>{if(!t)return[];const r=t.req||{},o={...(t.opts||{}),...(r.opts||{})},D=A.DEST[t.dest]||{},P=A.PFX||{},pfl=A.pfLabel||lb,end=iso(addDays(parse(t.start),t.nights)),k=(t.pax&&t.pax.k)||r.kids||0;
+  const pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+  const pre=[o.transfer&&'Transferts privés',o.cart&&'Voiturettes',(o.flights||D.vol)&&`Vols${r.air?' depuis '+(pfl(P.AIR||[],r.air)||r.air):''}`,o.insurance&&'Assurance annulation',o.clubs&&'Location de clubs',o.dinner&&'Dîners et tables'].filter(Boolean);
+  return[
+   ['Séjour',`${t.hotel}${D.n?', '+D.n:''}`],
+   ['Dates',`${fmtD(t.start)} → ${fmtD(end)} · ${pl(t.nights,'nuit')}${r.flexible?' · dates flexibles':''}`],
+   ['Voyageurs',[pl(t.pax.g,'golfeur'),t.pax.n?pl(t.pax.n,'non-golfeur'):'',k?pl(k,'enfant'):''].filter(Boolean).join(', ')],
+   ['Golf',`${t.tours} parcours${r.courses?' · '+r.courses:''}${r.tee&&r.tee!=='egal'?' · départs '+(pfl(P.TEE||[],r.tee)||'').toLowerCase():''}`],
+   ['Chambre',`${t.roomType?t.roomType+', ':''}${t.room==='single'?'individuelle':'double ou twin'}${t.std==='4'?' · sélection 4 étoiles':''}`],
+   ['Prestations',pre.join(', ')||'Aucune'],
+   r.occ?['Occasion',pfl(P.OCC||[],r.occ)||r.occ]:null,
+   r.budget?['Budget',lb(A.REQ.BUDGET,r.budget)]:null,
+   r.message?['Message',r.message]:null].filter(Boolean).map(x=>[x[0],String(x[1]).replace(/^./,m=>m.toUpperCase())])};
+const em1=A.emailHTML;
+A.emailHTML=(e,base='')=>{let h=em1(e,base);const t=e&&e.tripId?A.trip(e.tripId):null;if(!t||e.kind!=='demande')return h;
+  const est=t.req&&t.req.est?t.req.est:A.reqEstimate(t);
+  h=h.replace(`>Dossier ${t.id}<`,`>Demande de devis ${t.id}<`)
+   .replace(/<small>Montant du voyage<\/small><b class="em-n">[^<]*<\/b>[^<]*/,`<small>Estimation indicative</small><b class="em-n">dès ${NB(est.pp)}</b>par personne · devis exact sous 24 h ouvrées`);
+  const rec=`<table class="em-sch" role="presentation">${A.reqLines(t).filter(x=>x[0]!=='Séjour'&&x[0]!=='Dates').map(x=>`<tr><td>${esc(x[0])}</td><td style="text-align:right;color:#042662;white-space:normal;padding-left:16px">${esc(x[1])}</td></tr>`).join('')}</table>
+   <table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Demande reçue</td><td>${fmtD(iso(new Date(t.created||Date.now())))}</td></tr><tr><td><i></i>Votre devis exact, par email et dans votre espace</td><td>au plus tard le ${fmtD(A.reqDue(t.created))}</td></tr><tr><td><i></i>Signature en ligne et acompte</td><td>quand vous le souhaitez</td></tr></table>`;
+  return h.replace('<p class="em-c">',rec+'<p class="em-c">')};
+})();

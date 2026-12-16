@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A Golfing Experience — voyages de golf sur mesure</title>
 <meta name="description" content="Agence de voyages 100 % golf depuis 30 ans, à Lyon et dans le Buckinghamshire. Plus de cinquante séjours de golf : Algarve, Costa del Sol, Île Maurice, Irlande, Costa Navarino, Marrakech, Lac de Garde, week-ends golf en France.">
-<meta name="claude:search" content="Plateforme de démonstration d'une agence de voyages de golf : catalogue complet des offres avec recherche et filtres, fiches hôtel, carte interactive des destinations, réservation en ligne avec devis, signature et acompte, création de compte et espace client. Un espace équipe séparé modifie le catalogue en direct.">
+<meta name="claude:search" content="Plateforme de démonstration d'une agence de voyages de golf : catalogue complet des offres avec recherche et filtres, fiches hôtel, carte interactive des destinations, demande de devis en ligne (l'agence renvoie le devis exact, signé et réglé ensuite dans l'espace client), création de compte et espace client. Un espace équipe séparé modifie le catalogue en direct.">
 <meta name="theme-color" content="#042662">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Taviraj:ital,wght@0,300;0,400;0,500;1,200;1,300;1,400&display=swap" rel="stylesheet">
@@ -919,7 +919,7 @@ function roomsHTML(o){const L=roomsOf(o);if(!L.length)return'';const I_=(d)=>`<s
     return `<article class="hrc"><span class="ph" data-n="${esc(r.name)}">${pic(r.photo||o.img,r.name)}</span><div class="hrb"><h3>${esc(r.name)}</h3>
      <ul class="hrf">${sz?`<li>${ic.sz}${n0(sz)} m²</li>`:''}${r.view?`<li>${ic.vw}${esc(r.view)}</li>`:''}${r.beds?`<li>${ic.bd}${esc(r.beds)}</li>`:''}${px?`<li>${ic.px}${px>1?`Jusqu'à ${px} personnes`:'1 personne'}</li>`:''}</ul>
      ${r.desc?`<p class="hrd">${esc(r.desc)}</p>`:''}
-     <div class="hrx"><p class="hrp${sp?'':' inc'}">${sp?`<b>+${n0(sp)} €</b><small>/ nuit / pers.</small>`:'<b>Inclus</b><small>dans le prix</small>'}</p><button type="button" class="hrr" data-room="${k}" aria-label="Réserver : ${esc(r.name)}">Choisir <i>${AR}</i></button></div></div></article>`}).join('')}</div></div>`}
+     <div class="hrx"><p class="hrp${sp?'':' inc'}">${sp?`<b>+${n0(sp)} €</b><small>/ nuit / pers.</small>`:'<b>Inclus</b><small>dans le prix</small>'}</p><button type="button" class="hrr" data-room="${k}" aria-label="Demander un devis : ${esc(r.name)}">Choisir <i>${AR}</i></button></div></div></article>`}).join('')}</div></div>`}
 const SLOTS=['Dès que possible','Demain matin, 9h – 12h','Demain après-midi, 14h – 18h','Dans la semaine'];
 const ht=document.createElement('div');ht.id='ht';ht.setAttribute('role','dialog');ht.setAttribute('aria-modal','true');ht.setAttribute('aria-labelledby','ht-t');ht.hidden=true;ht.setAttribute('data-lenis-prevent','');document.body.appendChild(ht);
 const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
@@ -952,9 +952,8 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
       <p class="has">${esc(specOf(o).join(' · '))}</p>
       <div class="haf"><label class="hfd"><span>Départ</span><b id="ht-dl">${esc(longD(this.start).replace(/^\w/,m=>m.toUpperCase()))}</b><input type="date" id="ht-d" min="${mn}" ${mx?`max="${mx}"`:''} value="${this.start}" aria-label="Date de départ"></label>
         <div class="hfg"><span>Golfeurs</span><div class="ms"><button type="button" data-hg="-1" aria-label="Un golfeur de moins" ${this.g<=1?'disabled':''}><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output>${this.g}</output><button type="button" data-hg="1" aria-label="Un golfeur de plus" ${this.g>=40?'disabled':''}><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div></div>
-      ${end?`<p class="hae hend2"><b>Offre terminée</b>Cette offre n'est plus réservable. Un conseiller vous propose un séjour équivalent, aux dates de votre choix.</p>`:`<p class="hae">Estimation pour ${pl(this.g,'golfeur')}${cfg.pax.n?` et ${pl(cfg.pax.n,'accompagnant')}`:''}, transferts compris <b>${n0(q.total)} €</b></p>
-      <button class="btn hgo1" type="button" data-act="book">Réserver en ligne <i>${AR}</i></button>
-      <button class="btn w hgo2" type="button" data-act="pre">Pré-devis en 1 minute <i>${AR}</i></button>`}
+      ${end?`<p class="hae hend2"><b>Offre terminée</b>Cette offre n'est plus réservable. Un conseiller vous propose un séjour équivalent, aux dates de votre choix.</p>`:`<p class="hae">Estimation indicative pour ${pl(this.g,'golfeur')}${cfg.pax.n?` et ${pl(cfg.pax.n,'accompagnant')}`:''}, transferts compris <b>${n0(q.total)} €</b></p>
+      <button class="btn hgo1" type="button" data-act="book">Demander mon devis <i>${AR}</i></button>`}
       <button class="hcb${end?' btn':''}" type="button" data-act="cb" aria-expanded="${this.cb}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 2.5h3l1.5 4-2 1.3a9 9 0 0 0 4.7 4.7l1.3-2 4 1.5v3a2 2 0 0 1-2 2A14.5 14.5 0 0 1 3 4.5a2 2 0 0 1 2-2z"/></svg>Être rappelé par un conseiller</button>
       <form class="hcf" id="ht-cf" ${this.cb?'':'hidden'} novalidate>${this.sent?`<div class="hok"><b>C'est noté, ${esc(this.sent.n)}.</b><p>Un conseiller vous appelle au ${esc(this.sent.t)}, ${esc(this.sent.s.toLowerCase())}.</p></div>`:`
         <label class="fl2"><span>Prénom</span><input name="n" autocomplete="given-name" required></label>
