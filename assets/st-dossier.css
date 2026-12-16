@@ -1,1 +1,164 @@
-/* AGE Studio — dossier */
+/* AGE Studio — dossier client, atelier de devis, paiement de démonstration */
+
+/* ---------- tiroir du dossier : en-tête photo ---------- */
+.dz-hero{height:330px}
+.dz-hero::after{background:linear-gradient(180deg,rgba(2,26,71,.28) 0,rgba(2,26,71,0) 32%,rgba(2,26,71,.3) 58%,rgba(2,22,60,.9) 100%)}
+.dz-bot{bottom:30px}
+.dz-bot h2{letter-spacing:-.01em;line-height:1.02}
+.dz-bot p{max-width:640px}
+.dz-amt{bottom:32px}
+.dz-amt small{font-weight:700;letter-spacing:.01em}
+
+/* ---------- étapes du dossier ---------- */
+.dz-tl{padding:18px 22px}
+.dz-tl ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative}
+.dz-tl li{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-right:8px;min-width:0}
+.dz-tl li::before{content:"";position:absolute;top:14px;left:30px;right:0;height:2px;border-radius:2px;background:var(--line)}
+.dz-tl li:last-child::before{display:none}
+.dz-tl li.ok::before{background:var(--navy)}
+.dz-tl .d{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2);font:700 12px var(--sans);color:var(--soft);margin-bottom:8px}
+.dz-tl .d .ic{width:14px;height:14px}
+.dz-tl li.ok .d{background:var(--navy);color:#fff;box-shadow:none}
+.dz-tl li.cur .d{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy),0 0 0 5px var(--sky)}
+.dz-tl b{font-size:12.5px;color:var(--soft);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dz-tl li.ok b,.dz-tl li.cur b{color:var(--navy)}
+.dz-tl small{font-size:11.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dz-tl li.cur small{color:var(--royal);font-weight:700}
+
+/* ---------- prochaine action ---------- */
+.dz-nx{background:linear-gradient(120deg,#fff 0,#fff 55%,var(--paper) 100%)}
+.dz-nx h3{line-height:1.15}
+
+/* ---------- aperçu : parcours, voyageurs et profil golf ---------- */
+.dz-crs{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.dz-crs .tg{display:inline-flex;align-items:center;gap:7px;height:auto;padding:7px 12px;border-radius:12px;background:var(--paper);box-shadow:none;font-size:12.5px;font-weight:700;color:var(--navy)}
+.dz-crs .tg .ic{color:var(--royal)}
+.dz-crs .tg small{font-weight:400;color:var(--mute);margin-left:2px}
+.dz-crew .card-h{margin-bottom:14px}
+.dz-crew-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.dz-ppl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dz-ppl li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--paper)}
+.dz-ppl li b{display:block;font-size:13.5px;color:var(--navy)}
+.dz-ppl li small{display:block;font-size:12px;color:var(--mute)}
+.dz-ppl .mg{--s:36px}
+.dz-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:#fff;box-shadow:inset 0 0 0 1px var(--line2);font:400 15px var(--serif);color:var(--navy)}
+.dz-av.nb{color:var(--soft)}
+.dz-gp{border-radius:18px;padding:16px 18px;background:var(--navy);color:#dfe9fb}
+.dz-gp p{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:12.5px;border-top:1px solid rgba(255,255,255,.12)}
+.dz-gp p span{color:#9fb8ea}.dz-gp p b{color:#fff;text-align:right}
+.dz-idx{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:10px}
+.dz-idx .lbl{color:#9fb8ea;width:100%}
+.dz-idx .fig{font-size:40px;line-height:1;color:#fff}
+.dz-idx small{font-size:12.5px;color:#dfe9fb}
+
+/* ---------- colonne client ---------- */
+.dz-side .tgs.dz-tgs{border:0;padding:0;margin-top:12px;background:none;box-shadow:none}
+.dz-cl .dz-ln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- paiements ---------- */
+.plk-s{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-bottom:14px}
+.plk .quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* ---------- page de paiement de démonstration ---------- */
+.spay{box-shadow:0 0 0 1px var(--line),0 30px 60px -40px rgba(2,26,71,.45)}
+.spay-l{display:flex;flex-direction:column}
+.spay-l .lbl{color:var(--mute)}
+.spay-l .fig{font-size:48px}
+.spay-t{margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
+.spay-t p{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12.5px;color:var(--mute)}
+.spay-t p b{color:var(--navy)}
+.spay-r form{display:flex;flex-direction:column;gap:12px}
+.spay-for{font-size:13px;color:var(--mute)}.spay-for b{color:var(--navy)}
+.spay-w button{height:44px;border-radius:10px;background:#000;color:#fff;font:700 13px var(--sans);border:0;cursor:pointer}
+.spay-w button:focus-visible{outline:2px solid var(--royal);outline-offset:2px}
+.spay-or{display:flex;align-items:center;gap:10px}.spay-or::before,.spay-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.spay-r .inp{height:44px}
+.spay-r .inp:focus{box-shadow:0 0 0 2px #635bff33,inset 0 0 0 1px #635bff}
+.spay-b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:15px;transition:background-color .2s}
+.spay-b.ld{background:#4b44d6!important;cursor:progress}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spn .8s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
+.spay-ok{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 4px}
+.spay-ok>.ic{width:56px;height:56px;padding:15px;border-radius:50%;background:var(--okb);color:var(--ok)}
+.spay-ok h4{font:300 26px/1.1 var(--serif);color:var(--navy);margin:4px 0 0}
+.spay-ok .fig{font-size:40px}
+.spay-ok p{font-size:13px;color:var(--mute)}
+.spay-ok ul{list-style:none;margin:6px 0;padding:12px 16px;border-radius:16px;background:var(--paper);display:flex;flex-direction:column;gap:7px;text-align:left;width:100%}
+.spay-ok li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}.spay-ok li .ic{color:var(--ok)}
+.spay-ok .btn{margin-top:4px}
+
+/* ---------- atelier de devis ---------- */
+.qa-pick>span{flex:none}
+.qa-sum .tot .fig{transition:color .3s}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+ .dz-hero{height:340px}
+}
+@media (max-width:760px){
+ .dz-hero{min-height:0;height:430px}
+ .dz-top{flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap}
+ .dz-cd{padding:6px 12px 6px 10px;border-radius:14px;gap:8px}.dz-cd b{font-size:24px}.dz-cd small{font-size:8.5px}
+ .dz-st{height:30px;font-size:12px}
+ .dz-bot{bottom:94px}.dz-bot h2{font-size:30px}.dz-bot p{line-height:1.45}
+ .dz-amt{bottom:22px}.dz-amt .fig{font-size:32px}.dz-amt small{margin-top:4px}
+ .dz-tl{padding:16px 10px 14px}
+ .dz-tl ol{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .dz-tl li{align-items:center;text-align:center;padding:0 2px}
+ .dz-tl li::before{left:calc(50% + 15px);right:calc(-50% + 15px)}
+ .dz-tl .d{width:26px;height:26px;margin-bottom:6px;font-size:11px}
+ .dz-tl b{font-size:10px;white-space:normal;line-height:1.2}
+ .dz-tl small{display:none}
+ .dz-tl li.cur small{display:block;font-size:10px;white-space:normal;line-height:1.2}
+ .dz-crew-g{grid-template-columns:1fr}
+ .dz-nx h3{font-size:22px}
+ .spay-l,.spay-r{padding:20px}
+ .spay-l .fig{font-size:40px}
+}
+
+@media (prefers-reduced-motion:reduce){
+ .spin{animation-duration:2.4s}
+ .spay-b{transition:none}
+}
+
+/* atelier : en-tête du total, ajouts rapides sur téléphone */
+.qa-sh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.qa-sh .lbl{margin:0}
+.qr.neg .qr-tt{color:var(--ok)}
+@media (max-width:760px){
+ .qs button{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:2px;align-items:center;padding:11px 12px}
+ .qs button .ic{grid-row:1 / span 2}
+ .qs button span{font-size:12.5px;line-height:1.25}
+ .qs button small{grid-column:2}
+}
+
+/* ---------- fiche client ---------- */
+.dzc-hero{height:290px}
+.dzc-id{display:flex;align-items:center;gap:20px}
+.dzc-id .mg{--s:84px;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.dzc-id h2{margin:10px 0 4px}
+.dzc-acts{gap:8px}
+.dzc-tr{display:flex;flex-direction:column;gap:8px}
+.dzc-t{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;padding:10px 16px 10px 10px;border-radius:20px;background:var(--paper);text-align:left;width:100%;border:0;cursor:pointer;transition:background-color .2s,box-shadow .2s}
+.dzc-t:hover{background:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
+.dzc-t:focus-visible{outline:2px solid var(--royal);outline-offset:2px}
+.dzc-t>img{width:96px;height:76px;border-radius:14px;object-fit:cover}
+.dzc-tb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.dzc-tb b{font:300 20px/1.15 var(--serif);color:var(--navy);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dzc-tb small{font-size:12.5px;color:var(--mute)}
+.dzc-bar{display:block;width:100%;max-width:260px;height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.dzc-bar i{display:block;height:100%;background:var(--navy);border-radius:4px}
+.dzc-ta{text-align:right}.dzc-ta .fig{font-size:24px}.dzc-ta small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+.dzc-sub{margin-top:2px!important;padding-left:24px;font-size:12px!important;color:var(--soft)!important}
+.dzc .pf-h,.dzc .pf-g{margin:0}
+.dzc .dz-main>section+.pf-h{margin-top:0}
+@media (max-width:760px){
+ .dzc-hero{height:330px}
+ .dzc-id .mg{display:none}
+ .dzc-t{grid-template-columns:72px minmax(0,1fr);gap:12px}
+ .dzc-t>img{width:72px;height:64px}
+ .dzc-ta{grid-column:2;text-align:left;display:flex;align-items:baseline;gap:8px}.dzc-ta .fig{font-size:20px}
+ .dzc-tb b{font-size:18px;white-space:normal}
+}
+.pf-g .tgs,.dz-crew .tgs{border:0;padding:0;margin-top:14px;background:none;box-shadow:none;min-height:0}
+.pf-g .tgs:empty{display:none}
