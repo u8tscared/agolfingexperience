@@ -169,7 +169,7 @@ function enter(id,first){me=member(id);if(!me)return;try{sessionStorage.setItem(
   if(ON&&!first){G.to('#gate .g-in',{opacity:0,y:-30,duration:.5,ease:'power2.in'});G.to(g,{yPercent:-100,duration:1,delay:.25,ease:'expo.inOut',onComplete:()=>{G.set(g,{clearProps:'all'});G.set('#gate .g-in',{clearProps:'all'});g.style.display='none'}})}else g.style.display='none';
   render(true)}
 function leave(){closeAll();try{sessionStorage.removeItem('age.team')}catch(e){}me=null;A.setActor(null);gateHTML();const g=$('#gate');g.style.display='';
-  if(ON){G.fromTo(g,{yPercent:-100},{yPercent:0,duration:.9,ease:'expo.inOut'});G.from('#gate .g-team button',{opacity:0,y:24,duration:.9,delay:.5,stagger:.06,ease:'expo.out'})}}
+  if(ON){G.fromTo(g,{yPercent:-100},{yPercent:0,duration:.9,ease:'expo.inOut'});G.fromTo('#gate .g-team button',{opacity:0,y:24},{opacity:1,y:0,duration:.9,delay:.5,stagger:.06,ease:'expo.out',clearProps:'transform,opacity'})}}
 $('#gft').onclick=e=>{if(e.target.closest('[data-gm]'))A.setMode('demo')};
 $('#team').onclick=e=>{const b=e.target.closest('button');b&&enter(b.dataset.id)};
 
@@ -922,7 +922,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.client){openClient(d.client);return}
   if(d.doc){docSel=d.doc;render();if(MOB())$('.dpv')&&$('.dpv').scrollIntoView({behavior:RM?'auto':'smooth'});return}
   if(d.docgo){closeAll();docSel=d.docgo;docTab='docs';docF='all';view='docs';render(true);return}
-  if(d.mail){mailSel=d.mail;render();return}
+  if(d.mail){mailSel=d.mail;render();if(MOB())$('.mprev')&&$('.mprev').scrollIntoView({behavior:RM?'auto':'smooth'});return}
   if(d.offer){closeSheet();offSel=d.offer;edTab=d.et||'ess';view='offers';render(true);scrollTo(0,0);return}
   if(d.etab){edTab=d.etab;render();return}
   if(d.phf){phF=d.phf;render();return}
@@ -1087,5 +1087,5 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
 /* ---------- synchronisation en direct ---------- */
 A.on(()=>{if(!me){gateHTML();return}const a=A.st().activity[0];render();meHTML();lastAct=a&&a.at});
 lastAct=(A.st().activity[0]||{}).at;
-if(saved&&member(saved))enter(saved,true);else if(ON){G.from('.g-ph img',{scale:1.15,duration:2.4,ease:'expo.out'});G.from('.g-lg,.g-k,#gate h1,.g-p',{opacity:0,y:26,duration:1.1,stagger:.08,ease:'expo.out'});G.from('#gate .g-team button',{opacity:0,y:30,duration:1,delay:.35,stagger:.07,ease:'expo.out'})}
+if(saved&&member(saved))enter(saved,true);else if(ON){G.from('.g-ph img',{scale:1.15,duration:2.4,ease:'expo.out'});G.from('.g-lg,.g-k,#gate h1,.g-p',{opacity:0,y:26,duration:1.1,stagger:.08,ease:'expo.out'});G.fromTo('#gate .g-team button',{opacity:0,y:30},{opacity:1,y:0,duration:1,delay:.35,stagger:.07,ease:'expo.out',clearProps:'transform,opacity'})}
 })();
