@@ -10,7 +10,7 @@ const MOL=['janvier','février','mars','avril','mai','juin','juillet','août','s
 const DOW=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 const fmtD=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`};
 const fmtDL=s=>{const d=typeof s==='string'?parse(s):s;return `${d.getDate()===1?'1er':d.getDate()} ${MOL[d.getMonth()]} ${d.getFullYear()}`};
-const fmtDS=s=>{const d=typeof s==='string'?parse(s):s;return `${DOW[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`};
+const fmtDS=s=>{const d=typeof s==='string'?parse(s):s;return `${DOW[d.getDay()]} ${d.getDate()===1?'1er':d.getDate()} ${MO[d.getMonth()]}`};
 const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=p=>p+Math.random().toString(36).slice(2,8);
