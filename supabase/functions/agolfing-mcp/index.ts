@@ -266,7 +266,7 @@ const actLine = (r: any) => {
 // ---------- écritures ----------
 async function log(text: string, tripId: string | null, k = "claude") {
   const a = me();
-  await sql`insert into age_activity (trip_id, k, text, who, via) values (${tripId}, ${k}, ${a.who === "claude" ? text : text.replace(/\bClaude\b/, a.n)}, ${a.who}, 'claude')`;
+  await sql`insert into age_activity (trip_id, k, text, who, via, at) values (${tripId}, ${k}, ${a.who === "claude" ? text : text.replace(/\bClaude\b/, a.n)}, ${a.who}, 'claude', date_trunc('milliseconds', now()))`;
 }
 // qui signe un message à un client : la personne connectée si c'est un membre de l'équipe, sinon le conseiller du voyage
 const signer = (t: any, de?: string) => {
@@ -450,7 +450,8 @@ const TOOLS: Tool[] = [
         devis_en_attente_de_signature: live.filter((t: any) => t.status === "devis").map((t: any) => `${t.id} · ${nm(t)} · ${t.hotel} · ${eur(totalOf(linesOf(t)))}`),
         demandes_a_traiter: live.filter((t: any) => t.status === "demande").map((t: any) => `${t.id} · ${nm(t)} · ${DN(t.dest)}, ${t.pax.g} golfeurs`),
         rappels_demandes: live.filter((t: any) => t.callback).map((t: any) => `${nm(t)} (${cl[t.clientId]?.phone}) · ${t.callback.slot} · ${t.id}`),
-        soldes_a_relancer: live.filter((t: any) => ["signe", "acompte"].includes(t.status) && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(totalOf(linesOf(t)) - paidOf(t))} avant le ${fmtD(dueOf(t))}`),
+        acomptes_attendus: live.filter((t: any) => t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")).map((t: any) => `${t.id} · ${nm(t)} · acompte de ${eur(payPlan(t).deposit)} ${payPlan(t).depositDue ? `avant le ${fmtD(payPlan(t).depositDue)}` : "dû à la signature"}`),
+        soldes_a_relancer: live.filter((t: any) => t.status === "acompte" && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(totalOf(linesOf(t)) - paidOf(t))} avant le ${fmtD(dueOf(t))}`),
         prochains_departs: live.filter((t: any) => t.start >= todayS && t.start <= in60).map((t: any) => `${fmtD(t.start)} · ${nm(t)} · ${t.hotel} (${SL[t.status]})`),
         offres_qui_expirent_sous_30_jours: st.offers.filter((o: any) => o.published && o.until && o.until <= iso(addDays(new Date(), 30))).map((o: any) => `${o.name} (${o.id}) · jusqu'au ${fmtD(o.until)}`),
         dernieres_activites: st.activity.slice(0, 8).map(actLine),
@@ -751,6 +752,7 @@ const TOOLS: Tool[] = [
       const c = await clientById(t.clientId);
       const reste = totalOf(linesOf(t)) - paidOf(t);
       if (reste <= 0) throw new Error("Ce voyage est déjà soldé.");
+      if (t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")) throw new Error(`L'acompte de ${t.id} (${eur(payPlan(t).deposit)}) n'est pas encore réglé : c'est lui qu'il faut demander, par exemple avec envoyer_lien_paiement (type acompte).`);
       if (["demande", "devis", "annule", "termine"].includes(t.status)) throw new Error(`Le voyage ${t.id} est au statut « ${SL[t.status]} » : pas de solde à relancer.${t.status === "devis" ? " Le devis n'est pas encore signé." : ""}`);
       await mail(t.id, c.id, "relance");
       await log(`Claude a relancé le solde de ${t.id} (${eur(reste)})`, t.id, "email");
@@ -1175,7 +1177,7 @@ async function siteSync(body: any) {
   for (const e of up.emails ?? []) await sql`insert into age_emails ${sql({ id: e.id, trip_id: e.tripId ?? null, client_id: e.clientId ?? null, kind: e.kind, at: e.at })} on conflict (id) do nothing`;
   for (const a of up.activity ?? []) {
     // plusieurs onglets ouverts peuvent renvoyer la même entrée : une seule par instant et texte
-    const dup = await sql`select 1 from age_activity where at = ${a.at} and text = ${a.text} limit 1`;
+    const dup = await sql`select 1 from age_activity where date_trunc('milliseconds', at) = date_trunc('milliseconds', ${a.at}::timestamptz) and text = ${a.text} limit 1`;
     if (!dup.length) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
   }
   if (up.content) await ensureContent();
