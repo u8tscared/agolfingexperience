@@ -141,6 +141,21 @@ function spark(vals,col='#1652a8',fill=true){const w=240,h=46,mx=Math.max(1,...v
 function bars(vals,labels,col='#fff'){const w=240,h=46,mx=Math.max(1,...vals),bw=w/vals.length;
   return `<svg class="spark" style="height:62px" viewBox="0 0 ${w} ${h+12}" preserveAspectRatio="none" aria-hidden="true">${vals.map((v,k)=>{const bh=Math.max(2,(v/mx)*(h-6));return `<rect class="br" x="${k*bw+bw*.22}" y="${h-bh}" width="${bw*.56}" height="${bh}" rx="2" fill="${col}" opacity="${v?.85:.25}"/><text x="${k*bw+bw/2}" y="${h+11}" text-anchor="middle" font-size="8.5" font-family="Lato,Arial" fill="${col}" opacity=".6">${labels[k]}</text>`}).join('')}</svg>`}
 
+/* courbe lissée sans dépassement (monotone) : points [x,y] en % */
+function smoothD(P){const n=P.length;if(n<2)return '';const dx=[],m=[],t=[];for(let i=0;i<n-1;i++){dx[i]=P[i+1][0]-P[i][0];m[i]=(P[i+1][1]-P[i][1])/(dx[i]||1)}
+  t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+  for(let i=0;i<n-1;i++){if(!m[i]){t[i]=t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],s=a*a+b*b;if(s>9){const k=3/Math.sqrt(s);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}
+  let d=`M${P[0][0].toFixed(2)} ${P[0][1].toFixed(2)}`;for(let i=0;i<n-1;i++){const h=dx[i]/3;d+=` C${(P[i][0]+h).toFixed(2)} ${(P[i][1]+t[i]*h).toFixed(2)} ${(P[i+1][0]-h).toFixed(2)} ${(P[i+1][1]-t[i+1]*h).toFixed(2)} ${P[i+1][0].toFixed(2)} ${P[i+1][1].toFixed(2)}`}return d}
+/* grande courbe du tableau de bord : volume par mois de départ, repère « aujourd'hui » */
+function areaChart(vals,labels,cur,full){const n=vals.length,sm=vals.map((v,k)=>.5*v+.25*(vals[k-1]!=null?vals[k-1]:v)+.25*(vals[k+1]!=null?vals[k+1]:v)),mx=Math.max(1,...sm)*1.12,X=k=>(k+.5)/n*100,Y=v=>100-v/mx*100;
+  const P=sm.map((v,k)=>[X(k),Y(v)]),line=smoothD([[0,P[0][1]],...P,[100,P[n-1][1]]]),area=`${line} L100 100 L0 100Z`,pk=vals.indexOf(Math.max(...vals)),lb=(full||labels)[pk];
+  return `<div class="dac"><div class="dac-c"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="acg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8fb2f0" stop-opacity=".6"/><stop offset=".55" stop-color="#3f73c9" stop-opacity=".2"/><stop offset="1" stop-color="#1652a8" stop-opacity="0"/></linearGradient></defs>
+   ${[25,50,75].map(y=>`<line x1="0" x2="100" y1="${y}" y2="${y}" class="gl"/>`).join('')}<path d="${area}" fill="url(#acg)"/><path d="${line}" class="cv"/></svg>
+   <span class="dnow" style="left:${X(cur)}%"></span><span class="dpt dnow-p" style="left:${X(cur)}%;top:${Y(sm[cur])}%"></span>
+   ${vals[pk]?`<span class="dpt pk${pk<n/4?' l':pk>n*3/4?' r':''}" style="left:${X(pk)}%;top:${Y(sm[pk])}%"><b><small>${esc(lb)}</small>${nf(vals[pk])} €</b></span>`:''}</div>
+   <div class="dac-x">${labels.map((l,k)=>`<span class="${k===cur?'on':''}">${l}</span>`).join('')}</div></div>`}
+/* anneau de règlement : part du volume en cours déjà encaissée */
+function dRing(pct){return `<svg class="drg" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="vl" pathLength="100" style="--p:${100-pct}"/></svg>`}
 /* ---------- connexion d'un membre ---------- */
 function gateHTML(){const s=A.st();
   $('#team').innerHTML=team().map(m=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id);
@@ -250,25 +265,34 @@ addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()===
 
 /* ---------- vues ---------- */
 const VIEWS={};
-VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termine'),tot=act.reduce((a,t)=>a+t.total,0),paidAll=s.trips.reduce((a,t)=>a+A.paid(t),0),paidAct=act.reduce((a,t)=>a+A.paid(t),0),due=tot-paidAct;
-  const months=[...Array(6)].map((_,k)=>{const d=new Date(today());d.setDate(1);d.setMonth(d.getMonth()+k);return d}),mv=months.map(d=>act.filter(t=>{const x=parse(t.start);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear()}).reduce((a,t)=>a+t.total,0));
-  const P=s.trips.flatMap(t=>t.payments),cum=[...Array(13)].map((_,k)=>{const lim=addDays(today(),-(12-k)*7);return P.filter(p=>new Date(p.at)<=lim).reduce((a,p)=>a+p.amount,0)});
+VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termine'),tot=act.reduce((a,t)=>a+t.total,0),paidAll=s.trips.reduce((a,t)=>a+A.paid(t),0),paidAct=act.reduce((a,t)=>a+A.paid(t),0),due=tot-paidAct,fresh=!$('#view .dsh');
+  const months=[...Array(12)].map((_,k)=>{const d=new Date(today());d.setDate(1);d.setMonth(d.getMonth()+k-5);return d}),mv=months.map(d=>s.trips.filter(t=>{const x=parse(t.start);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear()}).reduce((a,t)=>a+t.total,0));
+  const P=s.trips.flatMap(t=>t.payments),cum=[...Array(13)].map((_,k)=>{const lim=addDays(today(),-(12-k)*7);return P.filter(p=>new Date(p.at)<=lim).reduce((a,p)=>a+p.amount,0)}),wk=cum[12]-cum[0];
   const pct=tot?Math.round(paidAct/tot*100):0,next=s.trips.filter(t=>t.status==='acompte').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1)[0];
   const dem=s.trips.filter(t=>t.status==='demande').length,cb=s.trips.filter(t=>t.callback).length,msg=s.trips.filter(t=>{const l=t.messages[t.messages.length-1];return l&&l.from==='client'}).length;
   const deps=s.trips.filter(t=>daysTo(t.start)>=0&&t.status!=='termine').sort((a,b)=>a.start<b.start?-1:1).slice(0,5);
   const sig=s.trips.filter(t=>t.status==='signe').reduce((a,t)=>a+A.payPlan(t).deposit,0),sol=s.trips.filter(t=>t.status==='acompte').reduce((a,t)=>a+t.total-A.paid(t),0);
-  return `<section class="kpis">
-   <div class="kpi dk"><span class="kic">${ic('trend')}</span><span class="lbl">Volume en cours</span>${money(tot)}<p><b>${plural(act.length,'dossier')}</b> ouverts, départs des six prochains mois</p>${bars(mv,months.map(d=>MOS[d.getMonth()].replace('.','')))}</div>
-   <div class="kpi"><span class="kic">${ic('wallet')}</span><span class="lbl">Encaissé</span>${money(paidAll)}<p>Acomptes et soldes, <b>12 dernières semaines</b></p>${spark(cum)}</div>
-   <div class="kpi"><span class="kic">${ic('clock')}</span><span class="lbl">À encaisser</span>${money(due)}<p>${next?`Prochain solde : <b>${esc(cname(A.client(next.clientId)))}</b>, ${fmtD(A.dueDate(next))}`:'Aucun solde en attente'}</p><div class="prog" style="margin-top:auto" title="${pct} % du volume encaissé"><i style="width:${pct}%"></i></div><div class="prog-l"><span>${pct} % réglé</span><span>${eur(sig)} d'acomptes · ${eur(sol)} de soldes</span></div></div>
-   <div class="kpi"><span class="kic">${ic('bell')}</span><span class="lbl">À traiter</span><span class="fig" data-v="${T.length}"><span class="nv">${T.length}</span></span><p><b>${plural(dem,'demande')}</b>, ${plural(cb,'rappel')}, ${plural(msg,'message')}</p><div class="stack" style="margin-top:auto">${[[dem,'#1652a8'],[cb,'#b4233a'],[msg,'#b08d57'],[Math.max(0,T.length-dem-cb-msg),'#c9d3e3']].filter(x=>x[0]).map(x=>`<i style="flex:${x[0]};background:${x[1]}"></i>`).join('')||'<i style="flex:1;background:var(--mist)"></i>'}</div><div class="prog-l"><span>Demandes · rappels · messages</span></div></div>
+  const pax=act.reduce((a,t)=>a+t.pax.g+(t.pax.n||0),0),dn={};act.forEach(t=>{const n=(A.DEST[t.dest]||{}).n;if(n)dn[n]=(dn[n]||0)+1});const dl=Object.entries(dn).sort((a,b)=>b[1]-a[1]);
+  const seg=[[dem,'Devis à préparer','b'],[cb,'Clients à rappeler','r'],[msg,'Messages en attente','w'],[Math.max(0,T.length-dem-cb-msg),'Paiements à suivre','g']];
+  return `<div class="dsh${fresh?' in':''}"><section class="dsh-top">
+   <div class="kpi hx"><div class="hx-h"><div><span class="dk-l">Volume en cours</span>${money(tot,'xl')}<p><b>${plural(act.length,'dossier')}</b> ouverts · ${plural(pax,'voyageur')} · ${plural(dl.length,'destination')}</p></div><div class="hx-d">${dl.slice(0,3).map(([n,c])=>`<span>${esc(n)}<b>${c}</b></span>`).join('')}</div></div>
+    <div class="hx-c"><div class="hx-cl"><span>Saisonnalité des départs</span><small>Montant des voyages par mois de départ, sur douze mois</small></div>${areaChart(mv,months.map(d=>MOS[d.getMonth()].replace('.','')),5,months.map(d=>d.toLocaleDateString('fr-FR',{month:'long'})))}</div></div>
+   <div class="kpi dq"><span class="dk-l">Encaissements</span><div class="dq-b"><div class="dq-r">${dRing(pct)}<div class="dq-c"><span class="fig" data-v="${pct}"><span class="nv">${pct}</span><span class="cu">%</span></span><small>réglé</small></div></div>
+     <div class="dq-n"><small>Encaissé</small>${money(paidAll)}<small>À encaisser</small>${money(due,'sm')}</div></div>
+    <ul class="dq-l"><li><i class="b"></i>Acomptes attendus<b>${eur(sig)}</b></li><li><i class="c"></i>Soldes à venir<b>${eur(sol)}</b></li></ul>
+    <p class="dq-f">${next?`Prochain solde : <b>${esc(cname(A.client(next.clientId)))}</b>, ${fmtD(A.dueDate(next))}`:'Aucun solde en attente'}</p>
+    <div class="dq-s"><span>12 semaines · <b>+${eur(wk)}</b></span>${spark(cum,'#1652a8')}</div></div>
+   <div class="kpi dt2"><span class="dk-l">À traiter</span><div class="dt2-n"><span class="fig" data-v="${T.length}"><span class="nv">${T.length}</span></span><small>${T.length>1?'tâches<br>aujourd\'hui':T.length?'tâche<br>aujourd\'hui':'rien<br>en attente'}</small></div>
+    <div class="dt2-b">${seg.filter(x=>x[0]).map(x=>`<i class="${x[2]}" style="flex:${x[0]}"></i>`).join('')||'<i class="e" style="flex:1"></i>'}</div>
+    <ul class="dt2-l">${seg.map(x=>`<li class="${x[0]?'':'z'}"><i class="${x[2]}"></i>${x[1]}<b>${x[0]}</b></li>`).join('')}</ul>${T.length?`<a class="btn g s dt2-go" href="#dsh-prio">Voir les priorités ${ic('arrow','s')}</a>`:''}</div>
   </section>
-  <div class="g-home"><div class="col2">
-   <section class="card"><div class="card-h"><div><span class="lbl">À faire</span><h3>Les priorités <em>du jour</em></h3></div><span class="mute">${plural(T.length,'tâche')}</span></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Tout est traité. Belle journée.</div>`}</section>
-   <section class="card"><div class="card-h"><div><span class="lbl">Départs</span><h3>Prochains <em>départs</em></h3></div><button class="btn t s" data-go="trips">Tous les dossiers ${ic('arrow','s')}</button></div>${deps.map(depHTML).join('')||`<div class="empty">${ic('plane')}Aucun départ prévu.</div>`}</section>
-  </div>
-  <section class="card"><div class="card-h"><div><span class="lbl">En direct</span><h3>Journal <em>de l'agence</em></h3></div><div class="mgs">${team().map(m=>mono(m,'sm',true)).join('')}</div></div><ul class="feed">${s.activity.slice(0,12).map((a,k)=>feedHTML(a,k)).join('')}</ul><button class="btn g s" style="margin-top:14px" data-go="team" data-tt="journal">Tout le journal ${ic('arrow','s')}</button></section>
-  </div>`};
+  <section class="card dsh-dep"><div class="card-h"><div><span class="lbl">Départs</span><h3>Prochains <em>départs</em></h3></div><button class="btn t s" data-go="trips">Tous les dossiers ${ic('arrow','s')}</button></div>${deps.length?`<div class="dpc">${deps.map(dcardHTML).join('')}</div>`:`<div class="empty">${ic('plane')}Aucun départ prévu.</div>`}</section>
+  <div class="g-home"><section class="card" id="dsh-prio"><div class="card-h"><div><span class="lbl">À faire</span><h3>Les priorités <em>du jour</em></h3></div><span class="mute">${plural(T.length,'tâche')}</span></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Tout est traité. Belle journée.</div>`}</section>
+  <section class="card"><div class="card-h"><div><span class="lbl">En direct</span><h3>Journal <em>de l'agence</em></h3></div><div class="mgs">${team().map(m=>mono(m,'sm',true)).join('')}</div></div><ul class="feed">${s.activity.slice(0,8).map((a,k)=>feedHTML(a,k)).join('')}</ul><button class="btn g s" style="margin-top:14px" data-go="team" data-tt="journal">Tout le journal ${ic('arrow','s')}</button></section>
+  </div></div>`};
+const dcardHTML=t=>{const c=A.client(t.clientId),d=parse(t.start),m=member(t.advisor),n=daysTo(t.start),D=A.DEST[t.dest]||{};
+  return `<button class="dpk" data-open="${t.id}"><img src="${esc(AGE.img(t.img))}" alt="" loading="lazy"><span class="dpk-t"><span class="dpk-d">${String(d.getDate()).padStart(2,'0')} ${MOS[d.getMonth()]}</span><span class="dpk-n">${n===0?'<b>Aujourd\'hui</b>':n===1?'<b>Demain</b>':`<b>J-${n}</b>`}</span></span>
+   <span class="dpk-b"><small>${esc(D.n||'')}</small><b>${esc(cname(c))}</b><span>${esc(t.hotel)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</span>${m?`<span class="dpk-m">${mono(m,'xs')}${esc(m.n)}</span>`:''}</span></button>`};
 const depHTML=t=>{const c=A.client(t.clientId),d=parse(t.start),m=member(t.advisor);return `<div class="dep" data-open="${t.id}"><div class="dt"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOS[d.getMonth()]}</small></div><div><h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</p></div><div class="in">${inDays(t.start)}<div style="display:flex;justify-content:flex-end;margin-top:6px">${mono(m,'xs')}</div></div></div>`};
 const feedHTML=(a,k)=>{const w=whoOf(a);return `<li class="${k===0&&lastAct&&lastAct!==a.at?'new':''}">${avOf(a)}<div class="t"><b>${esc(w.label)}</b><br>${esc(a.text)}<small>${ago(a.at)} ${viaTag(a)}</small></div>${a.tripId&&A.trip(a.tripId)?`<button class="go" data-open="${esc(a.tripId)}" aria-label="Ouvrir le dossier">${ic('right','s')}</button>`:'<span></span>'}</li>`};
 
