@@ -6,7 +6,7 @@
 import postgres from "npm:postgres@3.4.5";
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as core from "./core.js";
-const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, eur, fmtD } = core as any;
+const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, today, eur, fmtD } = core as any;
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 });
 // Clés d'accès et réglages : table age_config (pas de secret dans le code)
@@ -108,7 +108,62 @@ async function loadState() {
 const linesOf = (t: any) => t.invoiceLines ?? quote(t).lines;
 const totalOf = (lines: any[]) => Math.round(lines.reduce((s, l) => s + Number(l[2]) * Number(l[3]), 0));
 const paidOf = (t: any) => t.payments.reduce((s: number, p: any) => s + p.amount, 0);
-const dueOf = (t: any) => iso(addDays(parse(t.start), -30));
+const PAY_DEF = { depositPct: 30, depositAmt: null as number | null, depositDue: null as string | null, balanceDays: 30, methods: ["virement", "lien"], link: null as any, note: "" };
+const dueOf = (t: any) => iso(addDays(parse(t.start), -(t.pay && t.pay.balanceDays != null ? +t.pay.balanceDays || 0 : 30)));
+// Échéancier identique à AGE.payPlan du site (trip.pay facultatif : sinon 30 % et solde 30 jours avant)
+function payPlan(t: any) {
+  const p = { ...PAY_DEF, ...(t.pay || {}) }, tot = totalOf(linesOf(t)), dep = t.payments.find((x: any) => x.kind === "acompte");
+  const fixed = p.depositAmt != null && +p.depositAmt > 0;
+  const deposit = dep ? dep.amount : fixed ? Math.min(tot, Math.round(+p.depositAmt)) : Math.round(tot * (+p.depositPct || 0) / 100);
+  const pct = tot ? Math.round(deposit / tot * 100) : +p.depositPct || 0;
+  const paid = paidOf(t);
+  return { custom: !!t.pay, pct, deposit, balance: Math.max(0, tot - deposit), depositDue: p.depositDue || null, balanceDue: dueOf(t), balanceDays: +p.balanceDays || 0, methods: p.methods || [], link: p.link || null, note: p.note || "", paid, rest: Math.max(0, tot - paid), total: tot };
+}
+const METHODS: Record<string, string> = { virement: "Virement", lien: "Lien de paiement", cb: "Carte bancaire" };
+const payOut = (t: any) => {
+  const P = payPlan(t);
+  return {
+    conditions: P.custom ? "personnalisées" : "standard (30 %, solde 30 jours avant le départ)",
+    acompte: `${eur(P.deposit)} (${P.pct} %) ${P.depositDue ? `au plus tard le ${fmtD(P.depositDue)}` : "à la signature"}`,
+    solde: `${eur(P.balance)} au plus tard le ${fmtD(P.balanceDue)} (${P.balanceDays} jours avant le départ)`,
+    moyens: P.methods.map((m: string) => METHODS[m] ?? m), note_client: P.note || undefined,
+    dernier_lien: P.link ? `${P.link.kind} de ${eur(P.link.amount)} envoyé le ${fmtD(String(P.link.sentAt).slice(0, 10))} : ${P.link.url} (démonstration, aucun paiement réel)` : undefined,
+  };
+};
+async function patchExtra(table: "age_trips" | "age_clients", id: string, patch: Record<string, unknown>, drop: string[] = []) {
+  if (table === "age_trips") await sql`update age_trips set extra = (coalesce(extra, '{}'::jsonb) - ${drop}::text[]) || ${sql.json(patch)} where id = ${id}`;
+  else await sql`update age_clients set extra = (coalesce(extra, '{}'::jsonb) - ${drop}::text[]) || ${sql.json(patch)} where id = ${id}`;
+}
+
+// ---------- profil de jeu (client.pf), mêmes codes que AGE.PFX du site ----------
+const PF0: any = { idx: null, hist: [], club: "", freq: "", style: [], tee: "", cart: null, rent: 0, hand: "droitier", bed: "", floor: "", view: "", diet: [], allergy: "", nong: 0, kids: 0, occ: "", occDate: "", air: "", cls: "", notes: "" };
+const PFX: Record<string, [string, string][]> = {
+  freq: [["occ", "Quelques fois par an"], ["mois", "Deux à trois fois par mois"], ["semaine", "Chaque semaine"], ["plus", "Plusieurs fois par semaine"]],
+  style: [["links", "Links"], ["parc", "Parkland"], ["mer", "Bord de mer"], ["montagne", "Montagne"], ["champ", "Parcours de championnat"], ["court", "Compacts et 9 trous"]],
+  tee: [["tot", "Tôt le matin"], ["matin", "En matinée"], ["aprem", "L'après-midi"], ["egal", "Peu importe"]],
+  bed: [["double", "Grand lit"], ["twin", "Lits séparés"]],
+  floor: [["haut", "Étage élevé"], ["bas", "Plain-pied ou bas"], ["egal", "Indifférent"]],
+  view: [["mer", "Vue mer"], ["golf", "Vue golf"], ["jardin", "Vue jardin"], ["egal", "Indifférent"]],
+  diet: [["vege", "Végétarien"], ["gluten", "Sans gluten"], ["lactose", "Sans lactose"], ["halal", "Halal"], ["poisson", "Sans poisson ni fruits de mer"]],
+  occ: [["anniv", "Anniversaire"], ["mariage", "Anniversaire de mariage"], ["noces", "Voyage de noces"], ["retraite", "Départ à la retraite"], ["amis", "Entre amis"]],
+  air: [["LYS", "Lyon"], ["CDG", "Paris-CDG"], ["ORY", "Paris-Orly"], ["GVA", "Genève"], ["MRS", "Marseille"], ["NCE", "Nice"], ["BOD", "Bordeaux"], ["TLS", "Toulouse"], ["NTE", "Nantes"]],
+  cls: [["eco", "Économique"], ["premium", "Premium"], ["affaires", "Affaires"]],
+  hand: [["droitier", "Droitier"], ["gaucher", "Gaucher"]],
+};
+const PL = (k: string, v: string) => (PFX[k].find((x) => x[0] === v) || [])[1] || "";
+const pfOf = (c: any) => ({ ...PF0, ...(c.extra?.pf || {}) });
+function pfOut(p: any) {
+  const yn = (v: any) => (v == null ? undefined : v ? "oui" : "non");
+  return {
+    index: p.idx ?? undefined, evolution_index: p.hist?.length ? p.hist.map((h: any) => `${fmtD(h.d)} : ${h.v}`) : undefined,
+    club: p.club || undefined, frequence: PL("freq", p.freq) || undefined, parcours_preferes: p.style.map((x: string) => PL("style", x)),
+    departs: PL("tee", p.tee) || undefined, voiturette: yn(p.cart), location_clubs: yn(p.rent), main: PL("hand", p.hand),
+    lit: PL("bed", p.bed) || undefined, etage: PL("floor", p.floor) || undefined, vue: PL("view", p.view) || undefined,
+    regime: p.dietNone ? "aucun" : p.diet.map((x: string) => PL("diet", x)), allergies: p.allergy || undefined,
+    accompagnants_non_golfeurs: p.nong, enfants: p.kids, occasion: p.occ ? `${PL("occ", p.occ)}${p.occDate ? ` le ${fmtD(p.occDate)}` : ""}` : undefined,
+    aeroport_depart: p.air ? `${PL("air", p.air)} (${p.air})` : undefined, classe: PL("cls", p.cls) || undefined, notes: p.notes || undefined,
+  };
+}
 
 function summary(t: any, c?: any) {
   const lines = linesOf(t), total = totalOf(lines), paid = paidOf(t);
@@ -117,7 +172,7 @@ function summary(t: any, c?: any) {
     destination: DN(t.dest), hotel: t.hotel, depart: fmtD(t.start), retour: fmtD(iso(addDays(parse(t.start), t.nights))),
     nuits: t.nights, parcours: t.tours, golfeurs: t.pax.g, accompagnants: t.pax.n || 0, conseiller: ADV(t.advisor),
     total: eur(total), regle: eur(paid), reste_a_regler: eur(total - paid),
-    acompte_30: eur(Math.round(total * 0.3)), solde_avant_le: fmtD(dueOf(t)),
+    acompte: `${eur(payPlan(t).deposit)} (${payPlan(t).pct} %)`, solde_avant_le: fmtD(dueOf(t)),
   };
 }
 
@@ -133,6 +188,7 @@ function detail(t: any, c: any, emails: any[] = []) {
       lignes: lines.map((l: any, i: number) => ({ n: i + 1, prestation: l[0], detail: l[1], quantite: l[2], prix_unitaire: eur(l[3]), montant: eur(l[2] * l[3]) })),
       total_ttc: eur(total),
     },
+    conditions_paiement: payOut(t),
     paiements: t.payments.map((p: any) => ({ type: p.kind, montant: eur(p.amount), le: fmtD(p.at.slice(0, 10)), moyen: p.method })),
     signature: t.signed ? `Signé en ligne le ${fmtD(t.signed.at.slice(0, 10))} par ${t.signed.name}` : "Non signé",
     rappel_demande: t.callback ? `Oui (${t.callback.slot})` : "Non",
@@ -314,7 +370,7 @@ const TOOLS: Tool[] = [
     run: async ({ client }) => {
       const c = await findClient(client);
       const ts = await loadTrips(sql`client_id = ${c.id}`);
-      return { ...clientOut(c), notes: c.notes, voyages: ts.map((t: any) => summary(t, c)), total_depense: eur(ts.reduce((s: number, t: any) => s + paidOf(t), 0)) };
+      return { ...clientOut(c), notes: c.notes, profil_de_jeu: c.extra?.pf ? pfOut(pfOf(c)) : "non renseigné", voyages: ts.map((t: any) => summary(t, c)), total_depense: eur(ts.reduce((s: number, t: any) => s + paidOf(t), 0)) };
     },
   },
   {
@@ -492,13 +548,13 @@ const TOOLS: Tool[] = [
   },
   {
     name: "enregistrer_paiement", title: "Enregistrer un paiement", annotations: RW,
-    description: "Enregistre un acompte, le solde ou un autre règlement (virement, chèque, carte). Sans montant : 30 % du total pour l'acompte, le reste dû pour le solde. Le statut du voyage et l'espace client suivent.",
+    description: "Enregistre un acompte, le solde ou un autre règlement (virement, chèque, carte). Sans montant : l'acompte prévu par les conditions de paiement du voyage (30 % par défaut), le reste dû pour le solde. Le statut du voyage et l'espace client suivent.",
     inputSchema: S({ voyage: str("Référence ou nom du client"), type: str("acompte, solde ou autre", { enum: ["acompte", "solde", "autre"] }), montant: { type: "number" }, moyen: str("Carte bancaire, Virement, Chèque…") }, ["voyage", "type"]),
     run: async (a) => {
       const t = await findTrip(a.voyage);
       const c = await clientById(t.clientId);
       const total = totalOf(linesOf(t));
-      const amount = a.montant ?? (a.type === "acompte" ? Math.round(total * 0.3) : total - paidOf(t));
+      const amount = a.montant ?? (a.type === "acompte" ? Math.max(0, payPlan(t).deposit - paidOf(t)) || payPlan(t).deposit : total - paidOf(t));
       if (amount <= 0) throw new Error("Rien à encaisser : le voyage est déjà soldé.");
       await sql`insert into age_payments ${sql({ id: "p" + crypto.randomUUID().slice(0, 6), trip_id: t.id, kind: a.type, amount, method: a.moyen ?? "Virement" })}`;
       const paid = paidOf(t) + amount;
@@ -535,6 +591,91 @@ const TOOLS: Tool[] = [
       await mail(t.id, c.id, "relance");
       await log(`Relance du solde envoyée par Claude pour ${t.id} (${eur(reste)})`, t.id, "email");
       return { ok: true, client: `${c.first} ${c.last}`, email: c.email, reste: eur(reste), echeance: fmtD(dueOf(t)) };
+    },
+  },
+  {
+    name: "profil_joueur", title: "Profil de jeu d'un client", annotations: RW,
+    description: "Lit ou met à jour le profil de jeu d'un client, celui que le voyageur remplit dans son espace et que l'équipe voit dans le Studio : index (avec son évolution), club, fréquence, parcours préférés, horaires de départ, voiturette, chambre (lit, étage, vue), régime et allergies, accompagnants, occasion à fêter, aéroport et classe de vol, notes. Sans champ à modifier, renvoie simplement le profil. Les listes (parcours_preferes, regime) remplacent la valeur existante.",
+    inputSchema: S({
+      client: str("Nom, email ou identifiant"),
+      index: { type: "number", description: "Nouvel index (ajouté à l'historique daté du jour)" }, club: str("Club du joueur"),
+      frequence: str("", { enum: ["occ", "mois", "semaine", "plus"] }),
+      parcours_preferes: { type: "array", items: { type: "string", enum: ["links", "parc", "mer", "montagne", "champ", "court"] } },
+      departs: str("Horaires de départ préférés", { enum: ["tot", "matin", "aprem", "egal"] }),
+      voiturette: { type: "boolean" }, location_clubs: { type: "boolean" }, main: str("", { enum: ["droitier", "gaucher"] }),
+      lit: str("", { enum: ["double", "twin"] }), etage: str("", { enum: ["haut", "bas", "egal"] }), vue: str("", { enum: ["mer", "golf", "jardin", "egal"] }),
+      regime: { type: "array", description: "Vide = aucun régime particulier", items: { type: "string", enum: ["vege", "gluten", "lactose", "halal", "poisson"] } },
+      allergies: str(""), accompagnants_non_golfeurs: { type: "integer" }, enfants: { type: "integer" },
+      occasion: str("Occasion à fêter ('' pour retirer)", { enum: ["anniv", "mariage", "noces", "retraite", "amis", ""] }), date_occasion: str("AAAA-MM-JJ"),
+      aeroport: str("Aéroport de départ", { enum: ["LYS", "CDG", "ORY", "GVA", "MRS", "NCE", "BOD", "TLS", "NTE"] }), classe: str("", { enum: ["eco", "premium", "affaires"] }),
+      notes: str("Notes sur le joueur"),
+    }, ["client"]),
+    run: async (a) => {
+      const c = await findClient(a.client);
+      const p = pfOf(c), ch: string[] = [];
+      const set = (k: string, v: any, label: string) => { if (v !== undefined) { p[k] = v; ch.push(label); } };
+      if (a.index !== undefined) { p.idx = a.index; p.hist = [...(p.hist || []).filter((h: any) => h.d !== iso(today())), { d: iso(today()), v: a.index }]; ch.push(`index ${a.index}`); }
+      set("club", a.club, "club"); set("freq", a.frequence, "fréquence"); set("style", a.parcours_preferes, "parcours préférés"); set("tee", a.departs, "départs");
+      set("cart", a.voiturette === undefined ? undefined : a.voiturette ? 1 : 0, "voiturette"); set("rent", a.location_clubs === undefined ? undefined : a.location_clubs ? 1 : 0, "location de clubs");
+      set("hand", a.main, "main"); set("bed", a.lit, "lit"); set("floor", a.etage, "étage"); set("view", a.vue, "vue");
+      if (a.regime !== undefined) { p.diet = a.regime; p.dietNone = a.regime.length ? 0 : 1; ch.push("régime"); }
+      set("allergy", a.allergies, "allergies"); set("nong", a.accompagnants_non_golfeurs, "accompagnants"); set("kids", a.enfants, "enfants");
+      set("occ", a.occasion, "occasion"); set("occDate", a.date_occasion, "date de l'occasion"); set("air", a.aeroport, "aéroport"); set("cls", a.classe, "classe"); set("notes", a.notes, "notes");
+      if (!ch.length) return { client: `${c.first} ${c.last}`, profil_de_jeu: c.extra?.pf ? pfOut(p) : "non renseigné" };
+      await patchExtra("age_clients", c.id, { pf: p });
+      if (a.index !== undefined) await sql`update age_clients set idx = ${String(a.index)} where id = ${c.id}`;
+      await log(`Claude a mis à jour le profil de jeu de ${c.first} ${c.last} (${ch.join(", ")})`, null);
+      return { ok: true, client: `${c.first} ${c.last}`, modifie: ch, profil_de_jeu: pfOut(p) };
+    },
+  },
+  {
+    name: "conditions_paiement", title: "Conditions de paiement d'un voyage", annotations: RW,
+    description: "Fixe l'échéancier d'un voyage : acompte en pourcentage ou en montant, date limite de l'acompte, nombre de jours avant le départ pour le solde, moyens de paiement proposés, note au client. Le devis, la facture et l'espace client suivent. standard: true revient aux conditions habituelles (30 %, solde 30 jours avant). Sans autre champ, renvoie l'échéancier actuel.",
+    inputSchema: S({
+      voyage: str("Référence ou nom du client"),
+      acompte_pourcentage: { type: "number" }, acompte_montant: { type: "number", description: "€ TTC, prioritaire sur le pourcentage (0 pour revenir au pourcentage)" },
+      acompte_avant_le: str("Date limite de l'acompte AAAA-MM-JJ ('' = à la signature)"), solde_jours_avant_depart: { type: "integer" },
+      moyens: { type: "array", items: { type: "string", enum: ["virement", "lien", "cb"] } }, note: str("Note affichée au client avec l'échéancier"),
+      standard: { type: "boolean", description: "Revenir aux conditions standard" },
+    }, ["voyage"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      if (a.standard) {
+        await patchExtra("age_trips", t.id, {}, ["pay"]); delete t.pay;
+        await log(`Conditions de paiement de ${t.id} : retour aux conditions standard (30 %)`, t.id, "paiement");
+        return { ok: true, voyage: t.id, ...payOut(t) };
+      }
+      const patch: any = {};
+      if (a.acompte_pourcentage !== undefined) { patch.depositPct = a.acompte_pourcentage; if (a.acompte_montant === undefined) patch.depositAmt = null; }
+      if (a.acompte_montant !== undefined) patch.depositAmt = a.acompte_montant > 0 ? a.acompte_montant : null;
+      if (a.acompte_avant_le !== undefined) patch.depositDue = a.acompte_avant_le || null;
+      if (a.solde_jours_avant_depart !== undefined) patch.balanceDays = a.solde_jours_avant_depart;
+      if (a.moyens !== undefined) patch.methods = a.moyens;
+      if (a.note !== undefined) patch.note = a.note;
+      if (!Object.keys(patch).length) return { voyage: t.id, total: eur(payPlan(t).total), ...payOut(t) };
+      t.pay = { ...PAY_DEF, ...(t.pay || {}), ...patch };
+      await patchExtra("age_trips", t.id, { pay: t.pay });
+      const P = payPlan(t);
+      await log(`Conditions de paiement de ${t.id} : acompte ${P.pct} %, solde ${P.balanceDays} jours avant le départ`, t.id, "paiement");
+      return { ok: true, voyage: t.id, total: eur(P.total), ...payOut(t) };
+    },
+  },
+  {
+    name: "envoyer_lien_paiement", title: "Envoyer un lien de paiement", annotations: RW,
+    description: "Envoie au client un lien de paiement pour l'acompte ou le solde (montant calculé selon l'échéancier et ce qui est déjà réglé). Le lien apparaît dans son espace et l'email est enregistré. DÉMONSTRATION : l'URL est factice et aucun paiement réel n'est encaissé ; dis-le clairement à l'utilisateur.",
+    inputSchema: S({ voyage: str("Référence ou nom du client"), type: str("acompte ou solde (déduit si absent)", { enum: ["acompte", "solde"] }) }, ["voyage"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const c = await clientById(t.clientId);
+      const P = payPlan(t), kind = a.type ?? (P.paid >= P.deposit ? "solde" : "acompte");
+      const amount = kind === "acompte" ? Math.max(0, P.deposit - P.paid) : P.rest;
+      if (amount <= 0) throw new Error(kind === "acompte" ? "L'acompte est déjà réglé." : "Ce voyage est déjà soldé.");
+      const link = { url: `https://paiement.agolfingexperience.com/demo/${t.id}-${crypto.randomUUID().slice(0, 6)}`, sentAt: new Date().toISOString(), amount, kind };
+      t.pay = { ...PAY_DEF, ...(t.pay || {}), link };
+      await patchExtra("age_trips", t.id, { pay: t.pay });
+      await mail(t.id, c.id, "lien");
+      await log(`Lien de paiement envoyé à ${c.first} ${c.last} : ${kind} de ${eur(amount)} (démonstration)`, t.id, "paiement");
+      return { ok: true, client: `${c.first} ${c.last}`, email: c.email, type: kind, montant: eur(amount), lien: link.url, avertissement: "Lien de démonstration : aucun paiement réel." };
     },
   },
   {
@@ -629,7 +770,7 @@ const TOOLS: Tool[] = [
         programme: kind === "carnet" ? t.days.map((d: any) => `${fmtD(d.d)} : ${d.t}${d.tee ? ` (départ ${d.tee})` : ""}`) : undefined,
         total_ttc: eur(total),
         reglements: kind === "facture" ? t.payments.map((p: any) => `${p.kind} du ${fmtD(p.at.slice(0, 10))} : − ${eur(p.amount)} (${p.method})`) : undefined,
-        acompte: kind === "devis" ? `${eur(Math.round(total * 0.3))} à la signature` : undefined,
+        acompte: kind === "devis" ? payOut(t).acompte : undefined, solde: kind === "devis" ? payOut(t).solde : undefined,
         reste_a_regler: kind === "carnet" ? undefined : eur(total - paid),
         echeance_solde: fmtD(dueOf(t)),
         signature: kind === "devis" ? (t.signed ? `Signé en ligne le ${fmtD(t.signed.at.slice(0, 10))} par ${t.signed.name}` : "En attente de signature") : undefined,
@@ -747,6 +888,18 @@ async function reseed() {
     }
     for (const e of s.emails) await tx`insert into age_emails ${tx({ id: e.id, trip_id: e.tripId ?? null, client_id: e.clientId, kind: e.kind, at: e.at })}`;
     for (const a of [...s.activity].reverse()) await tx`insert into age_activity ${tx({ trip_id: a.tripId ?? null, k: a.k, text: a.text, at: a.at })}`;
+    // données plus riches pour Claire, comme le mode démo du site (assets/store.js)
+    const tr = s.trips.find((x: any) => x.id === "AGE-27-0142"), d = (n: number) => iso(addDays(today(), n));
+    const pf = { ...PF0, idx: 18.4, hist: [[-340, 21.6], [-270, 20.9], [-200, 20.2], [-130, 19.5], [-60, 18.9], [-12, 18.4]].map(([n, v]) => ({ d: d(n), v })), club: "Golf Club de Lyon", freq: "semaine", style: ["links", "mer"], tee: "matin", cart: 1, rent: 0, hand: "droitier", bed: "double", floor: "haut", view: "golf", diet: [], dietNone: 1, allergy: "", nong: 0, kids: 0, occ: "anniv", occDate: tr ? iso(addDays(parse(tr.start), 3)) : "", air: "LYS", cls: "eco" };
+    await tx`update age_clients set extra = coalesce(extra, '{}'::jsonb) || ${tx.json({ pf, level: "Index 20 à 10", when: "matin" })} where id = 'c1'`;
+    if (tr) {
+      const tue = tr.days.find((x: any, i: number) => i > 0 && i < tr.days.length - 1 && parse(x.d).getDay() === 2) || tr.days[2];
+      await tx`update age_trips set extra = coalesce(extra, '{}'::jsonb) || ${tx.json({
+        travellers: ["", "Philippe Martin"],
+        fl: { by: "client", out: { from: "LYS", to: "FAO", dep: "10:05", arr: "11:15", no: "" }, back: { from: "FAO", to: "LYS", dep: "13:20", arr: "16:30", no: "" } },
+        events: [{ d: tue.d, h: "20:30", k: "diner", t: "Dîner à la Casa Velha", p: "Table en terrasse pour deux", s: "ok" }],
+      })} where id = ${tr.id}`;
+    }
   });
 }
 
@@ -799,7 +952,8 @@ Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve) ; chaque perso
 - Commence par tableau_de_bord quand on te demande où en est l'agence.
 - On peut désigner un voyage par sa référence (AGE-27-0142) ou par le nom du client.
 - Avant de modifier une facture, regarde voir_voyage pour connaître les numéros de ligne, puis utilise modifier_facture.
-- Les montants sont en euros TTC (TVA sur la marge). Acompte 30 % à la signature, solde 30 jours avant le départ.
+- Les montants sont en euros TTC (TVA sur la marge). Par défaut acompte 30 % à la signature, solde 30 jours avant le départ ; conditions_paiement les adapte voyage par voyage, envoyer_lien_paiement envoie un lien (démonstration, aucun paiement réel).
+- Le profil de jeu d'un client (index, préférences de parcours, chambre, régime, vols…) se lit et se modifie avec profil_joueur : sers-t'en pour personnaliser un devis.
 - Pour les offres d'un site partenaire : lis la page, puis importer_offres (ou publier_offre pour une seule).
 - Pour montrer une facture : voir_facture, et donne le lien de téléchargement.
 - Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).`;
