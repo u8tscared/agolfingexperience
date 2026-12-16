@@ -546,13 +546,13 @@ const TOOLS: Tool[] = [
       offre: str("Offre : identifiant ou nom de l'hôtel ; sinon destination + hotel + prix_base"), destination: str("Code ou nom de destination (voir la description)"),
       hotel: str("Nom de l'hôtel"), prix_base: { type: "number", description: "Prix 7 nuits par golfeur, en €" },
       nuits: int("Nombre de nuits"), parcours: int("Nombre de parcours"), golfeurs: int("Golfeurs"), accompagnants: int("Non-golfeurs"),
-      standing: str("4 ou 5 étoiles", { enum: ["4", "5"] }), chambre: str("double ou single", { enum: ["double", "single"] }),
+      standing: str("4 ou 5 étoiles", { enum: ["4", "5"] }), chambre: str("double ou single", { enum: ["double", "single"] }), type_chambre: str("Type de chambre de l'hôtel (voir voir_offre, rubrique chambres) ; son supplément éventuel est ajouté au devis"), 
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
     }),
     run: async (a) => {
       const cfg = await cfgFrom(a);
       const q = quote(cfg);
-      return { destination: DN(cfg.dest), hotel: cfg.hotel, nuits: cfg.nights, parcours: cfg.tours, lignes: q.lines.map((l: any) => `${l[0]}${l[1] ? ` (${l[1]})` : ""} : ${l[2]} × ${eur(l[3])} = ${eur(l[2] * l[3])}`), total: eur(q.total), par_personne: eur(q.pp), acompte_30: eur(q.deposit) };
+      return { destination: DN(cfg.dest), hotel: cfg.hotel, chambre: (cfg as any).roomType, nuits: cfg.nights, parcours: cfg.tours, lignes: q.lines.map((l: any) => `${l[0]}${l[1] ? ` (${l[1]})` : ""} : ${l[2]} × ${eur(l[3])} = ${eur(l[2] * l[3])}`), total: eur(q.total), par_personne: eur(q.pp), acompte_30: eur(q.deposit) };
     },
   },
   {
@@ -561,7 +561,7 @@ const TOOLS: Tool[] = [
     inputSchema: S({
       client: str("Nom, email ou identifiant du client"), depart: str("Date de départ AAAA-MM-JJ"),
       offre: str("Offre : identifiant ou nom de l'hôtel"), destination: str(`Sinon, destination : ${DEST_HELP()}`), hotel: str(""), prix_base: { type: "number" },
-      nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""), standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }),
+      nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""), standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }), type_chambre: str("Type de chambre de l'hôtel (voir voir_offre, rubrique chambres) ; son supplément éventuel est ajouté au devis"), 
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
       statut: str("demande ou devis (par défaut devis)", { enum: ["demande", "devis"] }), conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
       lignes: { type: "array", description: "Devis entièrement sur mesure : ces lignes remplacent le calcul automatique (prestations libres, remises en prix négatif)", items: S({ prestation: str("Libellé"), detail: str(""), quantite: { type: "number" }, prix_unitaire: { type: "number", description: "€ TTC, négatif pour une remise" } }, ["prestation", "prix_unitaire"]) },
@@ -582,6 +582,7 @@ const TOOLS: Tool[] = [
         custom = lines; t.total = totalOf(lines);
       }
       await sql`insert into age_trips ${sql({ id, client_id: c.id, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts), days: sql.json(t.days), total: t.total, status, advisor: t.advisor, notes: t.notes ?? null })}`;
+      if (t.roomType) await patchExtra("age_trips", id, { roomType: t.roomType, roomSupp: t.roomSupp });
       if (custom) await setLines(id, custom);
       if (status === "devis") await mail(id, c.id, "devis");
       await log(`Claude a créé le ${status === "devis" ? "devis" : "dossier"} ${id} pour ${c.first} ${c.last} : ${t.hotel}, ${eur(t.total)}`, id);
@@ -593,7 +594,7 @@ const TOOLS: Tool[] = [
     description: "Change les paramètres d'un voyage (dates, nuits, parcours, voyageurs, chambre, options, hôtel, conseiller, notes). Le prix et le programme sont recalculés, sauf si la facture a des lignes modifiées à la main (elles sont alors conservées).",
     inputSchema: S({
       voyage: str("Référence ou nom du client"), depart: str("AAAA-MM-JJ"), nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""),
-      standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }), hotel: str(""), prix_base: { type: "number" },
+      standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }), type_chambre: str("Type de chambre de l'hôtel (voir voir_offre, rubrique chambres) ; son supplément éventuel est ajouté au devis"),  hotel: str(""), prix_base: { type: "number" },
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
       conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
     }, ["voyage"]),
@@ -614,6 +615,11 @@ const TOOLS: Tool[] = [
       for (const [k, o] of [["transferts", "transfer"], ["voiturettes", "cart"], ["vols", "flights"], ["assurance", "insurance"]]) if (a[k] !== undefined) t.opts = { ...t.opts, [o]: a[k] ? 1 : 0 };
       if (a.conseiller) t.advisor = a.conseiller.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
       if (a.notes !== undefined) t.notes = a.notes;
+      if (a.type_chambre !== undefined) {
+        const o = t.offerId ? (await sql`select * from age_offers where id = ${t.offerId}`)[0] : null;
+        Object.assign(t, a.type_chambre ? roomOf(o ?? { name: t.hotel }, a.type_chambre) : { roomType: null, roomSupp: 0 });
+        await patchExtra("age_trips", t.id, { roomType: t.roomType, roomSupp: t.roomSupp });
+      }
       if (a.depart || a.nuits || a.parcours) t.days = buildDays(t, t.start);
       if (!t.invoiceLines) t.total = quote(t).total;
       t.status = statusAfter(t);
@@ -1089,7 +1095,17 @@ async function cfgFrom(a: any) {
     room: a.chambre ?? "double", board: o?.board ?? "Logement et petit-déjeuner",
     basePP: o && o.nights === 3 ? price * 7 / 3 * 0.62 : price,
     opts: { transfer: a.transferts === false ? 0 : 1, cart: a.voiturettes ? 1 : 0, flights: a.vols ? 1 : 0, insurance: a.assurance ? 1 : 0 },
+    ...roomOf(o, a.type_chambre),
   };
+}
+// type de chambre d'une offre (offer.rooms) : nom et supplément, pour quote()
+function roomOf(o: any, q: unknown) {
+  if (!q) return {};
+  const rooms = o?.extra?.rooms ?? [];
+  if (!rooms.length) return { roomType: String(q), roomSupp: 0 };
+  const n = nrm(q), r = rooms.find((x: any) => nrm(x.name) === n) ?? rooms.find((x: any) => nrm(x.name).includes(n) || n.includes(nrm(x.name)));
+  if (!r) throw new Error(`Chambre « ${q} » inconnue pour ${o.name}. Chambres : ${rooms.map((x: any) => x.name).join(", ")}.`);
+  return { roomType: r.name, roomSupp: Number(r.supp) || 0 };
 }
 
 // ---------- données de démonstration ----------
