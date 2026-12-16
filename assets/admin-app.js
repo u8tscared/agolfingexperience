@@ -132,7 +132,7 @@ function todos(only){const s=A.st(),T=[],soon=iso(addDays(today(),45));
     if(t.status==='signe')T.push({i:'euro',tone:'',ti:`Acompte attendu · ${cname(c)}`,sub:`${eur(A.payPlan(t).deposit)}, devis signé ${t.signed?ago(t.signed.at):''}`,id:t.id,a:'remind',l:'Relancer'});
     if(t.status==='acompte'&&A.dueDate(t)<=soon)T.push({i:'wallet',tone:'',ti:`Solde à encaisser · ${cname(c)}`,sub:`${eur(t.total-A.paid(t))} avant le ${fmtD(A.dueDate(t))}`,id:t.id,a:'remind',l:'Relancer'})});
   return T}
-const taskHTML=x=>{const t=A.trip(x.id),m=t&&member(t.advisor);return `<div class="task"><span class="ti ${x.tone}">${ic(x.i)}</span><div><b>${esc(x.ti)}</b><span>${esc(x.sub)}</span></div>${m?mono(m,'xs'):''}<button class="btn g s" data-todo="${x.a}" data-id="${x.id}">${esc(x.l)}</button></div>`};
+const taskHTML=x=>{const t=A.trip(x.id),m=t&&member(t.advisor);return `<div class="task tk-go" data-open="${x.id}" role="button" tabindex="0" title="Ouvrir le dossier"><span class="ti ${x.tone}">${ic(x.i)}</span><div><b>${esc(x.ti)}</b><span>${esc(x.sub)}</span></div>${m?mono(m,'xs'):''}<button class="btn g s" data-todo="${x.a}" data-id="${x.id}">${esc(x.l)}</button></div>`};
 
 /* ---------- petits graphiques SVG ---------- */
 function spark(vals,col='#1652a8',fill=true){const w=240,h=46,mx=Math.max(1,...vals),n=vals.length-1||1;const pts=vals.map((v,k)=>[k/n*w,h-4-(v/mx)*(h-10)]);
@@ -868,6 +868,20 @@ function tripHTML(t){const c=A.client(t.clientId)||{first:'',last:'',email:''},D
     <button data-qopen="${t.id}">${ic('pen')}<span>Atelier de devis</span>${ic('right','s')}</button></div></section>
   </aside></div></div>`}
 
+/* historique complet d'un client : demandes, devis, signatures, paiements, emails, messages, actions de l'équipe */
+function histHTML(c,ts){const s=A.st(),E=[],tid=new Set(ts.map(t=>t.id)),PK={acompte:'Acompte',solde:'Solde'};
+  ts.forEach(t=>{const h=esc(t.hotel);
+    if(t.created)E.push({at:t.created,i:'mail',k:'b',ti:'Demande de devis',sub:`${h} · ${t.nights} nuits · ${plural(t.pax.g,'golfeur')}`,go:`data-opent="${t.id}"`});
+    if(t.signed&&t.signed.at)E.push({at:t.signed.at,i:'contract',k:'g',ti:'Devis signé',sub:`${h} · signé par ${esc(t.signed.name||cname(c))}`,go:`data-opent="${t.id}"`});
+    (t.payments||[]).forEach(p=>E.push({at:p.at,i:'euro',k:'g',ti:`${PK[p.kind]||'Paiement'} reçu · ${eur(p.amount)}`,sub:`${h} · ${esc(p.method||'')}`,go:`data-opent="${t.id}" data-tab="pay"`}));
+    (t.messages||[]).forEach(m=>E.push({at:m.at,i:'chat',k:m.from==='client'?'a':'n',ti:m.from==='client'?`Message de ${esc(c.first||cname(c))}`:`Message envoyé${m.who&&member(m.who)?' par '+esc(member(m.who).n):''}`,sub:esc(String(m.text||'').slice(0,120)),go:`data-opent="${t.id}" data-tab="msg"`}))});
+  s.emails.filter(e=>e.clientId===c.id||tid.has(e.tripId)).forEach(e=>E.push({at:e.at,i:'send',k:'n',ti:`Email : ${esc((A.MAILS[e.kind]||['Email'])[0])}`,sub:e.tripId&&A.trip(e.tripId)?esc(A.trip(e.tripId).hotel):'',go:`data-mail="${e.id}"`}));
+  s.activity.filter(a=>(a.who==='client:'+c.id||tid.has(a.tripId))&&!/^(Paiement|Acompte|Solde)/.test(a.text||'')).forEach(a=>{const w=whoOf(a);E.push({at:a.at,i:a.via==='claude'?'spark':'clock',k:a.via==='claude'?'c':'n',ti:esc(a.text),sub:`${esc(w.label)}`,go:a.tripId&&A.trip(a.tripId)?`data-opent="${a.tripId}"`:''})});
+  if(c.since)E.push({at:c.since,i:'user',k:'n',ti:'Compte client créé',sub:esc(c.email||''),go:''});
+  E.sort((a,b)=>a.at<b.at?1:-1);
+  const seen=new Set(),L=E.filter(e=>{const k=e.ti+'|'+String(e.at).slice(0,16);if(seen.has(k))return false;seen.add(k);return true});
+  return `<section class="card hist"><div class="card-h"><div><span class="lbl">Historique</span><h3 class="h3">Tout ce qui s'est passé <em>avec ${esc(c.first||cname(c))}</em></h3></div><span class="mute sm">${plural(L.length,'événement')}</span></div>
+   <ol class="hl">${L.map(e=>`<li><button class="hl-i" ${e.go||'disabled'}><span class="ti hk-${e.k}">${ic(e.i,'s')}</span><div><b>${e.ti}</b>${e.sub?`<small>${e.sub}</small>`:''}</div><time>${fmtD(String(e.at).slice(0,10))}<small>${ago(e.at)}</small></time></button></li>`).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ol></section>`}
 function clientHTML(c){const ts=A.tripsOf(c.id).slice().sort((a,b)=>a.start<b.start?1:-1),v=ts.reduce((a,t)=>a+t.total,0),p=ts.reduce((a,t)=>a+A.paid(t),0),img=(ts[0]||{}).img||'couple',pf=A.profile(c),cur=ts.find(t=>t.status!=='termine');
   const log=A.st().activity.filter(a=>ts.some(t=>t.id===a.tripId)||a.who==='client:'+c.id).slice(0,10);
   const tone=st=>st==='termine'?'n':st==='demande'?'w':st==='devis'?'b':'ok';
@@ -879,6 +893,7 @@ function clientHTML(c){const ts=A.tripsOf(c.id).slice().sort((a,b)=>a.start<b.st
    <div class="acts dzc-acts">${c.phone?`<a class="btn s" href="tel:${esc(c.phone.replace(/\s/g,''))}">${ic('phone','s')}Appeler</a>`:''}<a class="btn g s" href="mailto:${esc(c.email)}">${ic('mail','s')}Écrire</a>${cur?`<button class="btn g s" data-opent="${cur.id}" data-tab="msg">${ic('chat','s')}Messages</button>`:''}<button class="btn g s" data-act="seeas" data-c="${c.id}">${ic('eye','s')}Voir son espace</button><button class="btn s" data-qnew="${c.id}">${ic('pen','s')}Nouveau devis</button></div>
    <section class="card"><div class="card-h"><div><span class="lbl">Voyages</span><h3 class="h3">${ts.length?'Ses <em>dossiers</em>':'Aucun voyage'}</h3></div></div>
     <div class="dzc-tr">${ts.map(t=>{const pc=t.total?Math.min(100,A.paid(t)/t.total*100):0;return `<button class="dzc-t" data-opent="${t.id}"><img src="${esc(AGE.img(t.img))}" alt="" loading="lazy"><div class="dzc-tb"><span class="pill ${tone(t.status)}">${esc(A.SL[t.status]||'')}</span><b>${esc(t.hotel)}</b><small>${esc((A.DEST[t.dest]||{n:''}).n)} · ${fmtD(t.start)} · ${t.nights} nuits · ${plural(t.pax.g,'golfeur')}</small><span class="dzc-bar"><i style="width:${pc}%"></i></span></div><div class="dzc-ta">${money(t.total)}<small class="tn">${eur(A.paid(t))} réglés</small></div></button>`}).join('')||`<div class="empty">${ic('trips')}Pas encore de voyage.<button class="btn s" data-qnew="${c.id}" style="margin-top:12px">${ic('pen','s')}Préparer un devis</button></div>`}</div></section>
+   ${histHTML(c,ts)}
    ${pfTab(c)}</div>
   <aside class="dz-side">
    <section class="card dz-cl"><span class="lbl">Coordonnées</span>
@@ -886,7 +901,6 @@ function clientHTML(c){const ts=A.tripsOf(c.id).slice().sort((a,b)=>a.start<b.st
     <p class="dz-ln">${ic('phone','s')}${c.phone?`<a href="tel:${esc(c.phone.replace(/\s/g,''))}">${esc(c.phone)}</a>`:'<span>—</span>'}</p>
     <p class="dz-ln">${ic('globe','s')}<span>${esc(c.city||'—')}</span></p></section>
    <section class="card dz-sum"><span class="lbl">En bref</span><div class="dz-pay">${ring(v?p/v*100:0,'réglé',84)}<div><p><span>Volume total</span><b class="tn">${eur(v)}</b></p><p><span>Réglé</span><b class="tn">${eur(p)}</b></p><p><span>Reste</span><b class="tn">${eur(v-p)}</b></p></div></div></section>
-   <section class="card"><span class="lbl">Activité</span><ul class="feed" style="margin-top:6px">${log.map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul></section>
   </aside></div></div>`}
 
 /* ---------- feuilles ---------- */
@@ -968,7 +982,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.client){openClient(d.client);return}
   if(d.doc){docSel=d.doc;render();if(MOB())$('.dpv')&&$('.dpv').scrollIntoView({behavior:RM?'auto':'smooth'});return}
   if(d.docgo){closeAll();docSel=d.docgo;docTab='docs';docF='all';view='docs';render(true);return}
-  if(d.mail){mailSel=d.mail;render();if(MOB())$('.mprev')&&$('.mprev').scrollIntoView({behavior:RM?'auto':'smooth'});return}
+  if(d.mail){mailSel=d.mail;if(view!=='mail'){closeAll();view='mail';render(true);scrollTo(0,0);return}render();if(MOB())$('.mprev')&&$('.mprev').scrollIntoView({behavior:RM?'auto':'smooth'});return}
   if(d.offer){closeSheet();offSel=d.offer;edTab=d.et||'ess';view='offers';render(true);scrollTo(0,0);return}
   if(d.etab){edTab=d.etab;render();return}
   if(d.phf){phF=d.phf;render();return}
@@ -1164,6 +1178,7 @@ window.STUDIO={A,$,$$,ic,brand,esc,eur,toast,sheet,closeAll,member,mono,team,ope
 /* fond marine du haut : suit le bandeau de la version réelle quand il est affiché */
 (()=>{const m=$('main'),fit=()=>{const l=$('#lvb'),t=$('#top');if(!m||!t)return;if(l&&l.offsetHeight){m.style.setProperty('--nh',Math.round(t.getBoundingClientRect().bottom-m.getBoundingClientRect().top+68)+'px')}else m.style.removeProperty('--nh')};
   if(window.ResizeObserver){const ro=new ResizeObserver(fit);['#lvb','#top'].forEach(q=>$(q)&&ro.observe($(q)))}addEventListener('resize',fit)})();
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('tk-go')){e.preventDefault();openTrip(e.target.dataset.open)}});
 /* ---------- synchronisation en direct ---------- */
 A.on(()=>{if(!me){gateHTML();return}const a=A.st().activity[0];render();meHTML();lastAct=a&&a.at});
 lastAct=(A.st().activity[0]||{}).at;
