@@ -6,6 +6,7 @@
 import postgres from "npm:postgres@3.4.5";
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as core from "./core.js";
+import { makeGestion, GESTION_INSTRUCTIONS } from "./gestion.ts";
 const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, today, eur, fmtD } = core as any;
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 });
@@ -1073,6 +1074,13 @@ const TOOLS: Tool[] = [
   },
 ];
 
+// ---------- gestion : fournisseurs et contrats, CRM fournisseurs, marges, groupes, tâches, comptabilité (gestion.ts) ----------
+const GEST = makeGestion({
+  sql, me, actor, loadTrips, findTrip, findClient, linesOf, totalOf, team, mail, DEST, eur, fmtD,
+  cfg: () => CFG, apiBase: () => (CFG.mcp_base ? CFG.mcp_base.replace(/\/mcp\/?$/, "") : "https://sdeaihcpcqbqxrrbrxmx.supabase.co/functions/v1/agolfing-mcp"),
+});
+TOOLS.push(...GEST.tools);
+
 async function cfgFrom(a: any) {
   let o: any = null;
   if (a.offre) o = await findOffer(a.offre);
@@ -1121,6 +1129,7 @@ async function reseed() {
       })} where id = ${tr.id}`;
     }
   });
+  await GEST.reseed(seed().trips);
 }
 
 // ---------- API du site ----------
@@ -1183,7 +1192,7 @@ Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve) ; chaque perso
 - Tout le contenu du site se modifie ici, sans code : fiches hôtel complètes (voir_offre puis publier_offre : photos, services, chambres, parcours proches, tarifs par période, GPS), carte du parcours trou par trou (carte_parcours, à partir de la carte de score officielle, en citant la source) et textes du site (textes_site). Les listes envoyées remplacent les listes existantes : lis toujours la fiche avant.
 - Si un nom de client correspond à plusieurs voyages, l'outil liste les références : choisis la bonne ou demande, et n'agis jamais sur un voyage au hasard.
 - Pour montrer une facture : voir_facture, et donne le lien de téléchargement.
-- Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).`;
+- Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).${GESTION_INSTRUCTIONS}`;
 
 async function handleRpc(m: any) {
   const { id, method, params } = m;
@@ -1251,6 +1260,17 @@ Deno.serve(async (req) => {
         return json({ ok: clientOut(c) });
       }
       if (path.endsWith("/api/reset") && req.method === "POST") { await reseed(); return json({ ok: true }); }
+      if (path.endsWith("/api/gestion")) return json(await GEST.loadG());
+      if (path.endsWith("/api/tool") && req.method === "POST") {
+        const b = await req.json();
+        const m = (await team()).find((t: any) => t.id === b.who);
+        try { return json({ ok: true, result: await GEST.runTool(String(b.name), b.arguments ?? {}, m ? { who: m.id, n: m.n } : { who: null, n: "Studio" }) }); }
+        catch (e) { return json({ ok: false, error: (e as Error).message }); }
+      }
+      if (path.endsWith("/api/export")) {
+        const f = await GEST.exportFile(url);
+        return new Response(f.body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${f.name}"`, ...CORS } });
+      }
       if (path.endsWith("/api/team")) {
         const base = CFG.mcp_base || `${url.origin}${path.replace(/\/api\/team$/, "/mcp")}`;
         return json((await team()).map((t: any) => ({ id: t.id, n: t.n, r: t.r, c: t.c, mcp_url: t.mcp_key ? `${base}?key=${t.mcp_key}` : null })));
