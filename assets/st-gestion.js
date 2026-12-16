@@ -66,7 +66,7 @@ function loadLive() {
       let j = null; try { j = await r.json(); } catch (e) { j = null; }
       if (!r.ok || !j || j.ok === false || j.error) throw new Error((j && j.error) || `le serveur a répondu ${r.status}`);
       L.g = fix(j.suppliers ? j : j.result || j); L.state = 'ok'; L.err = '';
-    } catch (e) { L.state = 'error'; L.err = (e && e.message) || String(e); }
+    } catch (e) { L.state = 'error'; const m = (e && e.message) || String(e); L.err = /failed to fetch|networkerror|load failed/i.test(m) ? 'connexion impossible' : m; }
     finally { L.p = null; rer(); }
   })();
   return L.p;
@@ -152,7 +152,7 @@ async function run(name, args, ok, btn) {
     toast(typeof ok === 'function' ? ok(res) : ok);
     return res || true;
   } catch (e) {
-    toast(`Impossible : ${(e && e.message) || e}`, 'x');
+    toast(`Impossible : ${/failed to fetch|networkerror|load failed/i.test(String((e && e.message) || e)) ? "le serveur ne répond pas" : (e && e.message) || e}`, 'x');
     if (btn && btn.isConnected) btn.disabled = false;
     return null;
   }
@@ -551,10 +551,10 @@ S.register({ id: 'suppliers', label: 'Fournisseurs', icon: 'gsup', group: 'Gesti
   tact: () => (supSel ? `<button class="btn g" data-gsup="">${ic('back', 's')}Tous les fournisseurs</button>` : ''),
   view: page((g) => { const s = supSel && supOf(g, supSel); if (supSel && !s) supSel = null; return s ? supDetail(g, s) : supList(g); }) });
 S.register({ id: 'margins', label: 'Marges', icon: 'gpct', group: 'Gestion', kicker: 'Gestion', title: () => 'Marges <em>et TVA</em>', view: page(margins) });
-S.register({ id: 'spay', label: 'Paiements fournisseurs', icon: 'gbill', group: 'Gestion', kicker: 'Gestion', title: () => 'Paiements <em>fournisseurs</em>', view: page(spay), count: lateSp });
+S.register({ id: 'spay', label: 'Paiements', icon: 'gbill', group: 'Gestion', kicker: 'Gestion', title: () => 'Paiements <em>fournisseurs</em>', view: page(spay), count: lateSp });
 S.register({ id: 'groups', label: 'Groupes', icon: 'team', group: 'Gestion', kicker: 'Gestion', title: () => 'Voyages <em>de groupe</em>', view: page(groups) });
 S.register({ id: 'tasks', label: 'Tâches', icon: 'gtask', group: 'Gestion', kicker: 'Gestion', title: () => "Tâches <em>de l'équipe</em>", view: page(tasks), count: myDue,
-  tact: () => `<button class="btn g" data-ggen>${ic('bell', 's')}Générer les rappels</button><button class="btn" data-gnt>${ic('plus', 's')}Nouvelle tâche</button>` });
+  tact: () => (isLive() && !L.g) ? '' : `<button class="btn g" data-ggen>${ic('bell', 's')}Générer les rappels</button><button class="btn" data-gnt>${ic('plus', 's')}Nouvelle tâche</button>` });
 S.register({ id: 'compta', label: 'Comptabilité', icon: 'gcalc', group: 'Gestion', kicker: 'Gestion', title: () => 'Comptabilité', view: page(compta) });
 
 /* ---------- événements (un seul gestionnaire de clics) ---------- */
