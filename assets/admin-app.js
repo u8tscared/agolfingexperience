@@ -1,140 +1,569 @@
-/* AGE Studio — espace équipe */
-{
-const A=window.AGE,{esc,eur,fmtD,fmtDS,iso,parse,addDays,today,ago}=A.util;
+/* AGE Studio — espace équipe d'A Golfing Experience
+   Toutes les données passent par AGE (assets/store.js) : le site, l'espace client,
+   le Studio et Claude (serveur MCP) lisent et écrivent la même chose. */
+(()=>{
+const A=window.AGE;if(!A)return;
+const {esc,eur,fmtD,fmtDS,iso,parse,addDays,today,ago,uid}=A.util;
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
 const G=window.gsap,RM=matchMedia('(prefers-reduced-motion:reduce)').matches,ON=!!G&&!RM;
+const MOB=()=>matchMedia('(max-width:760px)').matches;
 A.injectDocCSS();
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
-const cname=c=>c?`${c.first} ${c.last}`:'';
-const I={home:'<path d="M3 10l7-6 7 6v7H3z"/>',trips:'<path d="M3 5h14v11H3zM7 5V3h6v2"/>',clients:'<circle cx="10" cy="7" r="3"/><path d="M4 17c1-3.5 3.5-5 6-5s5 1.5 6 5"/>',offers:'<path d="M3 10l7-7h7v7l-7 7z"/><circle cx="13.5" cy="6.5" r="1"/>',pay:'<rect x="2" y="5" width="16" height="11" rx="2"/><path d="M2 9h16"/>',mail:'<rect x="2" y="4" width="16" height="12" rx="2"/><path d="M3 5l7 6 7-6"/>',claude:'<path d="M10 2v4M10 14v4M2 10h4M14 10h4M4.5 4.5l2.8 2.8M12.7 12.7l2.8 2.8M4.5 15.5l2.8-2.8M12.7 7.3l2.8-2.8"/>'};
-const V=[['home','Aujourd\'hui'],['trips','Réservations'],['clients','Clients'],['offers','Offres'],['pay','Paiements'],['mail','Emails'],['claude','Claude']];
-let view='home',me=null,open=null,dtab='res',mailSel=null,lastAct=null;
-const SM={demande:'r',devis:'w',signe:'w',acompte:'',solde:'ok',voyage:'ok',termine:''};
-const tag=s=>`<span class="tag ${SM[s]||''}">${esc(A.SL[s])}</span>`;
 
-/* connexion équipe */
-$('#team').innerHTML=A.TEAM.map(t=>`<button data-id="${t.id}"><span class="av" style="background:${t.c}">${t.n[0]}</span><b>${t.n}</b><span>${t.r}</span></button>`).join('');
+/* ---------- icônes (trait 1,5 px, famille unique) ---------- */
+const P={
+ today:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+ me:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.4-3.9 4.3-6 7.5-6s6.1 2.1 7.5 6"/>',
+ trips:'<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A2.5 2.5 0 0 1 11 3h2a2.5 2.5 0 0 1 2.5 2.5V7M3 12.5h18M10 12.5v2h4v-2"/>',
+ clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.6-5.6 6.5-5.6s5.5 2 6.5 5.6"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M17.6 14.7c1.9.8 3.2 2.6 3.9 5.3"/>',
+ offers:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.4"/>',
+ docs:'<path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6M8.5 13h7M8.5 17h4.5"/>',
+ invoice:'<path d="M5.5 3h13v18l-2.6-1.6L13.3 21l-2.6-1.6L8.1 21l-2.6-1.6z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+ contract:'<path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/><path d="M8 17c1.2-1.6 2-2.4 2.6-2.4.9 0 .4 2.4 1.4 2.4.7 0 1.2-1 2-1 .6 0 .9.6 2 .6"/>',
+ book:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3M8.5 7.5h7"/>',
+ card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 6.8 8.2 6.2 8.2-6.2"/>',
+ team:'<circle cx="12" cy="7.5" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.8 20c.7-3.3 2.8-5.3 5.2-5.3s4.5 2 5.2 5.3M1.8 18c.4-2 1.6-3.2 3.2-3.2M22.2 18c-.4-2-1.6-3.2-3.2-3.2"/>',
+ spark:'<path d="M12 2.8v4.4M12 16.8v4.4M2.8 12h4.4M16.8 12h4.4M5.5 5.5l3.1 3.1M15.4 15.4l3.1 3.1M5.5 18.5l3.1-3.1M15.4 8.6l3.1-3.1"/>',
+ plug:'<path d="M9 2.5V7M15 2.5V7M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0zM12 16v5.5"/>',
+ cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r=".6"/><circle cx="12" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/>',
+ cloud:'<path d="M7 18.5a4.5 4.5 0 1 1 .7-8.95A6 6 0 0 1 19.3 11 3.75 3.75 0 0 1 18 18.5z"/>',
+ folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ file:'<path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/>',
+ phone:'<path d="M5.2 3.5h3.3l1.8 4.6-2.2 1.4a11 11 0 0 0 6.4 6.4l1.4-2.2 4.6 1.8v3.3a2 2 0 0 1-2.2 2A17 17 0 0 1 3.2 5.7a2 2 0 0 1 2-2.2z"/>',
+ chat:'<path d="M20.5 11.5a8 8 0 0 1-11.8 7.1L3.5 20l1.4-4.8a8 8 0 1 1 15.6-3.7z"/>',
+ euro:'<path d="M17.5 6.5a7 7 0 1 0 0 11"/><path d="M4 10h9.5M4 14h9.5"/>',
+ flag:'<path d="M6 21V3.5"/><path d="M6 4h11.5l-2.8 4.2L17.5 12.5H6"/><path d="M3.5 21h7"/>',
+ plane:'<path d="M10.5 13.5 4 11l1.5-1.5 7 1 4.2-4.2a2.1 2.1 0 0 1 3 3L15.5 13.5l1 7L15 22l-2.5-6.5-3 3v2.5l-1.5 1-1-3.5-3.5-1 1-1.5H7z"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ copy:'<rect x="8.5" y="8.5" width="12.5" height="12.5" rx="2.5"/><path d="M15.5 8.5V5.5A2.5 2.5 0 0 0 13 3H5.5A2.5 2.5 0 0 0 3 5.5V13a2.5 2.5 0 0 0 2.5 2.5h3"/>',
+ download:'<path d="M12 3.5v12M7 10.5l5 5 5-5M4.5 20.5h15"/>',
+ ext:'<path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+ pen:'<path d="M16.3 3.7a2.3 2.3 0 0 1 3.3 3.3L8.5 18.1 4 19.5l1.4-4.5z"/><path d="M14.5 5.5l3.3 3.3"/>',
+ trash:'<path d="M4 6.5h16M10 11v6M14 11v6M6 6.5l1 13.5h10l1-13.5M9 6.5V4h6v2.5"/>',
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+ arrow:'<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>',
+ back:'<path d="M19 12H5M10.5 6.5 5 12l5.5 5.5"/>',
+ right:'<path d="m9.5 6 6 6-6 6"/>',
+ left:'<path d="m14.5 6-6 6 6 6"/>',
+ more:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8.5 2.5 8.5h-17S6 15.5 6 9z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',
+ logout:'<path d="M9.5 20.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5h3.5M16 16.5l4.5-4.5L16 7.5M20.5 12H9.5"/>',
+ pin:'<path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+ star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+ image:'<rect x="3" y="3.5" width="18" height="17" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 15.5-5-5-11 10"/>',
+ link:'<path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.7-2.7a4.5 4.5 0 0 0-6.4-6.4L11.6 6.4"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.7 2.7a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/>',
+ send:'<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+ moon:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z"/>',
+ meal:'<path d="M7 3v7.5M5 3v4.5a2 2 0 0 0 4 0V3M7 10.5V21M17 21V3c-2 1-3.3 3.3-3.3 6.5V14H17"/>',
+ globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5S9.6 5.9 12 3.5z"/>',
+ key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7 20 3M16.5 6.5l2.5 2.5M14.5 8.5l2 2"/>',
+ upload:'<path d="M12 15.5v-12M7 8.5l5-5 5 5M4.5 20.5h15"/>',
+ grip:'<circle cx="9" cy="6" r=".9"/><circle cx="15" cy="6" r=".9"/><circle cx="9" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="18" r=".9"/><circle cx="15" cy="18" r=".9"/>',
+ trend:'<path d="M3 17l6-6 4 4 7.5-7.5"/><path d="M15 7.5h5.5V13"/>',
+ wallet:'<path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4h-12A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/><path d="M21 10h-5a2.5 2.5 0 0 0 0 5h5z"/>',
+ lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+ home:'<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/>',
+ install:'<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/>',
+ layers:'<path d="m12 3.5 9 4.5-9 4.5L3 8z"/><path d="m3 12.5 9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+ dup:'<rect x="8.5" y="8.5" width="12.5" height="12.5" rx="2.5"/><path d="M15.5 8.5V5.5A2.5 2.5 0 0 0 13 3H5.5A2.5 2.5 0 0 0 3 5.5V13a2.5 2.5 0 0 0 2.5 2.5h3M14.7 12v6M11.7 15h6"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.4-3.9 4.3-6 7.5-6s6.1 2.1 7.5 6"/>',
+ refresh:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6l2.5 2.5"/><path d="M20.5 3.5v5h-5"/>',
+ tool:'<path d="M14.5 6.5a4 4 0 0 0 5 5L21 13l-1.5 1.5L14 9M14.5 6.5 13 5l1.5-1.5L20 9"/><path d="M13.5 10.5 4.7 19.3a1.8 1.8 0 0 1-2.5-2.5L11 8"/>'
+};
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]||''}</svg>`;
+
+/* ---------- formats ---------- */
+const nf=n=>Math.round(n).toLocaleString('fr-FR');
+const money=(n,cls='')=>`<span class="fig ${cls}" data-v="${Math.round(n)}"><span class="nv">${nf(n)}</span><span class="cu">€</span></span>`;
+const cname=c=>c?(c.group?`${c.first} ${c.last}`:`${c.first} ${c.last}`):'Client';
+const plural=(n,s,p)=>`${n} ${n>1?(p||s+'s'):s}`;
+const daysTo=d=>Math.round((parse(d)-today())/864e5);
+const inDays=d=>{const n=daysTo(d);return n===0?'aujourd\'hui':n===1?'demain':n>0?`dans ${n} jours`:n===-1?'hier':`il y a ${-n} jours`};
+const DOWL=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],MOS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const longDate=d=>`${DOWL[d.getDay()]} ${d.getDate()} ${MOL[d.getMonth()]}`;
+const nowISO=()=>new Date().toISOString();
+const since=t=>{const d=Math.round((Date.now()-new Date(t))/864e5);return d<1?'depuis aujourd\'hui':d<60?`depuis ${d} jour${d>1?'s':''}`:d<730?`depuis ${Math.round(d/30.4)} mois`:`depuis ${Math.round(d/365)} ans`};
+const toast=(t,icn='check')=>{const e=$('#toast');e.innerHTML=ic(icn,'s')+`<span>${esc(t)}</span>`;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
+
+/* ---------- équipe ---------- */
+const MC={sophie:'#1652a8',stephane:'#042662',steve:'#2b6e74',christie:'#94653f'};
+const PAL=['#5b4b8a','#2f7d6d','#8a4f5c','#3d5a80','#6d6a3b'];
+const roster=()=>{const s=A.st();if(Array.isArray(s.team))return s.team;if(!Array.isArray(s.staff))s.staff=[];return s.staff};
+const team=()=>{const base=A.TEAM.map(t=>({...t,c:MC[t.id]||t.c}));const extra=(Array.isArray(A.st().team)?A.st().team:(A.st().staff||[])).filter(x=>x&&x.id&&!base.some(b=>b.id===x.id));return base.concat(extra.map((x,k)=>({c:PAL[k%PAL.length],...x})))};
+const member=id=>team().find(t=>t.id===id);
+const online=m=>me&&m.id===me.id||A.st().activity.some(a=>a.who===m.id&&Date.now()-new Date(a.at)<15*6e4);
+const mono=(m,cls='',pres)=>m?`<span class="mg ${cls} ${pres?(online(m)?'on':'off'):''}" style="--c:${m.c}" title="${esc(m.n)}"><b>${esc(m.n[0])}</b></span>`:'';
+const cmono=(c,cls='')=>{if(!c)return '';const i=c.group?(c.last.replace(/^des?\s+|^du\s+/i,'')[0]||'G'):(c.first[0]+(c.last[0]||''));return `<span class="mg cl ${cls}" title="${esc(cname(c))}"><b>${esc(i.toUpperCase())}</b></span>`};
+const whoOf=a=>{const r=A.who(a),w=(a&&a.who)||'';const m=w&&!w.startsWith('client:')?member(w):null;const cl=w.startsWith('client:')?A.client(w.slice(7)):null;
+  let label=r.label;if(m)label=a.via==='claude'?`${m.n} via Claude`:m.n;return{...r,k:m?'team':r.k,m,cl,label}};
+const avOf=(a,cls='sm')=>{const w=whoOf(a);if(w.m)return mono(w.m,cls);if(w.cl)return cmono(w.cl,cls);if(w.k==='claude')return `<span class="mg ai ${cls}" style="--c:#c2643f;color:#c2643f">${ic('spark','s')}</span>`;return `<span class="mg st ${cls}" style="color:#8a96ae">${ic('globe','s')}</span>`};
+const chanOf=a=>a.via==='claude'?'claude':a.via==='studio'?'studio':(a.who||'').startsWith('client:')?'client':'site';
+const CHAN={studio:['Studio','home'],claude:['Claude','spark'],client:['Client','user'],site:['Site','globe']};
+const viaTag=a=>{const c=chanOf(a);return `<span class="via ${c}">${ic(CHAN[c][1])}${CHAN[c][0]}</span>`};
+
+/* ---------- état de l'interface ---------- */
+let view='home',me=null,open=null,dtab='res',mailSel=null,offSel=null,docSel=null,docEdit=false,docF='all',docTab='docs',teamTab='members',jfP='all',jfC='all',pipeF='all',cq='',oq='',wkOff=0,lastAct=null,mcpTeam=null,instEvt=null;
+const chat=[];
+const V=[
+ ['grp','Pilotage'],['home','Aujourd\'hui','today'],['me','Mon espace','me'],
+ ['grp','Agence'],['trips','Réservations','trips'],['clients','Clients','clients'],['offers','Offres','offers'],['docs','Factures et devis','invoice'],['mail','Emails','mail'],
+ ['grp','Équipe'],['team','Équipe et journal','team'],['claude','Claude','spark'],['int','Intégrations','plug']];
+const TABS=['home','trips','clients','offers'];
+const TITLES={home:['Aujourd\'hui',()=>`Bonjour <em>${esc(me?me.n:'')}</em>`],me:['Mon espace',()=>`Mon <em>espace</em>`],trips:['Agence',()=>`Réser<em>vations</em>`],clients:['Agence',()=>`Clients`],offers:['Agence',()=>offSel?`Éditer <em>l'offre</em>`:`Offres`],docs:['Agence',()=>`Factures <em>et devis</em>`],mail:['Agence',()=>`Emails <em>envoyés</em>`],team:['Équipe',()=>`L'<em>équipe</em>`],claude:['Équipe',()=>`Claude <em>et MCP</em>`],int:['Équipe',()=>`Intégra<em>tions</em>`]};
+
+/* ---------- tâches ---------- */
+function todos(only){const s=A.st(),T=[],soon=iso(addDays(today(),45));
+  s.trips.forEach(t=>{if(only&&t.advisor!==only)return;const c=A.client(t.clientId);if(!c)return;const last=t.messages[t.messages.length-1];
+    if(t.callback)T.push({i:'phone',tone:'r',ti:`Rappeler ${cname(c)}`,sub:`${t.callback.slot}${c.phone?' · '+c.phone:''}`,id:t.id,a:'cb',l:'C\'est fait'});
+    if(t.status==='demande')T.push({i:'contract',tone:'b',ti:`Préparer le devis de ${cname(c)}`,sub:`${A.DEST[t.dest].n}, ${plural(t.pax.g,'golfeur')}, ${t.nights} nuits`,id:t.id,a:'devis',l:'Envoyer'});
+    if(last&&last.from==='client')T.push({i:'chat',tone:'w',ti:`Répondre à ${cname(c)}`,sub:last.text,id:t.id,a:'msg',l:'Répondre'});
+    if(t.status==='signe')T.push({i:'euro',tone:'',ti:`Acompte attendu · ${cname(c)}`,sub:`${eur(Math.round(t.total*.3))}, devis signé ${t.signed?ago(t.signed.at):''}`,id:t.id,a:'remind',l:'Relancer'});
+    if(t.status==='acompte'&&A.dueDate(t)<=soon)T.push({i:'wallet',tone:'',ti:`Solde à encaisser · ${cname(c)}`,sub:`${eur(t.total-A.paid(t))} avant le ${fmtD(A.dueDate(t))}`,id:t.id,a:'remind',l:'Relancer'})});
+  return T}
+const taskHTML=x=>{const t=A.trip(x.id),m=t&&member(t.advisor);return `<div class="task"><span class="ti ${x.tone}">${ic(x.i)}</span><div><b>${esc(x.ti)}</b><span>${esc(x.sub)}</span></div>${m?mono(m,'xs'):''}<button class="btn g s" data-todo="${x.a}" data-id="${x.id}">${esc(x.l)}</button></div>`};
+
+/* ---------- petits graphiques SVG ---------- */
+function spark(vals,col='#1652a8',fill=true){const w=240,h=46,mx=Math.max(1,...vals),n=vals.length-1||1;const pts=vals.map((v,k)=>[k/n*w,h-4-(v/mx)*(h-10)]);
+  const d=pts.map((p,k)=>(k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');const g='g'+Math.random().toString(36).slice(2,7);const l=pts[pts.length-1];
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".16"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${fill?`<path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#${g})"/>`:''}<path class="ln" d="${d}" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${l[0]}" cy="${l[1]}" r="2.5" fill="${col}"/></svg>`}
+function bars(vals,labels,col='#fff'){const w=240,h=46,mx=Math.max(1,...vals),bw=w/vals.length;
+  return `<svg class="spark" style="height:62px" viewBox="0 0 ${w} ${h+12}" preserveAspectRatio="none" aria-hidden="true">${vals.map((v,k)=>{const bh=Math.max(2,(v/mx)*(h-6));return `<rect class="br" x="${k*bw+bw*.22}" y="${h-bh}" width="${bw*.56}" height="${bh}" rx="2" fill="${col}" opacity="${v?.85:.25}"/><text x="${k*bw+bw/2}" y="${h+11}" text-anchor="middle" font-size="8.5" font-family="Lato,Arial" fill="${col}" opacity=".6">${labels[k]}</text>`}).join('')}</svg>`}
+
+/* ---------- connexion d'un membre ---------- */
+function gateHTML(){const s=A.st();
+  $('#team').innerHTML=team().map(m=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id);
+    return `<button data-id="${esc(m.id)}">${mono(m,'lg dk')}<b class="nm">${esc(m.n)}</b><span class="sub">${n?plural(n,'dossier')+' en cours':m.email?esc(m.email):'Aucun dossier'}${la?' · '+ago(la.at):''}</span><i>${ic('arrow','s')}</i></button>`}).join('');
+  $('#gft').innerHTML=A.mode()==='live'?'Version réelle · données de l\'agence':'Données de démonstration · rien n\'est envoyé aux clients'}
+gateHTML();
 let saved=null;try{saved=sessionStorage.getItem('age.team')}catch(e){}
-const enter=id=>{me=A.TEAM.find(t=>t.id===id);try{sessionStorage.setItem('age.team',id)}catch(e){}
-  $('#me').innerHTML=`<span class="av" style="background:${me.c}">${me.n[0]}</span><div><b>${me.n}</b><span>${me.r}</span></div>`;
-  const g=$('#gate');ON?G.to(g,{yPercent:-100,duration:.8,ease:'expo.inOut',onComplete:()=>g.remove()}):g.remove();render(true)};
+function enter(id,first){me=member(id);if(!me)return;try{sessionStorage.setItem('age.team',id)}catch(e){}
+  A.setActor({who:me.id,via:'studio'});
+  if(!first){const la=A.st().activity.find(a=>a.who===id&&a.k==='equipe'&&/^Connexion/.test(a.text));if(!la||Date.now()-new Date(la.at)>36e5){A.logAct('Connexion au Studio','equipe');A.save()}}
+  meHTML();const g=$('#gate');
+  if(ON&&!first){G.to('#gate .g-in',{opacity:0,y:-30,duration:.5,ease:'power2.in'});G.to(g,{yPercent:-100,duration:1,delay:.25,ease:'expo.inOut',onComplete:()=>{G.set(g,{clearProps:'all'});G.set('#gate .g-in',{clearProps:'all'});g.style.display='none'}})}else g.style.display='none';
+  render(true)}
+function leave(){closeAll();try{sessionStorage.removeItem('age.team')}catch(e){}me=null;A.setActor(null);gateHTML();const g=$('#gate');g.style.display='';
+  if(ON){G.fromTo(g,{yPercent:-100},{yPercent:0,duration:.9,ease:'expo.inOut'});G.from('#gate .g-team button',{opacity:0,y:24,duration:.9,delay:.5,stagger:.06,ease:'expo.out'})}}
 $('#team').onclick=e=>{const b=e.target.closest('button');b&&enter(b.dataset.id)};
-if(saved)enter(saved);else if(ON)G.from('#gate h1,#gate p,#team button',{opacity:0,y:30,duration:1,stagger:.06,ease:'expo.out'});
 
-/* mode démo / réel */
+function meHTML(){if(!me)return;
+  $('#me').innerHTML=`${mono(me,'dk',true)}<div><b>${esc(me.n)}</b><span>${A.mode()==='live'?'Version réelle':'Démonstration'}</span></div><button data-act="leave" aria-label="Changer de membre" title="Changer de membre">${ic('logout','s')}</button>`;
+  $('#topme').innerHTML=mono(me,'sm',true)}
+
+/* ---------- haut de page ---------- */
 $$('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===A.mode()));
 $('#mode').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.m!==A.mode())A.setMode(b.dataset.m)};
+$('#site').innerHTML=`${ic('ext','s')}Voir le site`;
+function syncHTML(){const lv=A.live&&A.live.on;$('#sync').className='sync'+(lv?' lv':'');$('#sync').innerHTML=`<i></i>${lv?'En direct avec Claude':'Synchronisé entre onglets'}`}
 
-function navHTML(){const s=A.st(),todo=todos().length,unread=s.trips.filter(t=>t.messages.length&&t.messages[t.messages.length-1].from==='client').length;
-  $('#nav').innerHTML=V.map(v=>`<button data-v="${v[0]}" aria-current="${view===v[0]}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">${I[v[0]]}</svg>${v[1]}${v[0]==='home'&&todo?`<sup>${todo}</sup>`:''}${v[0]==='trips'&&unread?`<sup>${unread}</sup>`:''}</button>`).join('')}
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render(true)}};
+/* ---------- navigation ---------- */
+function counts(){const s=A.st();return{home:todos().length,me:me?todos(me.id).length:0,trips:s.trips.filter(t=>t.status==='demande').length,docs:s.trips.filter(t=>['signe','acompte'].includes(t.status)).length}}
+function navHTML(){const C=counts();
+  $('#nav').innerHTML=V.map(v=>v[0]==='grp'?`<p class="grp">${v[1]}</p>`:`<button data-v="${v[0]}" aria-current="${view===v[0]}" title="${esc(v[1])}">${ic(v[2])}<span class="l">${v[1]}</span>${C[v[0]]?`<span class="cnt ${v[0]==='home'?'h':''}">${C[v[0]]}</span>`:''}</button>`).join('');
+  const L={home:'Aujourd\'hui',trips:'Dossiers',clients:'Clients',offers:'Offres'};
+  $('#tb').innerHTML=TABS.map(k=>{const v=V.find(x=>x[0]===k);return `<button data-v="${k}" aria-current="${view===k}">${ic(v[2])}${L[k]}${k==='home'&&C.home?`<span class="cnt">${C.home}</span>`:''}</button>`}).join('')+`<button data-act="more" aria-current="${!TABS.includes(view)}">${ic('more')}Plus</button>`}
+const go=v=>{if(v===view&&!offSel)return;view=v;if(v!=='offers')offSel=null;closeAll();render(true);scrollTo(0,0)};
+$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;go(b.dataset.v)}};
+$('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){offSel=null;go(b.dataset.v)}else moreSheet()};
+$('#topme').onclick=()=>moreSheet();
+addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passive:true});
 
-function todos(){const s=A.st(),T=[];const soon=iso(addDays(today(),45));
-  s.trips.forEach(t=>{const c=A.client(t.clientId);
-    if(t.callback)T.push(['📞',`Rappeler ${cname(c)}`,`${t.callback.slot} · ${c.phone||''}`,t.id,'Fait','cb']);
-    if(t.status==='demande')T.push(['✉',`Préparer le devis de ${cname(c)}`,`${A.DEST[t.dest].n}, ${t.pax.g} golfeurs`,t.id,'Envoyer','devis']);
-    if(t.messages.length&&t.messages[t.messages.length-1].from==='client')T.push(['💬',`Répondre à ${cname(c)}`,t.messages[t.messages.length-1].text.slice(0,60)+'…',t.id,'Ouvrir','msg']);
-    if(t.status==='signe')T.push(['€',`Acompte attendu : ${cname(c)}`,`${eur(Math.round(t.total*.3))}, devis signé ${ago(t.signed.at)}`,t.id,'Relancer','remind']);
-    if(t.status==='acompte'&&A.dueDate(t)<=soon)T.push(['€',`Solde à encaisser : ${cname(c)}`,`${eur(t.total-A.paid(t))} avant le ${fmtD(A.dueDate(t))}`,t.id,'Relancer','remind'])});
-  return T}
+/* ---------- rendu, sans perdre la saisie en cours ---------- */
+function render(anim){if(!me)return;navHTML();syncHTML();
+  const T=TITLES[view];$('#kick').textContent=T[0]==='Aujourd\'hui'?longDate(new Date()):T[0];$('#ttl').innerHTML=T[1]();
+  const ae=document.activeElement,key=ae&&ae.dataset&&ae.dataset.k,val=ae&&'value' in ae?ae.value:null,sel=ae&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
+  const sc={};['.db','.conv','.paper','.mlist','.msgs','.sh-b'].forEach(q=>{const n=$(q);if(n)sc[q]=n.scrollTop});
+  const y=scrollY;$('#view').innerHTML=VIEWS[view]();
+  if(open)drawer(true);
+  if(key){const n=$(`[data-k="${CSS.escape(key)}"]`);if(n){if(val!=null&&n.type!=='checkbox'&&n.tagName!=='SELECT')n.value=val;n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+  Object.keys(sc).forEach(q=>{const n=$(q);if(n)n.scrollTop=sc[q]});
+  const cv=$('#conv');if(cv&&anim)cv.scrollTop=cv.scrollHeight;
+  if(anim&&ON){G.fromTo('#view>*',{opacity:0,y:22},{opacity:1,y:0,duration:.9,stagger:.06,ease:'expo.out',clearProps:'transform,opacity'});
+    G.fromTo('#ttl',{opacity:0,y:12},{opacity:1,y:0,duration:.8,ease:'expo.out',clearProps:'all'});
+    $$('#view .kpi .fig[data-v]').forEach(f=>{const nv=$('.nv',f),o={v:0},to=+f.dataset.v;G.to(o,{v:to,duration:1.4,ease:'expo.out',onUpdate:()=>nv.textContent=nf(o.v)})});
+    $$('#view .spark .ln').forEach(p=>{const L=p.getTotalLength?p.getTotalLength():0;if(L){G.fromTo(p,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,duration:1.6,ease:'expo.out',delay:.2})}});
+    G.from('#view .spark .br',{scaleY:0,transformOrigin:'50% 100%',duration:1,stagger:.05,ease:'expo.out',delay:.2});
+    G.from('#view .prog i',{scaleX:0,duration:1.4,ease:'expo.out',delay:.2})}
+  else if(!anim)scrollTo(0,y)}
 
-function render(anim){navHTML();const s=A.st();$('#ttl').innerHTML={home:`Bonjour <em>${me?me.n:''}</em>`,trips:'Réservations',clients:'Clients',offers:'Offres',pay:'Paiements',mail:'Emails envoyés',claude:'Claude <em>et MCP</em>'}[view];
-  const y=scrollY,v=$('#view'),keepC=$('#cq')?$('#cq').value:'';
-  if(view==='claude'&&$('#conv')&&!anim){return}
-  v.innerHTML=VIEWS[view](s);
-  if($('#cq'))$('#cq').value=keepC;
-  if(anim&&ON)G.from('#view>*,#view .kpi,#view .col',{opacity:0,y:24,duration:.8,stagger:.04,ease:'expo.out'});else scrollTo(0,y);
-  if(open)drawer(open,true);
-}
-const VIEWS={
- home(s){const T=todos(),act=s.trips.filter(t=>!['termine'].includes(t.status)),tot=act.reduce((a,t)=>a+t.total,0),paid=act.reduce((a,t)=>a+A.paid(t),0);
-  const live=s.session?A.client(s.session):null;
-  return `<div class="kpis"><div class="kpi dk"><small>Voyages en cours</small><b>${eur(tot)}</b><span>${act.length} dossiers ouverts</span></div><div class="kpi"><small>Encaissé</small><b>${eur(paid)}</b><span>acomptes et soldes</span></div><div class="kpi"><small>À encaisser</small><b>${eur(tot-paid)}</b><span>${s.trips.filter(t=>t.status==='acompte').length} soldes à venir</span></div><div class="kpi"><small>À traiter</small><b>${T.length}</b><span>${s.trips.filter(t=>t.status==='demande').length} nouvelle${s.trips.filter(t=>t.status==='demande').length>1?'s':''} demande${s.trips.filter(t=>t.status==='demande').length>1?'s':''}</span></div></div>
-  <div class="g3"><div style="display:grid;gap:14px">
-   <div class="card"><h3>À faire <small>${T.length} tâches</small></h3>${T.length?T.map(t=>`<div class="todo"><span class="ic">${t[0]}</span><div><b>${esc(t[1])}</b><span>${esc(t[2])}</span></div><button class="btn g s" data-todo="${t[5]}" data-id="${t[3]}">${t[4]}</button></div>`).join(''):'<p style="color:var(--mute)">Rien à traiter. Belle journée !</p>'}</div>
-   <div class="card"><h3>En direct <small>site, espace client, Claude</small></h3><ul class="feed">${s.activity.slice(0,14).map((a,k)=>`<li class="${k===0&&lastAct&&lastAct!==a.at?'new':''}"><span>${esc(a.text)}<small>${ago(a.at)}</small></span></li>`).join('')}</ul></div></div>
-   <div class="phw"><div class="phone"><iframe id="ph" src="index.html#espace" title="Espace client sur mobile"></iframe></div><select id="as" aria-label="Voir l'espace de"><option value="">Choisir un client</option>${s.clients.map(c=>`<option value="${c.id}" ${s.session===c.id?'selected':''}>${esc(cname(c))}</option>`).join('')}</select><p>${live?`Vue mobile de ${esc(cname(live))}, en direct`:'Vue mobile de l\'espace client'}</p></div></div>`},
- trips(s){const cols=[['demande','Demandes'],['devis','Devis envoyés'],['signe','Signés'],['acompte','Acompte reçu'],['solde','Soldés']];
-  return `<div class="pipe">${cols.map(([k,l])=>{const ts=s.trips.filter(t=>t.status===k).sort((a,b)=>a.start<b.start?-1:1);return `<div class="col"><h4>${l}<span>${ts.length}</span></h4>${ts.map(t=>{const c=A.client(t.clientId),last=t.messages[t.messages.length-1];return `<button class="tc" data-open="${t.id}"><img src="img/${t.img}.webp" alt=""><b>${esc(cname(c))}</b><span>${esc(t.hotel)} · ${fmtD(t.start)}</span><div class="row"><i>${eur(t.total)}</i>${t.callback?'<span class="tag r">Rappel</span>':last&&last.from==='client'?'<span class="tag w">Message</span>':`<span class="tag">${t.pax.g+(t.pax.n||0)} pers.</span>`}</div></button>`}).join('')}</div>`}).join('')}</div>
-  <div class="card" style="margin-top:14px"><h3>Voyages passés</h3>${s.trips.filter(t=>t.status==='termine'||t.status==='voyage').map(t=>`<div class="todo"><span class="ic">⛳</span><div><b>${esc(cname(A.client(t.clientId)))}</b><span>${esc(t.hotel)} · ${fmtD(t.start)}</span></div><button class="btn g s" data-open="${t.id}">Ouvrir</button></div>`).join('')||'<p style="color:var(--mute)">Aucun pour l\'instant.</p>'}</div>`},
- clients(s){return `<div class="card scroll"><table><thead><tr><th>Client</th><th>Contact</th><th>Voyages</th><th class="num">Total</th><th>Depuis</th></tr></thead><tbody>${s.clients.map(c=>{const ts=A.tripsOf(c.id);return `<tr class="cl" data-open="${ts[ts.length-1]?ts[ts.length-1].id:''}"><td><b>${esc(cname(c))}</b><br><span style="color:var(--mute);font-size:13px">${esc(c.city||'')}${c.level?' · '+esc(c.level):''}</span></td><td>${esc(c.email)}<br><span style="color:var(--mute);font-size:13px">${esc(c.phone||'')}</span></td><td>${ts.map(t=>tag(t.status)).join(' ')||'—'}</td><td class="num"><b>${eur(ts.reduce((a,t)=>a+t.total,0))}</b></td><td>${ago(c.since)}${c.confirmed?' <span class="tag ok">Email confirmé</span>':''}</td></tr>`}).join('')||'<tr><td colspan="5">Aucun client pour l\'instant.</td></tr>'}</tbody></table></div>`},
- offers(s){return `<p style="color:var(--mute);margin-bottom:14px">Les changements partent en ligne immédiatement sur le site.</p><div class="of">${s.offers.map(o=>`<div class="ofc"><img src="img/${o.img}.webp" alt=""><div><b>${esc(o.name)}</b><span>${esc(o.place)} · ${o.nights} nuits · jusqu'au ${fmtD(o.until)}</span><label>Prix par personne<input type="number" step="5" value="${o.price}" data-price="${o.id}"></label><label>Publiée sur le site<input class="sw" type="checkbox" ${o.published?'checked':''} data-pub="${o.id}"></label></div></div>`).join('')}</div>`},
- pay(s){const P=s.trips.flatMap(t=>t.payments.map(p=>({...p,t}))).sort((a,b)=>a.at<b.at?1:-1),due=s.trips.filter(t=>t.status==='acompte'||t.status==='signe').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1);
-  return `<div class="g2"><div class="card scroll"><h3>Encaissements <small>${eur(P.reduce((a,p)=>a+p.amount,0))}</small></h3><table><thead><tr><th>Date</th><th>Client</th><th>Type</th><th class="num">Montant</th></tr></thead><tbody>${P.map(p=>`<tr class="cl" data-open="${p.t.id}"><td>${fmtD(p.at.slice(0,10))}</td><td><b>${esc(cname(A.client(p.t.clientId)))}</b><br><span style="color:var(--mute);font-size:13px">${esc(p.method)}</span></td><td>${p.kind==='acompte'?'Acompte':'Solde'}</td><td class="num"><b>${eur(p.amount)}</b></td></tr>`).join('')}</tbody></table></div>
-  <div class="card"><h3>À venir</h3>${due.map(t=>`<div class="todo"><span class="ic">€</span><div><b>${esc(cname(A.client(t.clientId)))} · ${eur(t.status==='signe'?Math.round(t.total*.3):t.total-A.paid(t))}</b><span>${t.status==='signe'?'Acompte, devis signé':'Solde avant le '+fmtD(A.dueDate(t))}</span></div><button class="btn g s" data-todo="remind" data-id="${t.id}">Relancer</button></div>`).join('')||'<p style="color:var(--mute)">Rien en attente.</p>'}</div></div>`},
- mail(s){const E=s.emails.slice(0,40);if(!mailSel||!E.find(e=>e.id===mailSel))mailSel=E[0]&&E[0].id;const cur=E.find(e=>e.id===mailSel);
-  return `<div class="ml"><div class="card" style="padding:10px;max-height:78vh;overflow:auto">${E.map(e=>{const c=A.client(e.clientId);return `<button class="mi" data-mail="${e.id}" aria-current="${e.id===mailSel}"><b>${esc(A.MAILS[e.kind][0])}</b><span>${esc(cname(c))} · ${ago(e.at)}</span></button>`}).join('')||'<p style="padding:12px;color:var(--mute)">Aucun email envoyé.</p>'}</div>
-  <div class="mprev">${cur?A.emailHTML(cur):''}</div></div>`},
- claude(s){return `<div class="g2"><div class="card"><div class="cl-h"><span class="lg">✳</span><div><h3 style="margin:0">Claude, relié à votre agence</h3><span style="color:var(--mute);font-size:14px">Connecteur MCP « A Golfing Experience » · ${s.claude?'<b style="color:var(--ok)">connecté</b>':'déconnecté'}</span></div></div>
-  <div class="conv" id="conv" style="margin-top:16px"><div class="cm c">Bonjour ${me?me.n:''}. Je vois vos réservations, vos clients, les paiements et les emails. Demandez-moi ce que vous voulez, en français.</div></div>
-  <div class="sugg" id="sugg">${['Résume-moi la journée','Ajoute un green fee à la facture de Claire Martin','Quels soldes dois-je relancer ?','Passe Druids Glen à 1 290 €','Réponds à Julien Roche que l\'Île aux Cerfs est confirmée'].map(x=>`<button>${esc(x)}</button>`).join('')}</div>
-  <form class="cbox" id="cf"><input id="cq" placeholder="Demander à Claude…" autocomplete="off" aria-label="Demander à Claude"><button class="btn">Envoyer</button></form></div>
-  <div class="card"><h3>Ce que Claude peut faire</h3><p style="color:var(--mute);font-size:14px">Les mêmes données que le site et l'espace client. Chaque action est tracée dans le journal.</p><div class="tools">${['lister_reservations','voir_voyage','creer_devis','modifier_facture','enregistrer_paiement','relancer_solde','envoyer_message','publier_offre','modifier_prix','resumer_appel'].map(x=>`<code>${x}</code>`).join('')}</div>
-  <h3 style="margin-top:22px">Dans Claude, sur votre ordinateur</h3><p style="color:var(--mute);font-size:14px">Ajoutez le connecteur une fois dans Claude, et toute l'équipe pilote l'agence en langage naturel : « prépare le devis du groupe des Monts d'Or », « résume l'appel de ce matin et mets à jour le dossier ».</p></div></div>`}};
+/* ---------- vues ---------- */
+const VIEWS={};
+VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termine'),tot=act.reduce((a,t)=>a+t.total,0),paidAll=s.trips.reduce((a,t)=>a+A.paid(t),0),paidAct=act.reduce((a,t)=>a+A.paid(t),0),due=tot-paidAct;
+  const months=[...Array(6)].map((_,k)=>{const d=new Date(today());d.setDate(1);d.setMonth(d.getMonth()+k);return d}),mv=months.map(d=>act.filter(t=>{const x=parse(t.start);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear()}).reduce((a,t)=>a+t.total,0));
+  const P=s.trips.flatMap(t=>t.payments),cum=[...Array(13)].map((_,k)=>{const lim=addDays(today(),-(12-k)*7);return P.filter(p=>new Date(p.at)<=lim).reduce((a,p)=>a+p.amount,0)});
+  const pct=tot?Math.round(paidAct/tot*100):0,next=s.trips.filter(t=>t.status==='acompte').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1)[0];
+  const dem=s.trips.filter(t=>t.status==='demande').length,cb=s.trips.filter(t=>t.callback).length,msg=s.trips.filter(t=>{const l=t.messages[t.messages.length-1];return l&&l.from==='client'}).length;
+  const deps=s.trips.filter(t=>daysTo(t.start)>=0&&t.status!=='termine').sort((a,b)=>a.start<b.start?-1:1).slice(0,5);
+  const sig=s.trips.filter(t=>t.status==='signe').reduce((a,t)=>a+Math.round(t.total*.3),0),sol=s.trips.filter(t=>t.status==='acompte').reduce((a,t)=>a+t.total-A.paid(t),0);
+  return `<section class="kpis">
+   <div class="kpi dk"><span class="lbl">Volume en cours</span>${money(tot)}<p><b>${plural(act.length,'dossier')}</b> ouverts, départs des six prochains mois</p>${bars(mv,months.map(d=>MOS[d.getMonth()].replace('.','')))}</div>
+   <div class="kpi"><span class="lbl">Encaissé</span>${money(paidAll)}<p>Acomptes et soldes, <b>12 dernières semaines</b></p>${spark(cum)}</div>
+   <div class="kpi"><span class="lbl">À encaisser</span>${money(due)}<p>${next?`Prochain solde : <b>${esc(cname(A.client(next.clientId)))}</b>, ${fmtD(A.dueDate(next))}`:'Aucun solde en attente'}</p><div class="prog" style="margin-top:auto" title="${pct} % du volume encaissé"><i style="width:${pct}%"></i></div><div class="prog-l"><span>${pct} % réglé</span><span>${eur(sig)} d'acomptes · ${eur(sol)} de soldes</span></div></div>
+   <div class="kpi"><span class="lbl">À traiter</span><span class="fig" data-v="${T.length}"><span class="nv">${T.length}</span></span><p><b>${plural(dem,'demande')}</b>, ${plural(cb,'rappel')}, ${plural(msg,'message')}</p><div class="stack" style="margin-top:auto">${[[dem,'#1652a8'],[cb,'#b4233a'],[msg,'#b08d57'],[Math.max(0,T.length-dem-cb-msg),'#c9d3e3']].filter(x=>x[0]).map(x=>`<i style="flex:${x[0]};background:${x[1]}"></i>`).join('')||'<i style="flex:1;background:var(--mist)"></i>'}</div><div class="prog-l"><span>Demandes · rappels · messages</span></div></div>
+  </section>
+  <div class="g-home"><div class="col2">
+   <section class="card"><div class="card-h"><div><span class="lbl">À faire</span><h3>Les priorités <em>du jour</em></h3></div><span class="mute">${plural(T.length,'tâche')}</span></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Tout est traité. Belle journée.</div>`}</section>
+   <section class="card"><div class="card-h"><div><span class="lbl">Départs</span><h3>Prochains <em>départs</em></h3></div><button class="btn t s" data-go="trips">Tous les dossiers ${ic('arrow','s')}</button></div>${deps.map(depHTML).join('')||`<div class="empty">${ic('plane')}Aucun départ prévu.</div>`}</section>
+  </div>
+  <section class="card"><div class="card-h"><div><span class="lbl">En direct</span><h3>Journal <em>de l'agence</em></h3></div><div class="mgs">${team().map(m=>mono(m,'sm',true)).join('')}</div></div><ul class="feed">${s.activity.slice(0,12).map((a,k)=>feedHTML(a,k)).join('')}</ul><button class="btn g s" style="margin-top:14px" data-go="team" data-tt="journal">Tout le journal ${ic('arrow','s')}</button></section>
+  </div>`};
+const depHTML=t=>{const c=A.client(t.clientId),d=parse(t.start),m=member(t.advisor);return `<div class="dep" data-open="${t.id}"><div class="dt"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOS[d.getMonth()]}</small></div><div><h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</p></div><div class="in">${inDays(t.start)}<div style="display:flex;justify-content:flex-end;margin-top:6px">${mono(m,'xs')}</div></div></div>`};
+const feedHTML=(a,k)=>{const w=whoOf(a);return `<li class="${k===0&&lastAct&&lastAct!==a.at?'new':''}">${avOf(a)}<div class="t"><b>${esc(w.label)}</b><br>${esc(a.text)}<small>${ago(a.at)} ${viaTag(a)}</small></div>${a.tripId&&A.trip(a.tripId)?`<button class="go" data-open="${esc(a.tripId)}" aria-label="Ouvrir le dossier">${ic('right','s')}</button>`:'<span></span>'}</li>`};
 
-/* tiroir réservation */
-function drawer(id,keep){open=id;const t=A.trip(id);if(!t)return;const c=A.client(t.clientId),D=A.DEST[t.dest],si=['signe','acompte','solde','voyage','termine'],cur=['demande','devis','signe','acompte','solde','voyage','termine'].indexOf(t.status);
-  const acts=[];if(t.status==='demande')acts.push(['devis','Envoyer le devis']);if(t.status==='signe')acts.push(['payA','Acompte reçu par virement']);if(t.status==='acompte')acts.push(['remind','Relancer le solde'],['payS','Solde reçu par virement']);if(t.callback)acts.push(['cb','Rappel effectué']);
-  const lines=t.invoiceLines||A.quote(t).lines;
-  const tabs={res:`<div class="kv"><div><small>Client</small><b>${esc(cname(c))}</b><br>${esc(c.email)}<br>${esc(c.phone||'')}</div><div><small>Séjour</small><b>${fmtD(t.start)}</b>, ${t.nights} nuits<br>${t.pax.g} golfeurs${t.pax.n?`, ${t.pax.n} accomp.`:''}</div><div><small>Montant</small><b>${eur(t.total)}</b><br>réglé ${eur(A.paid(t))}</div><div><small>Conseiller</small><b>${A.TEAM.find(x=>x.id===t.advisor).n}</b><br>${t.signed?'Signé le '+fmtD(t.signed.at.slice(0,10)):'Non signé'}</div></div>
-     <h4 style="font-size:20px;color:var(--navy);margin:18px 0 8px">Programme</h4>${t.days.map(d=>`<div class="todo" style="padding:7px 0"><span class="ic" style="width:30px;height:30px;font-size:12px">${d.g?'⛳':'·'}</span><div><b style="font-size:14px">${esc(d.t)}</b><span>${fmtDS(d.d)}${d.tee?' · départ '+d.tee:''}</span></div></div>`).join('')}`,
-   fac:`<p style="color:var(--mute);font-size:14px;margin-bottom:8px">Modifiez une ligne : la facture du client se met à jour aussitôt.</p><table class="il"><thead><tr><th>Ligne</th><th>Qté</th><th>Prix</th><th></th></tr></thead><tbody>${lines.map((l,k)=>`<tr><td><input data-l="${k}" data-f="0" value="${esc(l[0])}"></td><td class="q"><input data-l="${k}" data-f="2" type="number" value="${l[2]}"></td><td class="p"><input data-l="${k}" data-f="3" type="number" value="${l[3]}"></td><td><button class="btn g s" data-del="${k}" aria-label="Supprimer">×</button></td></tr>`).join('')}</tbody></table>
-     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn g s" id="addl">Ajouter une ligne</button><button class="btn g s" data-doc="devis">Voir le devis</button><button class="btn g s" data-doc="facture">Voir la facture</button></div><div id="docp" style="margin-top:14px"></div>`,
-   msg:`<div class="chat" id="dchat">${t.messages.map(m=>`<div class="msg ${m.from==='agence'?'ag':''}">${esc(m.text)}<small>${m.from==='agence'?esc((A.TEAM.find(x=>x.id===m.who)||{n:'Agence'}).n):esc(c.first)} · ${ago(m.at)}</small></div>`).join('')||'<p style="color:var(--mute)">Aucun message.</p>'}</div><form class="cin" id="dmf"><input id="dmi" placeholder="Répondre à ${esc(c.first)}…" autocomplete="off" aria-label="Réponse"><button class="btn">Envoyer</button></form>`,
-   log:`<ul class="feed">${A.st().activity.filter(a=>a.tripId===t.id).map(a=>`<li><span>${esc(a.text)}<small>${ago(a.at)}</small></span></li>`).join('')}${A.st().emails.filter(e=>e.tripId===t.id).map(e=>`<li><span>Email « ${esc(A.MAILS[e.kind][0])} »<small>${ago(e.at)}</small></span></li>`).join('')}</ul>`};
+VIEWS.me=()=>{const s=A.st(),mine=s.trips.filter(t=>t.advisor===me.id),act=mine.filter(t=>t.status!=='termine'),T=todos(me.id),vol=act.reduce((a,t)=>a+t.total,0),due=act.reduce((a,t)=>a+t.total-A.paid(t),0),log=s.activity.filter(a=>a.who===me.id).slice(0,14);
+  const ag=agendaItems(0,75).filter(e=>e.m&&e.m.id===me.id).slice(0,6);
+  return `<section class="mh">${mono(me,'xl dk',true)}<div><span class="lbl" style="color:#9fb8ea">Mon espace</span><h2>${esc(me.n)}<em>, votre journée</em></h2><p>${T.length?`${plural(T.length,'chose')} à faire sur vos dossiers.`:'Rien en attente sur vos dossiers.'}</p></div>
+   <div class="ms"><div><small>Dossiers</small><span class="fig">${act.length}</span></div><div><small>Volume</small>${money(vol)}</div><div><small>À encaisser</small>${money(due)}</div></div></section>
+  <div class="g-home"><div class="col2">
+   <section class="card"><div class="card-h"><div><span class="lbl">Mes tâches</span><h3>À faire <em>pour moi</em></h3></div></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Aucune tâche sur vos dossiers.</div>`}</section>
+   <section class="card"><div class="card-h"><div><span class="lbl">Mes dossiers</span><h3>${plural(act.length,'voyage')} <em>en cours</em></h3></div></div><div class="mtrips">${act.map(tcHTML).join('')||`<div class="empty">${ic('trips')}Aucun dossier ne vous est attribué.</div>`}</div></section>
+  </div><div class="col2">
+   <section class="card"><div class="card-h"><div><span class="lbl">Mon agenda</span><h3>Prochaines <em>dates</em></h3></div><button class="btn t s" data-go="int">Outlook ${ic('arrow','s')}</button></div>${ag.map(e=>`<div class="task"><span class="ti ${e.tone}">${ic(e.i)}</span><div><b>${esc(e.t)}</b><span>${fmtDS(e.d)} · ${esc(e.s)}</span></div></div>`).join('')||`<div class="empty">${ic('cal')}Rien de prévu.</div>`}</section>
+   <section class="card"><div class="card-h"><div><span class="lbl">Mon activité</span><h3>Ce que <em>j'ai fait</em></h3></div></div><ul class="feed">${log.map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Vos actions apparaîtront ici.</div>`}</ul></section>
+  </div></div>`};
+
+const COLS=[['demande','Demandes'],['devis','Devis envoyés'],['signe','Signés'],['acompte','Acompte reçu'],['solde','Soldés']];
+const tcHTML=t=>{const c=A.client(t.clientId),m=member(t.advisor),last=t.messages[t.messages.length-1];
+  const flag=t.callback?'<span class="pill r">Rappel</span>':last&&last.from==='client'?'<span class="pill w">Message</span>':`<span class="pill n">${plural(t.pax.g+(t.pax.n||0),'pers.','pers.')}</span>`;
+  return `<button class="tc" data-open="${t.id}" draggable="true" data-drag="${t.id}"><div class="ph"><img src="img/${esc(t.img)}.webp" alt="" loading="lazy" draggable="false"><span class="lc">${esc(A.DEST[t.dest].n)} · ${fmtDS(t.start)}</span></div><div class="bd">${mono(m)}<h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits</p><div class="ft">${money(t.total)}${flag}</div></div></button>`};
+VIEWS.trips=()=>{const s=A.st(),f=t=>pipeF==='all'||t.advisor===pipeF;
+  return `<div class="bar"><div class="chips"><button class="chip" data-pf="all" aria-pressed="${pipeF==='all'}">Toute l'équipe</button>${team().map(m=>`<button class="chip" data-pf="${m.id}" aria-pressed="${pipeF===m.id}">${mono(m)}${esc(m.n)}</button>`).join('')}</div><span class="sp"></span><span class="mute sm">${MOB()?'Touchez un dossier pour l\'ouvrir':'Glissez une carte pour changer d\'étape'}</span></div>
+  <div class="pipe">${COLS.map(([k,l])=>{const ts=s.trips.filter(t=>t.status===k&&f(t)).sort((a,b)=>a.start<b.start?-1:1);return `<div class="col" data-col="${k}"><div class="col-h"><b>${l}</b><span>${ts.length}</span></div><p class="col-s">${eur(ts.reduce((a,t)=>a+t.total,0))}</p>${ts.map(tcHTML).join('')}</div>`}).join('')}</div>
+  <section class="card passe"><div class="card-h"><div><span class="lbl">Sur place et rentrés</span><h3>En voyage <em>et terminés</em></h3></div></div>${s.trips.filter(t=>(t.status==='termine'||t.status==='voyage')&&f(t)).map(t=>{const c=A.client(t.clientId);return `<div class="task"><span class="ti">${ic('flag')}</span><div><b>${esc(cname(c))}</b><span>${esc(t.hotel)} · ${fmtD(t.start)} · ${esc(A.SL[t.status])}</span></div>${mono(member(t.advisor),'xs')}<button class="btn g s" data-open="${t.id}">Ouvrir</button></div>`}).join('')||`<div class="empty">${ic('flag')}Aucun pour l'instant.</div>`}</section>`};
+
+VIEWS.clients=()=>{const s=A.st(),q=cq.toLowerCase(),L=s.clients.filter(c=>!q||(cname(c)+' '+c.email+' '+(c.city||'')).toLowerCase().includes(q)).sort((a,b)=>a.since<b.since?1:-1);
+  return `<div class="bar"><label class="srch">${ic('search','s')}<input data-k="cq" id="cq" placeholder="Rechercher un client" value="${esc(cq)}" aria-label="Rechercher un client"></label><span class="sp"></span><span class="mute sm">${plural(s.clients.length,'client')}</span></div>
+  <div class="cls">${L.map(c=>{const ts=A.tripsOf(c.id),cur=ts.filter(t=>t.status!=='termine'),v=ts.reduce((a,t)=>a+t.total,0),nx=cur[0];return `<button class="clc" data-client="${c.id}"><div class="top2">${cmono(c,'lg')}<div><h4>${esc(cname(c))}</h4><p class="mute sm">${esc(c.city||'')}${c.idx?' · index '+esc(c.idx):''}${c.group?' · groupe':''}</p></div></div>
+   <p class="sm" style="margin-top:14px;color:var(--mute)">${nx?`${esc(nx.hotel)} · ${esc(A.SL[nx.status])}`:'Aucun voyage en cours'}</p>
+   <div class="meta"><div><span class="lbl m">${plural(ts.length,'voyage')}</span>${money(v)}</div><span class="mute sm">${c.confirmed?'Email confirmé · ':''}client ${since(c.since)}</span></div></button>`}).join('')||`<div class="empty">${ic('clients')}Aucun client trouvé.</div>`}</div>`};
+
+/* offres */
+const IMGS=['penina','monterei','anahita','constance','maurice','kclub','druids','wnavarino','navarino','albatros','samanah','deauville','termegarda','marbella','couple','hero'];
+const CATS=[['soleil','Soleil d\'hiver'],['monde','Bout du monde'],['links','Links'],['douceur','Douceur de vivre'],['weekend','Week-end']];
+const sofHTML=o=>{const D=A.DEST[o.dest]||{};return `<div class="sof ${o.published?'':'off'}"><div class="ph"><img src="img/${esc(o.img)}.webp" alt="">${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}<div class="pr"><div><small>${o.nights} nuits, dès</small><b>${nf(o.price)} €</b></div><span>${ic('arrow','s')}</span></div></div><p class="loc">${[D.country,(o.place||'').split(',')[0]].filter(Boolean).map(esc).join(' · ')}</p><h3>${esc(o.name)}</h3><p>${esc(o.golf)} · ${esc(o.board)}</p></div>`};
+VIEWS.offers=()=>{const s=A.st();if(offSel){const o=s.offers.find(x=>x.id===offSel);if(o)return offEd(o);offSel=null}
+  const q=oq.toLowerCase(),L=s.offers.filter(o=>!q||(o.name+' '+o.place).toLowerCase().includes(q)),pub=s.offers.filter(o=>o.published).length;
+  return `<div class="bar"><label class="srch">${ic('search','s')}<input data-k="oq" id="oq" placeholder="Rechercher une offre" value="${esc(oq)}" aria-label="Rechercher une offre"></label><span class="sp"></span><span class="mute sm">${pub} en ligne sur ${s.offers.length}</span><button class="btn" data-act="newoffer">${ic('plus','s')}Nouvelle offre</button></div>
+  <div class="callout" style="margin-bottom:18px"><span class="cmark" style="width:40px;height:40px;border-radius:12px">${ic('spark')}</span><div style="flex:1"><b>Claude peut aussi importer vos offres depuis un site partenaire.</b><p>Donnez-lui le lien de la page partenaire : il crée ou met à jour les offres ici (outil <code>importer_offres</code>), et le site suit aussitôt.</p></div><button class="btn g s" data-ask="Importe les offres de notre site partenaire et mets à jour le Studio">Demander à Claude</button></div>
+  <div class="ofs">${L.map(o=>`<button class="ofc ${o.published?'':'off'}" data-offer="${o.id}"><div class="ph"><img src="img/${esc(o.img)}.webp" alt="" loading="lazy"><span class="pill ${o.published?'ok':'n'}">${o.published?'En ligne':'Brouillon'}</span></div><div class="bd"><span class="loc">${esc((A.DEST[o.dest]||{}).n||'')}</span><h4>${esc(o.name)}</h4><p>${o.nights} nuits · ${esc(o.golf)} · ${esc(o.board)}</p><div class="ft"><div><small>dès, par personne</small>${money(o.price)}</div><span class="mute sm">${o.until?'jusqu\'au '+fmtD(o.until):''}</span></div></div></button>`).join('')}<button class="ofc new" data-act="newoffer"><div>${ic('plus')}<b>Nouvelle offre</b><p>Hôtel, nuits, green fees, prix</p></div></button></div>`};
+const fld=(o,f,label,cls,html)=>{const t=/^<(input|select|textarea)/.test(html)?'label':'div';return `<${t} class="field ${cls}"><span>${label}</span>${html}</${t}>`};
+const inp=(o,f,type='text',extra='')=>`<input class="inp ${type==='number'?'n':''}" type="${type}" data-of="${f}" data-k="of-${o.id}-${f}" value="${esc(o[f]??'')}" ${extra}>`;
+function offEd(o){return `<div class="bar"><button class="btn g s" data-act="offback">${ic('back','s')}Toutes les offres</button><span class="sp"></span>
+   <label class="chip" style="gap:10px">${o.published?'En ligne sur le site':'Brouillon'}<input class="sw" type="checkbox" data-of="published" data-k="of-${o.id}-pub" ${o.published?'checked':''} aria-label="Publiée sur le site"></label>
+   <button class="btn g s" data-act="dupoffer">${ic('dup','s')}Dupliquer</button><button class="btn g s d" data-act="deloffer">${ic('trash','s')}Supprimer</button></div>
+  <div class="ofed"><section class="card"><div class="frm">
+   ${fld(o,'name','Nom de l\'hôtel','c4',inp(o,'name'))}${fld(o,'stars','Étoiles','c2',`<div class="stars" role="group" aria-label="Étoiles">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" aria-pressed="${n<=(o.stars||0)}" aria-label="${n} étoile${n>1?'s':''}">${ic('star','l')}</button>`).join('')}</div>`)}
+   ${fld(o,'dest','Destination','c3',`<select class="inp" data-of="dest" data-k="of-${o.id}-dest">${Object.entries(A.DEST).map(([k,d])=>`<option value="${k}" ${o.dest===k?'selected':''}>${esc(d.n)}, ${esc(d.country)}</option>`).join('')}</select>`)}
+   ${fld(o,'place','Lieu affiché','c3',inp(o,'place','text','placeholder="Ville, pays"'))}
+   ${fld(o,'url','Lien de l\'hôtel','c6',`<div style="display:flex;gap:8px">${inp(o,'url','url','placeholder="https://" aria-label="Lien de l\'hôtel"')}${o.url?`<a class="btn g" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('ext','s')}Voir l'hôtel</a>`:''}</div>`)}
+   ${fld(o,'price','Prix par personne (€)','c2',inp(o,'price','number','min="0" step="5"'))}
+   ${fld(o,'nights','Nuits','c2',`<div class="stp"><button type="button" data-step="-1" aria-label="Une nuit de moins">${ic('minus','s')}</button><input type="number" min="1" max="30" data-of="nights" data-k="of-${o.id}-nights" value="${o.nights}" aria-label="Nuits"><button type="button" data-step="1" aria-label="Une nuit de plus">${ic('plus','s')}</button></div>`)}
+   ${fld(o,'flights','Vols inclus','c2',`<div style="display:flex;align-items:center;gap:10px;height:44px"><input class="sw" type="checkbox" data-of="flights" data-k="of-${o.id}-fl" ${o.flights?'checked':''} aria-label="Vols inclus"><em class="sm mute" style="font-style:normal">${o.flights?'Oui':'Non'}</em></div>`)}
+   ${fld(o,'golf','Golf','c3',inp(o,'golf','text','placeholder="5 green fees"'))}${fld(o,'board','Pension','c3',inp(o,'board','text','placeholder="Logement et petit-déjeuner"'))}
+   ${fld(o,'tag','Étiquette sur la photo','c3',inp(o,'tag','text','placeholder="Nouveauté"'))}${fld(o,'cat','Rubrique du site','c3',`<select class="inp" data-of="cat" data-k="of-${o.id}-cat">${CATS.map(c=>`<option value="${c[0]}" ${o.cat===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select>`)}
+   ${fld(o,'from','Valable du','c3',inp(o,'from','date'))}${fld(o,'until','Jusqu\'au','c3',inp(o,'until','date'))}
+   ${fld(o,'inclus','Ce qui est inclus','c6',`<textarea class="inp" data-of="inclus" data-k="of-${o.id}-inclus" rows="2">${esc(o.inclus||'')}</textarea>`)}
+   ${fld(o,'description','Description','c6',`<textarea class="inp" data-of="description" data-k="of-${o.id}-desc" rows="4" placeholder="Ce qui rend ce séjour unique, en deux ou trois phrases.">${esc(o.description||'')}</textarea>`)}
+   ${fld(o,'img','Photo','c6',`<div class="imgs">${IMGS.map(i=>`<button type="button" data-img="${i}" aria-pressed="${o.img===i}" aria-label="Photo ${i}"><img src="img/${i}.webp" alt="" loading="lazy"></button>`).join('')}</div>`)}
+  </div></section>
+  <aside class="pv"><span class="lbl">Aperçu sur le site</span><div id="pv" style="margin-top:14px">${sofHTML(o)}</div><p class="note">${ic('eye','s')}<span>${o.published?'Visible maintenant dans la rubrique des offres du site.':'Brouillon : invisible sur le site tant que l\'offre n\'est pas publiée.'}</span></p>
+   <div class="callout" style="margin-top:16px"><span style="color:#c2643f">${ic('spark')}</span><div><p>Avec Claude : « Passe ${esc(o.name)} à ${nf(o.price+50)} € et ajoute une nuit. » Le Studio et le site se mettent à jour ensemble.</p></div></div></aside></div>`}
+
+/* factures et devis */
+function docList(){const s=A.st(),D=[];
+  s.trips.forEach(t=>{const c=A.client(t.clientId);if(!c)return;const rem=t.total-A.paid(t);
+    if(t.status!=='demande')D.push({t,c,ty:'devis',n:t.id.replace('AGE','DV'),d:t.created,amt:t.total,st:t.signed?['ok','Signé']:['w','À signer']});
+    if(['signe','acompte','solde','voyage','termine'].includes(t.status))D.push({t,c,ty:'facture',n:t.id.replace('AGE','FA'),d:(t.signed&&t.signed.at)||t.created,amt:t.total,rem,st:rem<=0?['ok','Acquittée']:A.paid(t)>0?['w','Reste '+eur(rem)]:['r','À régler']});
+    if(['solde','voyage','termine'].includes(t.status)){const lp=t.payments[t.payments.length-1];D.push({t,c,ty:'carnet',n:t.id,d:lp?lp.at:t.created,amt:null,st:['b','Envoyé']})}});
+  return D.sort((a,b)=>a.d<b.d?1:-1)}
+const DTY={devis:['Devis','contract',''],facture:['Facture','invoice','f'],carnet:['Carnet','book','c']};
+function linesOf(t){return (t.invoiceLines||A.quote(t).lines).map(l=>[...l])}
+function editorHTML(t){const L=linesOf(t);return `<table class="ed"><thead><tr><th>Prestation</th><th>Qté</th><th>Prix unitaire</th><th style="text-align:right">Total</th><th></th></tr></thead><tbody>${L.map((l,k)=>`<tr><td class="l"><input class="inp" data-l="${k}" data-f="0" data-t="${t.id}" data-k="l-${t.id}-${k}-0" value="${esc(l[0])}" aria-label="Prestation"><div class="d"><input class="inp" data-l="${k}" data-f="1" data-t="${t.id}" data-k="l-${t.id}-${k}-1" value="${esc(l[1]||'')}" placeholder="Détail (facultatif)" aria-label="Détail"></div></td><td class="q"><input class="inp n" type="number" min="0" data-l="${k}" data-f="2" data-t="${t.id}" data-k="l-${t.id}-${k}-2" value="${l[2]}" aria-label="Quantité"></td><td class="p"><input class="inp n" type="number" min="0" step="5" data-l="${k}" data-f="3" data-t="${t.id}" data-k="l-${t.id}-${k}-3" value="${l[3]}" aria-label="Prix unitaire"></td><td class="tt">${eur(l[2]*l[3])}</td><td class="x"><button class="btn t ib" data-dell="${k}" data-t="${t.id}" aria-label="Supprimer la ligne">${ic('trash','s')}</button></td></tr>`).join('')}</tbody></table>
+  <div class="ed-f"><button class="btn g s" data-addl="${t.id}">${ic('plus','s')}Ajouter une ligne</button>${t.invoiceLines?`<button class="btn t s" data-resetl="${t.id}">${ic('refresh','s')}Revenir au calcul automatique</button>`:''}<div class="tot"><span class="lbl m">Total TTC</span>${money(L.reduce((a,l)=>a+l[2]*l[3],0))}</div></div>`}
+const pdfURL=(t,ty)=>`doc.html?ref=${encodeURIComponent(t.id)}&type=${ty}`;
+VIEWS.docs=()=>{const s=A.st();
+  const head=`<div class="bar"><div class="seg"><button data-dtab="docs" aria-pressed="${docTab==='docs'}">${ic('docs','s')}Documents</button><button data-dtab="pay" aria-pressed="${docTab==='pay'}">${ic('card','s')}Encaissements</button></div><span class="sp"></span>${docTab==='docs'?`<div class="chips">${[['all','Tous'],['devis','Devis'],['facture','Factures'],['carnet','Carnets'],['due','À régler']].map(f=>`<button class="chip" data-df="${f[0]}" aria-pressed="${docF===f[0]}">${f[1]}</button>`).join('')}</div>`:''}</div>`;
+  if(docTab==='pay'){const P=s.trips.flatMap(t=>t.payments.map(p=>({...p,t}))).sort((a,b)=>a.at<b.at?1:-1),due=s.trips.filter(t=>t.status==='acompte'||t.status==='signe').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1);
+    return head+`<div class="docs"><section class="card scroll"><div class="card-h"><div><span class="lbl">Reçus</span><h3>Encaissements</h3></div>${money(P.reduce((a,p)=>a+p.amount,0))}</div><table class="tb2 rsp"><thead><tr><th>Date</th><th>Client</th><th class="hm">Type</th><th class="r">Montant</th></tr></thead><tbody>${P.map(p=>`<tr class="cl" data-open="${p.t.id}"><td class="hm">${fmtD(p.at.slice(0,10))}</td><td><div class="who">${cmono(A.client(p.t.clientId),'sm')}<div><b>${esc(cname(A.client(p.t.clientId)))}</b><span>${p.kind==='acompte'?'Acompte':'Solde'} · ${esc(p.method)} · ${fmtD(p.at.slice(0,10))}</span></div></div></td><td class="hm">${p.kind==='acompte'?'Acompte':'Solde'}</td><td class="r">${money(p.amount)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Aucun encaissement.</td></tr>'}</tbody></table></section>
+    <section class="card"><div class="card-h"><div><span class="lbl">Échéances</span><h3>À <em>venir</em></h3></div></div>${due.map(t=>{const c=A.client(t.clientId),amt=t.status==='signe'?Math.round(t.total*.3):t.total-A.paid(t);return `<div class="task"><span class="ti ${daysTo(A.dueDate(t))<15?'w':''}">${ic(t.status==='signe'?'euro':'wallet')}</span><div><b>${esc(cname(c))} · ${eur(amt)}</b><span>${t.status==='signe'?'Acompte, devis signé':'Solde avant le '+fmtD(A.dueDate(t))}</span></div><button class="btn g s" data-todo="remind" data-id="${t.id}">Relancer</button><button class="btn s" data-payk="${t.status==='signe'?'acompte':'solde'}" data-id="${t.id}">Reçu</button></div>`}).join('')||`<div class="empty">${ic('check')}Rien en attente.</div>`}</section></div>`}
+  let D=docList();if(docF==='due')D=D.filter(d=>d.ty==='facture'&&d.rem>0);else if(docF!=='all')D=D.filter(d=>d.ty===docF);
+  if(!docSel||!D.some(d=>d.t.id+'|'+d.ty===docSel))docSel=D[0]?D[0].t.id+'|'+D[0].ty:null;
+  const cur=D.find(d=>d.t.id+'|'+d.ty===docSel);
+  return head+`<div class="docs"><section class="card scroll" style="padding:14px 10px"><table class="tb2 rsp"><thead><tr><th>Document</th><th class="r">Montant</th><th class="r">Statut</th></tr></thead><tbody>${D.map(d=>`<tr class="cl" data-doc="${d.t.id}|${d.ty}" aria-current="${d.t.id+'|'+d.ty===docSel}"><td><div class="who"><span class="dt-ty ${DTY[d.ty][2]}">${ic(DTY[d.ty][1],'s')}</span><div><b>${DTY[d.ty][0]} ${esc(d.n)}</b><span>${esc(cname(d.c))} · ${fmtD(d.d.slice(0,10))}</span></div></div></td><td class="r">${d.amt!=null?money(d.amt):'<span class="mute">—</span>'}</td><td class="r"><span class="pill ${d.st[0]}">${esc(d.st[1])}</span></td></tr>`).join('')||`<tr><td colspan="4"><div class="empty">${ic('docs')}Aucun document.</div></td></tr>`}</tbody></table></section>
+  ${cur?`<section class="dpv"><div class="dpv-h"><div><span class="lbl">${DTY[cur.ty][0]} · ${esc(cname(cur.c))}</span><h3 style="font-size:26px;margin-top:4px">${esc(cur.n)}</h3></div>
+    <a class="btn" href="${pdfURL(cur.t,cur.ty)}" target="_blank" rel="noopener">${ic('download','s')}Télécharger en PDF</a>${cur.ty!=='carnet'?`<button class="btn g" data-act="docedit" aria-pressed="${docEdit}">${ic('pen','s')}${docEdit?'Terminer':'Modifier les lignes'}</button>`:''}<button class="btn g ib" data-open="${cur.t.id}" title="Ouvrir le dossier" aria-label="Ouvrir le dossier">${ic('trips','s')}</button></div>
+    ${cur.ty==='facture'&&cur.rem>0?`<div class="callout" style="margin-bottom:14px"><span style="color:var(--warn)">${ic('wallet')}</span><div style="flex:1"><b>Reste ${eur(cur.rem)} à régler</b><p>${A.paid(cur.t)?'Acompte reçu. ':''}Échéance du solde : ${fmtD(A.dueDate(cur.t))}.</p></div><button class="btn g s" data-todo="remind" data-id="${cur.t.id}">Relancer</button><button class="btn s" data-payk="${A.paid(cur.t)?'solde':'acompte'}" data-id="${cur.t.id}">${A.paid(cur.t)?'Solde reçu':'Acompte reçu'}</button></div>`:''}
+    ${docEdit&&cur.ty!=='carnet'?`<div class="card" style="margin-bottom:14px"><p class="mute sm" style="margin-bottom:12px">Chaque modification met à jour la facture et le devis dans l'espace du client.</p>${editorHTML(cur.t)}</div>`:''}
+    <div class="paper">${A.doc(cur.t,cur.ty)}</div></section>`:''}</div>`};
+
+VIEWS.mail=()=>{const s=A.st(),E=s.emails.slice(0,60);if(!mailSel||!E.find(e=>e.id===mailSel))mailSel=E[0]&&E[0].id;const cur=E.find(e=>e.id===mailSel);
+  const MI={bienvenue:'user',demande:'mail',devis:'contract',signe:'check',acompte:'euro',relance:'bell',solde:'wallet',carnet:'book',avis:'star'};
+  return `<div class="ml"><section class="card mlist">${E.map(e=>{const c=A.client(e.clientId);return `<button class="mi" data-mail="${e.id}" aria-current="${e.id===mailSel}"><span class="ti">${ic(MI[e.kind]||'mail','s')}</span><div><b>${esc((A.MAILS[e.kind]||['Email'])[0])}</b><span>${esc(cname(c))} · ${ago(e.at)}</span></div></button>`}).join('')||`<div class="empty">${ic('mail')}Aucun email envoyé.</div>`}</section>
+  <section class="mprev">${cur?A.emailHTML(cur):''}</section></div>`};
+
+/* équipe et journal */
+VIEWS.team=()=>{const s=A.st(),T=team();
+  const head=`<div class="bar"><div class="seg"><button data-ttab="members" aria-pressed="${teamTab==='members'}">${ic('team','s')}Membres</button><button data-ttab="journal" aria-pressed="${teamTab==='journal'}">${ic('clock','s')}Journal</button></div><span class="sp"></span><button class="btn" data-act="invite">${ic('plus','s')}Inviter un membre</button></div>`;
+  if(teamTab==='members')return head+`<div class="team">${T.map(m=>{const mine=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine'),la=s.activity.find(a=>a.who===m.id),n=s.activity.filter(a=>a.who===m.id).length;
+    return `<button class="mem" data-jp="${m.id}">${me.id===m.id?'<span class="pill b you">Vous</span>':''}${mono(m,'lg',true)}<h4>${esc(m.n)}</h4><p class="mute sm">${m.email?esc(m.email):online(m)?'En ligne':'Hors ligne'}${m.invited?' · invité·e '+ago(m.invited):''}</p>
+     <div class="st2"><div><span class="fig">${mine.length}</span><small>${mine.length>1?'dossiers':'dossier'}</small></div><div>${money(mine.reduce((a,t)=>a+t.total,0))}<small>en charge</small></div></div><p class="la">${la?`${esc(la.text)} · ${ago(la.at)}`:'Pas encore d\'action.'}</p></button>`}).join('')}<button class="mem inv" data-act="invite"><div>${ic('plus')}<b>Inviter un membre</b><p class="sm">Prénom et email, c'est tout.</p></div></button></div>
+   <div class="callout" style="margin-top:18px"><span style="color:#c2643f">${ic('spark')}</span><div style="flex:1"><b>Chaque membre a sa propre adresse Claude.</b><p>Ce que Claude fait est signé à son prénom dans le journal (« Sophie via Claude »).</p></div><button class="btn g s" data-go="claude">Connecter Claude</button></div>`;
+  let L=s.activity.slice();if(jfP!=='all')L=L.filter(a=>jfP==='clients'?(a.who||'').startsWith('client:'):a.who===jfP);if(jfC!=='all')L=L.filter(a=>chanOf(a)===jfC);
+  let lastD='';const rows=L.slice(0,80).map(a=>{const d=a.at.slice(0,10),h=d!==lastD?`<li class="day" style="display:block;border:0">${d===iso(today())?'Aujourd\'hui':d===iso(addDays(today(),-1))?'Hier':longDate(new Date(a.at))}</li>`:'';lastD=d;return h+feedHTML(a)}).join('');
+  return head+`<section class="card"><div class="jf"><div class="chips"><button class="chip" data-jp="all" aria-pressed="${jfP==='all'}">Tout le monde</button>${T.map(m=>`<button class="chip" data-jp="${m.id}" aria-pressed="${jfP===m.id}">${mono(m)}${esc(m.n)}</button>`).join('')}<button class="chip" data-jp="clients" aria-pressed="${jfP==='clients'}">Clients</button></div>
+   <div class="chips"><button class="chip" data-jc="all" aria-pressed="${jfC==='all'}">Tous les canaux</button>${Object.entries(CHAN).map(([k,v])=>`<button class="chip" data-jc="${k}" aria-pressed="${jfC===k}">${ic(v[1],'s')}${v[0]}</button>`).join('')}</div></div>
+   <ul class="feed">${rows||`<div class="empty">${ic('clock')}Aucune action pour ce filtre.</div>`}</ul></section>`};
+
+/* Claude */
+const TOOLS_R=['tableau_de_bord','rechercher','lister_reservations','voir_voyage','voir_client','estimer_prix','lister_offres','activite_recente'],TOOLS_W=['creer_devis','modifier_voyage','modifier_facture','changer_statut','enregistrer_paiement','envoyer_message','relancer_solde','creer_client','modifier_client','publier_offre','modifier_prix','importer_offres'];
+const SUGG=['Résume-moi la journée','Trouve la facture de Claire Martin','Ajoute un green fee à la facture de Claire Martin','Quels soldes dois-je relancer ?','Passe Druids Glen à 1 290 €','Réponds à Julien Roche que l\'Île aux Cerfs est confirmée'];
+function loadMcp(){if(mcpTeam!==null||!(A.live&&A.live.on))return;mcpTeam='loading';let k='';try{k=localStorage.getItem('age.live.key')||''}catch(e){}
+  fetch('https://sdeaihcpcqbqxrrbrxmx.supabase.co/functions/v1/agolfing-mcp/api/team?key='+encodeURIComponent(k),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{mcpTeam=Array.isArray(j)?j:(j&&j.team)||[];if(view==='claude')render()}).catch(()=>{mcpTeam='error';if(view==='claude')render()})}
+function addrHTML(){const lv=A.live&&A.live.on;if(lv)loadMcp();
+  return `<div class="addr">${team().map(m=>{const r=Array.isArray(mcpTeam)?mcpTeam.find(x=>x.id===m.id):null;
+   return `<div>${mono(m,'sm')}<div><b>${esc(m.n)}${me.id===m.id?' · vous':''}</b>${r&&r.mcp_url?`<code>${esc(r.mcp_url)}</code>`:`<span class="na">${!lv?'Disponible dans la version en direct':mcpTeam==='loading'?'Chargement…':'Adresse à créer par l\'administrateur'}</span>`}</div>${r&&r.mcp_url?`<button class="btn g s" data-copy="${esc(r.mcp_url)}">${ic('copy','s')}Copier</button>`:''}</div>`}).join('')}</div>`}
+VIEWS.claude=()=>{const lv=A.live&&A.live.on;
+  return `<div class="cl-g"><section class="card"><div class="cl-h"><span class="cmark">${ic('spark')}</span><div style="flex:1"><h3>Claude, relié <em>à l'agence</em></h3><span class="pill ${lv?'ok':'ai'}" style="margin-top:6px">${lv?'Connecteur MCP en direct':'Démonstration : agit sur les données de démo'}</span></div></div>
+   <div class="conv" id="conv"><div class="cm c">Bonjour ${esc(me.n)}. Je vois les réservations, les clients, les offres, les factures et les emails de l'agence. Demandez-moi ce que vous voulez, en français.</div>${chat.join('')}</div>
+   <div class="sugg" id="sugg">${SUGG.map(x=>`<button>${esc(x)}</button>`).join('')}</div>
+   <form class="cbox" id="cf"><input class="inp" id="cqi" data-k="claude-q" placeholder="Demander à Claude…" autocomplete="off" aria-label="Demander à Claude"><button class="btn" aria-label="Envoyer">${ic('send','s')}</button></form></section>
+  <div class="col2"><section class="card"><div class="card-h"><div><span class="lbl">Connecter Claude</span><h3>En quatre <em>étapes</em></h3></div></div>
+   <ol class="guide"><li><div><b>Ouvrez Claude</b><p>Sur claude.ai ou dans l'application Claude, sur ordinateur ou sur téléphone, avec votre propre compte.</p></div></li>
+   <li><div><b>Ajoutez un connecteur personnalisé</b><div class="path"><span>Paramètres</span>${ic('right','s')}<span>Connecteurs</span>${ic('right','s')}<span>Ajouter un connecteur personnalisé</span></div><p style="margin-top:8px">Nom : « A Golfing Experience ». Sur un abonnement Team, c'est le propriétaire de l'organisation qui l'ajoute.</p></div></li>
+   <li><div><b>Collez votre adresse personnelle</b><p>Chaque membre a la sienne : ce que Claude fait est signé à votre prénom dans le journal.</p>${addrHTML()}</div></li>
+   <li><div><b>Autorisez, puis demandez</b><p>Validez l'accès, activez le connecteur dans la conversation (menu des outils), et parlez normalement.</p></div></li></ol>
+   <p class="mute sm" style="margin-top:6px">Un nouveau membre ? Invitez-le dans <button class="btn t s" data-go="team" style="height:26px;padding:0 6px">Équipe</button>, puis il suit ces quatre étapes.</p></section>
+   <section class="card"><div class="card-h"><div><span class="lbl">Exemples</span><h3>Ce que l'on <em>demande</em></h3></div></div><div class="ex"><p>« Trouve la facture de Claire Martin et envoie-moi le PDF. »</p><p>« Importe les offres du site partenaire et publie celles d'Irlande. »</p><p>« Prépare le devis du Golf Club des Monts d'Or, 16 joueurs, 4 nuits au K Club. »</p></div></section>
+   <section class="card"><div class="card-h"><div><span class="lbl">Outils du connecteur</span><h3>${TOOLS_R.length+TOOLS_W.length} <em>outils</em></h3></div></div><p class="mute sm" style="margin-bottom:10px">Lecture</p><div class="tools">${TOOLS_R.map(x=>`<code>${x}</code>`).join('')}</div><p class="mute sm" style="margin:14px 0 10px">Écriture, toujours tracée dans le journal</p><div class="tools">${TOOLS_W.map(x=>`<code class="${x==='importer_offres'?'n':''}">${x}</code>`).join('')}</div></section></div></div>`};
+
+/* intégrations */
+function agendaItems(off,len=7){const s=A.st(),from=addDays(today(),off),to=addDays(from,len),E=[];const inR=d=>{const x=parse(d);return x>=from&&x<to};
+  s.trips.forEach(t=>{const c=A.client(t.clientId),m=member(t.advisor);if(!c)return;
+    if(t.status!=='termine'&&inR(t.start))E.push({d:t.start,i:'plane',tone:'b',t:`Départ · ${cname(c)}`,s:`${t.hotel}`,m,id:t.id,h:'08:00'});
+    const back=iso(addDays(parse(t.start),t.nights));if(t.status!=='termine'&&inR(back))E.push({d:back,i:'home',tone:'',t:`Retour · ${cname(c)}`,s:t.hotel,m,id:t.id,h:'18:00'});
+    if(t.callback){const d=/demain/i.test(t.callback.slot)?iso(addDays(parse(t.callback.at.slice(0,10)),1)):t.callback.at.slice(0,10);if(inR(d))E.push({d,i:'phone',tone:'r',t:`Rappel · ${cname(c)}`,s:t.callback.slot,m,id:t.id,h:/matin/i.test(t.callback.slot)?'09:30':'14:30'})}
+    if(t.status==='acompte'&&inR(A.dueDate(t)))E.push({d:A.dueDate(t),i:'wallet',tone:'w',t:`Échéance du solde · ${cname(c)}`,s:eur(t.total-A.paid(t)),m,id:t.id,h:'10:00'})});
+  return E.sort((a,b)=>(a.d+a.h)<(b.d+b.h)?-1:1)}
+const MS4='<span class="ms4"><i style="background:#f25022"></i><i style="background:#7fba00"></i><i style="background:#00a4ef"></i><i style="background:#ffb900"></i></span>';
+VIEWS.int=()=>{const s=A.st(),lv=A.live&&A.live.on,mon=addDays(today(),-((today().getDay()+6)%7)+wkOff*7),off=Math.round((mon-today())/864e5),E=agendaItems(off,7).filter(e=>pipeF==='all'||e.m&&e.m.id===pipeF);
+  const days=[...Array(7)].map((_,k)=>addDays(mon,k));const ex=s.trips.filter(t=>t.status!=='demande').slice(0,3);
+  return `<p class="mute" style="max-width:720px;margin-bottom:20px">L'agence travaille sous Microsoft 365. Une fois branché, chaque membre retrouve ses départs, ses rappels et ses échéances dans son propre agenda Outlook, et chaque dossier a son classeur dans SharePoint. Claude lit le Drive de l'agence de son côté.</p>
+  <div class="int">
+   <section class="itg"><div class="itg-h"><span class="logo-t">${ic('cal','l')}</span><div><h4>Outlook <em>Calendar</em></h4><span class="pill w">À connecter</span></div>${MS4}</div><p>Un agenda par membre, rempli tout seul depuis le Studio.</p><ul><li>${ic('plane','s')}Départs et retours de ses clients</li><li>${ic('phone','s')}Rappels demandés sur le site</li><li>${ic('wallet','s')}Échéances d'acompte et de solde</li></ul><button class="btn g s" data-act="ms" data-what="Outlook">${ic('lock','s')}Connecter avec Microsoft 365</button></section>
+   <section class="itg"><div class="itg-h"><span class="logo-t">${ic('cloud','l')}</span><div><h4>OneDrive <em>et SharePoint</em></h4><span class="pill w">À connecter</span></div>${MS4}</div><p>Les devis, factures et carnets rangés dans un dossier par client, à chaque version.</p><ul><li>${ic('folder','s')}Un classeur par dossier de voyage</li><li>${ic('docs','s')}PDF déposés à chaque envoi</li><li>${ic('team','s')}Partagé avec toute l'équipe</li></ul><button class="btn g s" data-act="ms" data-what="SharePoint">${ic('lock','s')}Connecter avec Microsoft 365</button></section>
+   <section class="itg"><div class="itg-h"><span class="logo-t" style="color:#c2643f;background:#fbf1ec;box-shadow:none">${ic('spark','l')}</span><div><h4>Claude <em>(MCP)</em></h4><span class="pill ${lv?'ok':'ai'}">${lv?'Connecté':'Version démo'}</span></div></div><p>Le connecteur « A Golfing Experience » : Claude lit et modifie les mêmes données que le Studio.</p><ul><li>${ic('key','s')}Une adresse personnelle par membre</li><li>${ic('clock','s')}Chaque action signée dans le journal</li><li>${ic('cloud','s')}Le Drive de l'agence, côté Claude</li></ul><button class="btn s" data-go="claude">${ic('arrow','s')}Guide de connexion</button></section>
+  </div>
+  <section class="card"><div class="card-h"><div><span class="lbl">Aperçu de l'agenda · construit depuis vos dossiers</span><h3>Semaine du <em>${mon.getDate()} ${MOL[mon.getMonth()]}</em></h3></div><button class="btn g ib" data-wk="-1" aria-label="Semaine précédente">${ic('left','s')}</button><button class="btn g s" data-wk="0">Cette semaine</button><button class="btn g ib" data-wk="1" aria-label="Semaine suivante">${ic('right','s')}</button></div>
+   <div class="chips" style="margin-bottom:14px"><button class="chip" data-pf="all" aria-pressed="${pipeF==='all'}">Toute l'équipe</button>${team().map(m=>`<button class="chip" data-pf="${m.id}" aria-pressed="${pipeF===m.id}">${mono(m)}${esc(m.n)}</button>`).join('')}</div>
+   <div class="wk">${days.map(d=>{const ev=E.filter(e=>e.d===iso(d));return `<div class="${iso(d)===iso(today())?'td':''} ${ev.length?'':'e'}"><h5>${DOWL[d.getDay()].slice(0,3)}.<b>${d.getDate()}</b></h5>${ev.map(e=>`<button class="ev" style="--c:${e.m?e.m.c:'#1652a8'}" data-open="${e.id}"><b>${e.h} · ${esc(e.t)}</b><small>${esc(e.s)}${e.m?' · '+esc(e.m.n):''}</small></button>`).join('')}</div>`}).join('')}</div>
+   ${E.length?'':'<p class="mute sm" style="margin-top:12px">Rien cette semaine : utilisez les flèches pour voir les suivantes.</p>'}</section>
+  <section class="card" style="margin-top:18px"><div class="card-h"><div><span class="lbl">Aperçu du classement SharePoint</span><h3>Documents <em>de l'agence</em></h3></div><span class="pill w">À connecter</span></div>
+   <div class="tree"><div>${ic('folder','s')}<b>A Golfing Experience</b></div><div class="l2">${ic('folder','s')}Dossiers clients</div>${ex.map(t=>`<div class="l3 f">${ic('folder','s')}${esc(t.id)} · ${esc(cname(A.client(t.clientId)))}</div><div class="l4">${ic('file','s')}Devis ${esc(t.id.replace('AGE','DV'))}.pdf</div>${['signe','acompte','solde','voyage','termine'].includes(t.status)?`<div class="l4">${ic('file','s')}Facture ${esc(t.id.replace('AGE','FA'))}.pdf</div>`:''}`).join('')}<div class="l2">${ic('folder','s')}Offres et contrats hôtels</div></div></section>`};
+
+/* ---------- tiroir : dossier ou client ---------- */
+const STEPS=['demande','devis','signe','acompte','solde','voyage','termine'];
+function drawer(keep){const dr=$('#dr');if(!open)return;
   const keepM=$('#dmi')?$('#dmi').value:'';
-  $('#dr').innerHTML=`<div class="dh"><img src="img/${t.img}.webp" alt=""><button class="x" id="dx" aria-label="Fermer">✕</button><div><p>${esc(t.id)} · ${tag(t.status)}</p><h2>${esc(cname(c))}</h2><p>${esc(t.hotel)}, ${esc(D.n)}</p></div></div>
-   <div class="db"><div class="steps">${[['signe','Signé'],['acompte','Acompte'],['solde','Soldé'],['voyage','Départ'],['termine','Retour']].map(x=>`<div class="${cur>=['demande','devis','signe','acompte','solde','voyage','termine'].indexOf(x[0])?'on':''}">${x[1]}</div>`).join('')}</div>
-   ${acts.length?`<div class="acts">${acts.map(a=>`<button class="btn s" data-a="${a[0]}">${a[1]}</button>`).join('')}</div>`:''}
-   <div class="tabs">${[['res','Dossier'],['fac','Facture'],['msg','Messages'],['log','Journal']].map(x=>`<button data-dt="${x[0]}" aria-pressed="${dtab===x[0]}">${x[1]}</button>`).join('')}</div><div id="dtc">${tabs[dtab]}</div></div>`;
-  if($('#dmi'))$('#dmi').value=keepM;const ch=$('#dchat');ch&&(ch.scrollTop=ch.scrollHeight);
-  if(!keep){$('#dr').classList.add('on');$('#dsc').classList.add('on')}
-}
-function closeDr(){open=null;$('#dr').classList.remove('on');$('#dsc').classList.remove('on')}
-$('#dsc').onclick=closeDr;
+  if(open.type==='client'){const c=A.client(open.id);if(!c)return closeAll();dr.classList.add('wide');dr.innerHTML=clientHTML(c)}
+  else{const t=A.trip(open.id);if(!t)return closeAll();dr.classList.remove('wide');dr.innerHTML=tripHTML(t)}
+  if($('#dmi'))$('#dmi').value=keepM;const ch=$('.msgs');if(ch&&!keep)ch.scrollTop=ch.scrollHeight;
+  if(!keep){dr.classList.add('on');$('#scrim').classList.add('on');document.body.style.overflow='hidden';if(ON)G.from('#dr .db>*',{opacity:0,y:16,duration:.7,stagger:.04,delay:.15,ease:'expo.out',clearProps:'all'})}}
+function openTrip(id,tab){open={type:'trip',id};dtab=tab||'res';drawer()}
+function openClient(id){open={type:'client',id};drawer()}
+function closeAll(){open=null;$('#dr').classList.remove('on');$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');document.body.style.overflow=''}
+function tripHTML(t){const c=A.client(t.clientId),D=A.DEST[t.dest],cur=STEPS.indexOf(t.status),m=member(t.advisor),end=iso(addDays(parse(t.start),t.nights));
+  const acts=[];if(t.status==='demande')acts.push(['devis','Envoyer le devis','send']);if(t.status==='devis')acts.push(['sign','Marquer comme signé','contract']);if(t.status==='signe')acts.push(['payA','Acompte reçu','euro']);if(t.status==='acompte')acts.push(['remind','Relancer le solde','bell'],['payS','Solde reçu','wallet']);if(t.callback)acts.push(['cb','Rappel effectué','phone']);
+  const tabs={
+   res:`<div class="kv"><div><span class="lbl m">Client</span><div class="who" style="margin-top:4px">${cmono(c,'sm')}<div><b>${esc(cname(c))}</b><span>${esc(c.email)}</span></div></div><div class="quick" style="margin-top:10px">${c.phone?`<a class="btn g s" href="tel:${esc(c.phone.replace(/\s/g,''))}">${ic('phone','s')}${esc(c.phone)}</a>`:''}<button class="btn g s" data-client="${c.id}">${ic('user','s')}Fiche</button></div></div>
+     <div><span class="lbl m">Séjour</span><b>${fmtD(t.start)}</b><p>au ${fmtD(end)} · ${t.nights} nuits</p><p>${plural(t.pax.g,'golfeur')}${t.pax.n?`, ${plural(t.pax.n,'accompagnant')}`:''}</p></div>
+     <div><span class="lbl m">Montant</span>${money(t.total)}<div class="prog" style="margin-top:10px"><i style="width:${t.total?Math.min(100,A.paid(t)/t.total*100):0}%"></i></div><p style="margin-top:6px">Réglé ${eur(A.paid(t))} · reste ${eur(t.total-A.paid(t))}</p></div>
+     <div><span class="lbl m">Conseiller</span><div class="who" style="margin-top:4px">${mono(m,'sm')}<div><b>${esc(m?m.n:'')}</b><span>${t.signed?'Signé le '+fmtD(t.signed.at.slice(0,10)):'Non signé'}</span></div></div></div></div>
+     <h4 style="font-size:22px;margin:26px 0 14px">Modifier <em>le dossier</em></h4>
+     <div class="frm"><label class="field"><span>Date de départ</span><input class="inp" type="date" data-tf="start" data-k="tf-${t.id}-start" value="${t.start}"></label>
+      <div class="field"><span>Nuits</span><div class="stp"><button type="button" data-tstep="nights:-1" aria-label="Une nuit de moins">${ic('minus','s')}</button><input type="number" min="1" max="30" data-tf="nights" data-k="tf-${t.id}-n" value="${t.nights}" aria-label="Nuits"><button type="button" data-tstep="nights:1" aria-label="Une nuit de plus">${ic('plus','s')}</button></div></div>
+      <div class="field"><span>Golfeurs</span><div class="stp"><button type="button" data-tstep="g:-1" aria-label="Un golfeur de moins">${ic('minus','s')}</button><input type="number" min="1" data-tf="g" data-k="tf-${t.id}-g" value="${t.pax.g}" aria-label="Golfeurs"><button type="button" data-tstep="g:1" aria-label="Un golfeur de plus">${ic('plus','s')}</button></div></div>
+      <div class="field"><span>Accompagnants</span><div class="stp"><button type="button" data-tstep="n:-1" aria-label="Un accompagnant de moins">${ic('minus','s')}</button><input type="number" min="0" data-tf="n" data-k="tf-${t.id}-na" value="${t.pax.n||0}" aria-label="Accompagnants"><button type="button" data-tstep="n:1" aria-label="Un accompagnant de plus">${ic('plus','s')}</button></div></div>
+      <label class="field"><span>Conseiller</span><select class="inp" data-tf="advisor" data-k="tf-${t.id}-adv">${team().map(x=>`<option value="${x.id}" ${t.advisor===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>
+      <label class="field"><span>Étape</span><select class="inp" data-tf="status" data-k="tf-${t.id}-st">${A.STATUS.map(x=>`<option value="${x[0]}" ${t.status===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select></label></div>
+     <p class="mute sm" style="margin-top:10px">${t.invoiceLines?'La facture a des lignes modifiées à la main : son total ne change pas avec le séjour.':'Le prix se recalcule tout seul quand le séjour change.'}</p>`,
+   prg:`<ul class="prg">${t.days.map(d=>`<li class="${d.g?'g':''}"><small>${fmtDS(d.d)}</small>${ic(d.g?'flag':'pin','s')}<span>${esc(d.t)}</span>${d.tee?`<i>Départ ${d.tee}</i>`:'<span></span>'}</li>`).join('')}</ul>`,
+   fac:`<p class="mute sm" style="margin-bottom:14px">Modifiez une ligne : la facture et le devis du client se mettent à jour aussitôt.</p>${editorHTML(t)}
+     <div class="quick" style="margin-top:18px">${['devis','facture','carnet'].map(k=>`<button class="btn g s" data-docgo="${t.id}|${k}">${ic(DTY[k][1],'s')}${DTY[k][0]}</button>`).join('')}<a class="btn s" href="${pdfURL(t,['signe','acompte','solde','voyage','termine'].includes(t.status)?'facture':'devis')}" target="_blank" rel="noopener">${ic('download','s')}PDF</a></div>`,
+   msg:`<div class="msgs">${t.messages.map(x=>{const w=x.from==='agence'?member(x.who):null;return `<div class="msg ${x.from==='agence'?'ag':'cl'}">${esc(x.text)}<small>${x.from==='agence'?esc(w?w.n:'Agence'):esc(c.first)} · ${ago(x.at)}</small></div>`}).join('')||`<div class="empty">${ic('chat')}Aucun message.</div>`}</div><form class="cin" id="dmf"><input class="inp" id="dmi" data-k="dmi-${t.id}" placeholder="Répondre à ${esc(c.first)}…" autocomplete="off" aria-label="Réponse"><button class="btn" aria-label="Envoyer">${ic('send','s')}</button></form>`,
+   log:`<ul class="feed">${A.st().activity.filter(a=>a.tripId===t.id).map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul>`};
+  if(!tabs[dtab])dtab='res';
+  return `<div class="dh"><img src="img/${esc(t.img)}.webp" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in"><div><p class="k">${esc(t.id)} <span class="pill ${({demande:'r',devis:'w',signe:'w',solde:'ok',voyage:'ok'})[t.status]||'b'}">${esc(A.SL[t.status])}</span></p><h2>${esc(cname(c))}</h2><p>${esc(t.hotel)}, ${esc(D.n)} · ${fmtD(t.start)}</p></div>${money(t.total)}</div></div>
+  <div class="db"><div class="steps">${STEPS.map((k,i)=>`<div class="${i<=cur?'on':''} ${i===cur?'cur':''}">${esc(A.SL[k])}</div>`).join('')}</div>
+   ${acts.length?`<div class="acts">${acts.map(a=>`<button class="btn s" data-a="${a[0]}">${ic(a[2],'s')}${a[1]}</button>`).join('')}</div>`:''}
+   <div class="tabs">${[['res','Dossier'],['prg','Programme'],['fac','Facture'],['msg','Messages'],['log','Journal']].map(x=>`<button data-dt="${x[0]}" aria-pressed="${dtab===x[0]}">${x[1]}${x[0]==='msg'&&t.messages.length?` · ${t.messages.length}`:''}</button>`).join('')}</div><div id="dtc">${tabs[dtab]}</div></div>`}
+function clientHTML(c){const ts=A.tripsOf(c.id),v=ts.reduce((a,t)=>a+t.total,0),p=ts.reduce((a,t)=>a+A.paid(t),0),img=(ts[ts.length-1]||{}).img||'couple';
+  const log=A.st().activity.filter(a=>ts.some(t=>t.id===a.tripId)||a.who==='client:'+c.id).slice(0,12);
+  return `<div class="dh"><img src="img/${esc(img)}.webp" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in">${cmono(c,'xl')}<div><p class="k">Client ${c.group?'· groupe':''} · ${since(c.since)}</p><h2>${esc(cname(c))}</h2><p>${esc(c.city||'')}${c.idx?' · index '+esc(c.idx):''}</p></div></div></div>
+  <div class="db"><div class="quick" style="margin-top:0">${c.phone?`<a class="btn s" href="tel:${esc(c.phone.replace(/\s/g,''))}">${ic('phone','s')}Appeler</a>`:''}<a class="btn g s" href="mailto:${esc(c.email)}">${ic('mail','s')}Écrire</a>${ts.length?`<button class="btn g s" data-opent="${ts[ts.length-1].id}" data-tab="msg">${ic('chat','s')}Messages</button>`:''}<button class="btn g s" data-act="seeas" data-c="${c.id}">${ic('eye','s')}Voir son espace</button></div>
+   <div class="cl-st"><div><span class="lbl m">Voyages</span><span class="fig">${ts.length}</span></div><div><span class="lbl m">Volume total</span>${money(v)}</div><div><span class="lbl m">Réglé</span>${money(p)}</div></div>
+   <div class="docs" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)"><div>
+    <h4 style="font-size:22px;margin-bottom:10px">Voyages</h4>${ts.map(t=>`<div class="cl-tr" data-opent="${t.id}"><img src="img/${esc(t.img)}.webp" alt=""><div><h4>${esc(t.hotel)}</h4><p>${fmtD(t.start)} · ${t.nights} nuits · ${esc(A.SL[t.status])}</p></div>${money(t.total)}</div>`).join('')||`<div class="empty">${ic('trips')}Pas encore de voyage.</div>`}
+    <h4 style="font-size:22px;margin:24px 0 10px">Notes <em>de l'équipe</em></h4><textarea class="inp" data-cnote="${c.id}" data-k="cn-${c.id}" rows="4" placeholder="Préférences, habitudes, partenaires de jeu…">${esc(c.notes||'')}</textarea><p class="mute sm" style="margin-top:6px">Enregistré quand vous quittez le champ.</p></div>
+   <div><h4 style="font-size:22px;margin-bottom:10px">Coordonnées</h4><div class="kv" style="grid-template-columns:1fr"><div><span class="lbl m">Email</span><b>${esc(c.email)}</b><p>${c.confirmed?'Adresse confirmée':'Adresse non confirmée'}</p></div><div><span class="lbl m">Téléphone</span><b>${esc(c.phone||'—')}</b></div><div><span class="lbl m">Ville</span><b>${esc(c.city||'—')}</b></div>${c.idx?`<div><span class="lbl m">Index</span><b class="tn">${esc(c.idx)}</b></div>`:''}</div>
+    <h4 style="font-size:22px;margin:24px 0 10px">Activité</h4><ul class="feed">${log.map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul></div></div></div>`}
+
+/* ---------- feuilles ---------- */
+function sheet(html){const s=$('#sheet');s.innerHTML=html;s.classList.add('on');$('#scrim').classList.add('on');const f=$('input',s);if(f&&!MOB())setTimeout(()=>f.focus(),300)}
+function closeSheet(){$('#sheet').classList.remove('on');if(!open)$('#scrim').classList.remove('on')}
+function moreSheet(){const ios=/iphone|ipad/i.test(navigator.userAgent),st=matchMedia('(display-mode:standalone)').matches;
+  sheet(`<div class="sh-h"><div><span class="lbl">AGE Studio</span><h3>${esc(me.n)}<em>, que voulez-vous ouvrir ?</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
+  <div class="sh-b"><div class="more">${[['me','Mon espace','me'],['docs','Factures','invoice'],['mail','Emails','mail'],['team','Équipe','team'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a><button data-act="mode">${ic('layers')}${A.mode()==='live'?'Passer en démo':'Passer en réel'}</button><button data-act="leave">${ic('logout')}Changer de membre</button></div>
+  ${st?'':`<div class="callout" style="margin-top:16px"><span style="color:var(--royal)">${ic('install')}</span><div style="flex:1"><b>Installer AGE Studio</b><p>${instEvt?'Ajoutez le Studio à votre écran d\'accueil, comme une application.':ios?'Dans Safari : bouton Partager, puis « Sur l\'écran d\'accueil ».':'Dans le menu du navigateur : « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».'}</p></div>${instEvt?`<button class="btn s" data-act="install">Installer</button>`:''}</div>`}
+  <p class="mute sm" style="margin-top:14px;text-align:center">${A.mode()==='live'?'Version réelle':'Données de démonstration'}${A.live&&A.live.on?' · en direct':''}</p></div>`)}
+function inviteSheet(){sheet(`<form id="invf"><div class="sh-h"><div><span class="lbl">Équipe</span><h3>Inviter <em>un membre</em></h3></div><button type="button" class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
+  <div class="sh-b"><p class="mute" style="margin-bottom:18px">Il apparaîtra tout de suite dans le choix de connexion du Studio. Il pourra ensuite connecter Claude avec sa propre adresse.</p><div class="frm" style="grid-template-columns:1fr"><label class="field"><span>Prénom</span><input class="inp" name="n" required autocomplete="off" placeholder="Prénom"></label><label class="field"><span>Email professionnel</span><input class="inp" name="e" type="email" required autocomplete="off" placeholder="prenom@agolfingexperience.com"></label></div></div>
+  <div class="sh-f"><button type="button" class="btn g" data-close>Annuler</button><button class="btn">${ic('send','s')}Inviter</button></div></form>`)}
+function confirmSheet(title,text,btn,fn){sheet(`<div class="sh-h"><div><span class="lbl">Confirmer</span><h3>${title}</h3></div></div><div class="sh-b"><p class="mute">${text}</p></div><div class="sh-f"><button class="btn g" data-close>Annuler</button><button class="btn" style="background:var(--red)" data-yes>${btn}</button></div>`);confirmSheet.fn=fn}
+
+/* ---------- actions métier (toutes signées par le membre connecté) ---------- */
+const by=(via,fn)=>{const prev=A.actor();A.setActor({who:me.id,via});try{return fn()}finally{A.setActor(prev)}};
 const setLines=(t,L)=>{t.invoiceLines=L;t.total=L.reduce((a,l)=>a+(+l[2])*(+l[3]),0)};
-$('#dr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=A.trip(open);
-  if(b.id==='dx')return closeDr();
-  if(b.dataset.dt){dtab=b.dataset.dt;drawer(open,true);return}
-  if(b.dataset.a){const a=b.dataset.a;if(a==='devis'){A.setStatus(t.id,'devis');toast('Devis envoyé au client')}if(a==='payA'){A.pay(t.id,'acompte','Virement');toast('Acompte enregistré')}if(a==='payS'){A.pay(t.id,'solde','Virement');toast('Solde enregistré, carnet envoyé')}if(a==='remind'){A.remind(t.id);toast('Relance envoyée')}if(a==='cb'){A.clearCallback(t.id);A.logAct(`${me.n} a rappelé ${cname(A.client(t.clientId))}`,'rappel',t.id);A.save()}return}
-  if(b.id==='addl'){const L=(t.invoiceLines||A.quote(t).lines).map(l=>[...l]);L.push(['Nouvelle prestation','',1,0]);setLines(t,L);A.logAct(`${me.n} a ajouté une ligne à la facture ${t.id}`,'facture',t.id);A.save();return}
-  if(b.dataset.del){const L=(t.invoiceLines||A.quote(t).lines).map(l=>[...l]);L.splice(+b.dataset.del,1);setLines(t,L);A.logAct(`${me.n} a modifié la facture ${t.id}`,'facture',t.id);A.save();return}
-  if(b.dataset.doc){$('#docp').innerHTML=A.doc(t,b.dataset.doc);return}});
-$('#dr').addEventListener('change',e=>{const i=e.target.closest('[data-l]');if(!i)return;const t=A.trip(open),L=(t.invoiceLines||A.quote(t).lines).map(l=>[...l]);const f=+i.dataset.f;L[+i.dataset.l][f]=f?Math.max(0,+i.value||0):i.value;setLines(t,L);A.logAct(`${me.n} a modifié la facture ${t.id} (${eur(t.total)})`,'facture',t.id);A.save();toast('Facture mise à jour chez le client')});
-$('#dr').addEventListener('submit',e=>{e.preventDefault();const v=$('#dmi').value.trim();if(!v)return;$('#dmi').value='';A.message(open,'agence',v,me.id)});
+function recompute(t){t.tours=Math.min(t.tours||t.nights,t.nights);t.days=A.buildDays(t,t.start);if(!t.invoiceLines)t.total=A.quote(t).total}
+function moveTrip(id,s){const t=A.trip(id);if(!t||t.status===s)return;const c=A.client(t.clientId);
+  if((s==='signe'||s==='acompte'||s==='solde')&&!t.signed)t.signed={at:nowISO(),name:cname(c)};
+  if(s==='acompte'&&!t.payments.some(p=>p.kind==='acompte')){A.pay(id,'acompte','Virement');toast(`Acompte enregistré pour ${cname(c)}`)}
+  else if(s==='solde'&&A.paid(t)<t.total){A.pay(id,'solde','Virement');toast(`Solde enregistré, carnet envoyé à ${c.first}`)}
+  else{A.setStatus(id,s);toast(`${cname(c)} : ${A.SL[s]}`)}}
+function doTodo(k,id){const t=A.trip(id),c=t&&A.client(t.clientId);if(!t)return;
+  if(k==='cb'){t.callback=null;A.logAct(`Rappel effectué : ${cname(c)}`,'rappel',id);A.save();toast('Rappel noté comme fait')}
+  else if(k==='devis'){A.setStatus(id,'devis');toast(`Devis envoyé à ${cname(c)}`)}
+  else if(k==='remind'){A.remind(id);toast(`Relance envoyée à ${cname(c)}`)}
+  else openTrip(id,'msg')}
 
-/* clics de la vue */
-$('#view').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-todo],[data-mail],#sugg button');if(!b)return;
-  if(b.dataset.open){dtab='res';drawer(b.dataset.open);return}
-  if(b.dataset.mail){mailSel=b.dataset.mail;render();return}
-  if(b.dataset.todo){const k=b.dataset.todo,id=b.dataset.id;if(k==='cb'){A.clearCallback(id);A.logAct(`${me.n} a rappelé ${cname(A.client(A.trip(id).clientId))}`,'rappel',id);A.save();toast('Rappel noté comme fait')}else if(k==='devis'){A.setStatus(id,'devis');toast('Devis envoyé')}else if(k==='remind'){A.remind(id);toast('Relance envoyée')}else{dtab='msg';drawer(id)}return}
-  if(b.closest('#sugg'))ask(b.textContent)});
-$('#view').addEventListener('change',e=>{const p=e.target.dataset.price,u=e.target.dataset.pub;
-  if(p){A.updateOffer(p,{price:Math.max(0,+e.target.value)});A.logAct(`${me.n} a passé ${A.st().offers.find(o=>o.id===p).name} à ${eur(+e.target.value)}`,'offre');A.save();toast('Prix mis à jour sur le site')}
-  if(u){A.updateOffer(u,{published:e.target.checked});toast(e.target.checked?'Offre publiée':'Offre retirée du site')}
-  if(e.target.id==='as'&&e.target.value){A.impersonate(e.target.value);const f=$('#ph');f&&(f.src='index.html#espace')}});
-$('#view').addEventListener('submit',e=>{if(e.target.id!=='cf')return;e.preventDefault();const v=$('#cq').value.trim();if(v){$('#cq').value='';ask(v)}});
+/* ---------- événements ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-open],[data-opent],[data-client],[data-doc],.dep');if(!b||!me)return;const d=b.dataset;
+  if(b.closest('#gate'))return;
+  if(d.close!==undefined){closeSheet();return}
+  if(d.yes!==undefined){closeSheet();confirmSheet.fn&&confirmSheet.fn();return}
+  if(d.go){closeSheet();if(d.tt)teamTab=d.tt;offSel=null;view='';go(d.go);return}
+  if(d.act){const a=d.act;
+    if(a==='close')return closeAll();
+    if(a==='leave'){closeSheet();return leave()}
+    if(a==='more')return moreSheet();
+    if(a==='mode')return A.setMode(A.mode()==='live'?'demo':'live');
+    if(a==='install'&&instEvt){instEvt.prompt();instEvt=null;closeSheet();return}
+    if(a==='invite')return inviteSheet();
+    if(a==='newoffer'){const x=A.createOffer({name:'Nouvelle offre',place:'Algarve',dest:'algarve',img:'penina',tag:'Nouveauté',golf:'5 green fees',nights:7,price:0,published:false});offSel=x.id;view='offers';render(true);scrollTo(0,0);toast('Offre créée en brouillon');return}
+    if(a==='offback'){offSel=null;render(true);return}
+    if(a==='dupoffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;const {id,...rest}=o;const x=A.createOffer({...rest,name:o.name+' (copie)',published:false});offSel=x.id;render(true);toast('Offre dupliquée en brouillon');return}
+    if(a==='deloffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;confirmSheet(`Supprimer <em>${esc(o.name)}</em> ?`,'L\'offre disparaît du site et du Studio. Les dossiers déjà créés ne changent pas.','Supprimer',()=>{A.deleteOffer(o.id);offSel=null;render(true);toast('Offre supprimée','trash')});return}
+    if(a==='docedit'){docEdit=!docEdit;render();return}
+    if(a==='ms'){sheet(`<div class="sh-h"><div><span class="lbl">Microsoft 365</span><h3>Connecter <em>${esc(d.what)}</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div><div class="sh-b"><p class="mute">La connexion se fait une fois, avec le compte administrateur Microsoft 365 de l'agence : chaque membre autorise ensuite son propre agenda. Elle sera activée à la mise en production du Studio.</p><ol class="guide" style="margin-top:16px"><li><div><b>L'administrateur autorise AGE Studio</b><p>Dans le centre d'administration Microsoft 365.</p></div></li><li><div><b>Chaque membre se connecte</b><p>Bouton « Connecter » ici, avec son compte Outlook.</p></div></li><li><div><b>Tout se remplit tout seul</b><p>Départs, rappels et échéances arrivent dans son agenda.</p></div></li></ol></div><div class="sh-f"><button class="btn" data-close>Compris</button></div>`);return}
+    if(a==='seeas'){A.impersonate(d.c);window.open('index.html#espace','_blank','noopener');return}
+    return}
+  if(d.copy){navigator.clipboard&&navigator.clipboard.writeText(d.copy).then(()=>toast('Adresse copiée'),()=>toast('Copie impossible : sélectionnez l\'adresse','x'));return}
+  if(d.ask){view='claude';render(true);setTimeout(()=>ask(d.ask),400);return}
+  if(d.a){const t=A.trip(open.id),c=A.client(t.clientId),a=d.a;
+    if(a==='devis'){A.setStatus(t.id,'devis');toast(`Devis envoyé à ${cname(c)}`)}
+    if(a==='sign'){t.signed={at:nowISO(),name:cname(c)};A.setStatus(t.id,'signe');toast('Devis marqué comme signé')}
+    if(a==='payA'){A.pay(t.id,'acompte','Virement');toast('Acompte enregistré')}
+    if(a==='payS'){A.pay(t.id,'solde','Virement');toast('Solde enregistré, carnet envoyé')}
+    if(a==='remind'){A.remind(t.id);toast('Relance envoyée')}
+    if(a==='cb')doTodo('cb',t.id);return}
+  if(d.dt){dtab=d.dt;drawer(true);$('.db').scrollTop=0;return}
+  if(d.todo){doTodo(d.todo,d.id);return}
+  if(d.payk){const t=A.trip(d.id),c=A.client(t.clientId);if(d.payk==='acompte'&&!t.signed)t.signed={at:nowISO(),name:cname(c)};A.pay(d.id,d.payk,'Virement');toast(d.payk==='acompte'?'Acompte enregistré':'Solde enregistré, carnet envoyé');return}
+  if(d.open){if(b.closest('#dr')&&open&&open.type==='trip'&&open.id===d.open)return;openTrip(d.open);return}
+  if(d.opent){openTrip(d.opent,d.tab);return}
+  if(d.client){openClient(d.client);return}
+  if(d.doc){docSel=d.doc;render();if(MOB())$('.dpv')&&$('.dpv').scrollIntoView({behavior:RM?'auto':'smooth'});return}
+  if(d.docgo){closeAll();docSel=d.docgo;docTab='docs';docF='all';view='docs';render(true);return}
+  if(d.mail){mailSel=d.mail;render();return}
+  if(d.offer){offSel=d.offer;render(true);scrollTo(0,0);return}
+  if(d.pf){pipeF=d.pf;render();return}
+  if(d.dtab){docTab=d.dtab;render();return}
+  if(d.df){docF=d.df;render();return}
+  if(d.ttab){teamTab=d.ttab;render();return}
+  if(d.jp){if(b.classList.contains('mem')){teamTab='journal';jfC='all'}jfP=d.jp;render(!!b.classList.contains('mem'));return}
+  if(d.jc){jfC=d.jc;render();return}
+  if(d.wk){wkOff=d.wk==='0'?0:wkOff+(+d.wk);render();return}
+  if(d.img){commitOffer('img',d.img);return}
+  if(d.star){const o=A.st().offers.find(x=>x.id===offSel);commitOffer('stars',o&&o.stars===+d.star?+d.star-1:+d.star);return}
+  if(d.step){const i=b.parentNode.querySelector('input');i.value=Math.max(1,Math.min(30,(+i.value||0)+(+d.step)));commitOffer('nights',+i.value);return}
+  if(d.tstep){const [f,n]=d.tstep.split(':'),i=b.parentNode.querySelector('input');i.value=Math.max(f==='n'?0:1,(+i.value||0)+(+n));tripField(f,i.value);return}
+  if(d.addl){const t=A.trip(d.addl),L=linesOf(t);L.push(['Nouvelle prestation','',1,0]);by('studio',()=>{setLines(t,L);A.logAct(`Ligne ajoutée à la facture ${t.id.replace('AGE','FA')}`,'facture',t.id)});A.save();return}
+  if(d.dell!==undefined&&d.t){const t=A.trip(d.t),L=linesOf(t),rm=L.splice(+d.dell,1)[0];setLines(t,L);A.logAct(`Ligne « ${rm?rm[0]:''} » retirée de la facture ${t.id.replace('AGE','FA')} (${eur(t.total)})`,'facture',t.id);A.save();toast('Ligne supprimée','trash');return}
+  if(d.resetl){const t=A.trip(d.resetl);delete t.invoiceLines;t.total=A.quote(t).total;A.logAct(`Facture ${t.id.replace('AGE','FA')} recalculée automatiquement (${eur(t.total)})`,'facture',t.id);A.save();toast('Facture recalculée');return}
+  if(b.closest('#sugg')){ask(b.textContent);return}
+});
+$('#scrim').onclick=()=>{closeSheet();closeAll()};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet();else closeAll()}});
 
-/* Claude : démonstration d'outils MCP sur les vraies données */
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+document.addEventListener('change',e=>{const i=e.target;if(!me)return;
+  if(i.dataset.l!==undefined&&i.dataset.t){const t=A.trip(i.dataset.t),L=linesOf(t),f=+i.dataset.f;L[+i.dataset.l][f]=f>=2?Math.max(0,+i.value||0):i.value;setLines(t,L);A.logAct(`Facture ${t.id.replace('AGE','FA')} modifiée : ${L[+i.dataset.l][0]} (${eur(t.total)})`,'facture',t.id);A.save();toast('Facture mise à jour chez le client');return}
+  if(i.dataset.of){const f=i.dataset.of;commitOffer(f,i.type==='checkbox'?i.checked:i.type==='number'?Math.max(0,+i.value||0):i.value);return}
+  if(i.dataset.tf){tripField(i.dataset.tf,i.value);return}
+  if(i.dataset.cnote){const c=A.client(i.dataset.cnote);if((c.notes||'')===i.value)return;c.notes=i.value;A.logAct(`Notes mises à jour sur la fiche de ${cname(c)}`,'client');A.save();toast('Notes enregistrées');return}});
+document.addEventListener('input',e=>{const i=e.target;
+  if(i.id==='cq'){cq=i.value;render();return}
+  if(i.id==='oq'){oq=i.value;render();return}
+  if(i.dataset.of&&offSel&&$('#pv')){const o={...A.st().offers.find(x=>x.id===offSel)};o[i.dataset.of]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value;$('#pv').innerHTML=sofHTML(o)}});
+document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
+  if(f.id==='dmf'){const v=$('#dmi').value.trim();if(!v)return;$('#dmi').value='';A.message(open.id,'agence',v,me.id);A.logAct(`Message envoyé à ${cname(A.client(A.trip(open.id).clientId))}`,'message',open.id);A.save();toast('Message envoyé dans l\'espace client');return}
+  if(f.id==='cf'){const v=$('#cqi').value.trim();if(v){$('#cqi').value='';ask(v)}return}
+  if(f.id==='invf'){const n=f.n.value.trim(),em=f.e.value.trim();if(!n||!em)return;const R=roster();if(team().some(m=>m.email&&m.email.toLowerCase()===em.toLowerCase())){toast('Ce membre est déjà invité','x');return}
+    const id=n.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'').slice(0,12)+'-'+Math.random().toString(36).slice(2,5);R.push({id,n:n[0].toUpperCase()+n.slice(1),email:em,invited:nowISO(),by:me.id});
+    A.logAct(`${n} a été invité·e dans le Studio (${em})`,'equipe');A.save();closeSheet();teamTab='members';toast(`${n} est invité·e`)}});
+
+function commitOffer(f,v){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;if(o[f]===v)return;
+  const LB={name:'nom',place:'lieu',dest:'destination',url:'lien de l\'hôtel',nights:'nuits',golf:'golf',board:'pension',tag:'étiquette',cat:'rubrique',from:'début de validité',until:'fin de validité',inclus:'inclus',description:'description',img:'photo',stars:'étoiles',flights:'vols'};
+  const patch={[f]:v};if(f==='until')patch.to=v;if(f==='dest'&&!o.place)patch.place=A.DEST[v].n;if(f==='nights'&&o.inclus===`${o.nights} nuits, ${o.golf}, ${o.board.toLowerCase()}`)patch.inclus=`${v} nuits, ${o.golf}, ${o.board.toLowerCase()}`;
+  A.updateOffer(o.id,patch);
+  if(f!=='price'&&f!=='published'){A.logAct(`Offre ${o.name} mise à jour : ${LB[f]||f}${f==='nights'?' ('+v+')':''}`,'offre');A.save()}
+  toast(f==='published'?(v?'Offre publiée sur le site':'Offre retirée du site'):f==='price'?`Prix mis à jour : ${eur(v)}`:'Offre mise à jour sur le site')}
+function tripField(f,v){const t=A.trip(open&&open.id);if(!t)return;const c=A.client(t.clientId);
+  if(f==='status'){moveTrip(t.id,v);return}
+  if(f==='advisor'){if(t.advisor===v)return;t.advisor=v;A.logAct(`Dossier ${t.id} confié à ${member(v).n}`,'statut',t.id);A.save();toast(`Dossier confié à ${member(v).n}`);return}
+  if(f==='start'){if(!v||t.start===v)return;t.start=v}
+  if(f==='nights'){const n=Math.max(1,Math.min(30,+v||1));if(t.nights===n)return;t.nights=n}
+  if(f==='g'){const n=Math.max(1,+v||1);if(t.pax.g===n)return;t.pax={...t.pax,g:n}}
+  if(f==='n'){const n=Math.max(0,+v||0);if((t.pax.n||0)===n)return;t.pax={...t.pax,n}}
+  recompute(t);A.logAct(`Séjour de ${cname(c)} modifié : ${fmtD(t.start)}, ${t.nights} nuits, ${plural(t.pax.g,'golfeur')}${t.pax.n?', '+plural(t.pax.n,'accompagnant'):''} (${eur(t.total)})`,'statut',t.id);A.save();toast('Dossier mis à jour')}
+
+/* glisser-déposer dans le pipeline */
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-drag]');if(!c)return;e.dataTransfer.setData('text/plain',c.dataset.drag);e.dataTransfer.effectAllowed='move';c.classList.add('drag')});
+document.addEventListener('dragend',e=>{$$('.tc.drag').forEach(x=>x.classList.remove('drag'));$$('.col.over').forEach(x=>x.classList.remove('over'))});
+document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('[data-col]');if(!c)return;e.preventDefault();$$('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('[data-col]');if(!c)return;e.preventDefault();c.classList.remove('over');const id=e.dataTransfer.getData('text/plain');if(id)moveTrip(id,c.dataset.col)});
+
+/* ---------- Claude : démonstration des outils MCP sur les vraies données ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const findClient=q=>A.st().clients.find(c=>norm(q).includes(norm(c.last))||norm(q).includes(norm(c.first+' '+c.last)));
-function ask(q){const conv=$('#conv');if(!conv)return;conv.insertAdjacentHTML('beforeend',`<div class="cm u">${esc(q)}</div><div class="cm c" id="think"><span class="dots"><i></i><i></i><i></i></span></div>`);conv.scrollTop=conv.scrollHeight;
-  setTimeout(()=>{const r=answer(q);const th=$('#think');th.removeAttribute('id');th.innerHTML=r;if(ON)G.from(th,{opacity:0,y:10,duration:.5});conv.scrollTop=conv.scrollHeight},900+Math.random()*500)}
-function answer(q){const s=A.st(),n=norm(q),T=x=>`<span class="tc2">⚙ ${x}</span>`;
-  if(/factur|green ?fee|ajout/.test(n)){const c=findClient(q);if(!c)return 'De quel client s\'agit-il ?';const t=A.tripsOf(c.id).find(t=>!['termine'].includes(t.status));if(!t)return `${esc(cname(c))} n'a pas de voyage en cours.`;
-    const L=(t.invoiceLines||A.quote(t).lines).map(l=>[...l]),gf=A.DEST[t.dest].gf||95;L.push(['Green fee supplémentaire',A.DEST[t.dest].c[5]||'Parcours additionnel',t.pax.g,gf]);setLines(t,L);
-    const d=t.days.find(d=>!d.g&&d.t.startsWith('Journée libre'))||t.days.find(d=>!d.g&&d!==t.days[0]&&d!==t.days[t.days.length-1]);if(d){d.t=A.DEST[t.dest].c[5]||'Parcours supplémentaire';d.g=1;d.tee='09:20'}
-    A.logAct(`Claude a ajouté un green fee à la facture ${t.id} (${eur(t.total)})`,'facture',t.id);A.message(t.id,'agence',`Bonne nouvelle : nous avons ajouté un parcours à ${A.DEST[t.dest].c[5]||'votre programme'}. Votre facture est à jour dans votre espace.`,me.id);
-    return `${T(`voir_voyage({ref:"${t.id}"})`)}${T(`modifier_facture({ref:"${t.id}", ajouter:"Green fee", quantite:${t.pax.g}, prix:${gf}})`)}${T(`envoyer_message({ref:"${t.id}"})`)}C'est fait. J'ai ajouté ${t.pax.g} green fee${t.pax.g>1?'s':''} à ${eur(gf)} sur la facture de ${esc(cname(c))}, et le parcours apparaît dans son programme. Nouveau total : <b>${eur(t.total)}</b>. ${esc(c.first)} a reçu un message et voit déjà la facture à jour dans son espace.`}
+function ask(q){const conv=$('#conv');if(!conv)return;const u=`<div class="cm u">${esc(q)}</div>`;chat.push(u);conv.insertAdjacentHTML('beforeend',u+`<div class="cm c" id="think"><span class="dots"><i></i><i></i><i></i></span></div>`);conv.scrollTop=conv.scrollHeight;
+  setTimeout(()=>{const r=by('claude',()=>answer(q)),h=`<div class="cm c">${r}<span class="by">Claude · pour ${esc(me.n)} · signé « ${esc(me.n)} via Claude » dans le journal</span></div>`;chat.push(h);const th=$('#think');if(th){th.outerHTML=h}else render();const cv=$('#conv');if(cv){if(ON)G.from(cv.lastElementChild,{opacity:0,y:10,duration:.6,ease:'expo.out'});cv.scrollTop=cv.scrollHeight}},900+Math.random()*500)}
+function answer(q){const s=A.st(),n=norm(q),T=x=>`<span class="tcall">${ic('tool')}${esc(x)}</span>`;
+  if(/green ?fee|ajoute/.test(n)){const c=findClient(q);if(!c)return 'De quel client s\'agit-il ?';const t=A.tripsOf(c.id).find(t=>t.status!=='termine');if(!t)return `${esc(cname(c))} n'a pas de voyage en cours.`;
+    const D=A.DEST[t.dest],L=linesOf(t),gf=D.gf||95;L.push(['Green fee supplémentaire',D.c[5]||'Parcours additionnel',t.pax.g,gf]);setLines(t,L);
+    const d=t.days.find(d=>!d.g&&d.t.startsWith('Journée libre'))||t.days.find(d=>!d.g&&d!==t.days[0]&&d!==t.days[t.days.length-1]);if(d){d.t=D.c[5]||'Parcours supplémentaire';d.g=1;d.tee='09:20'}
+    A.logAct(`Green fee ajouté à la facture ${t.id.replace('AGE','FA')} (${eur(t.total)})`,'facture',t.id);A.message(t.id,'agence',`Bonne nouvelle : nous avons ajouté un parcours à ${D.c[5]||'votre programme'}. Votre facture est à jour dans votre espace.`,me.id);
+    return `${T(`voir_voyage({ref:"${t.id}"})`)}${T(`modifier_facture({ref:"${t.id}", ajouter:"Green fee", quantite:${t.pax.g}, prix:${gf}})`)}${T(`envoyer_message({ref:"${t.id}"})`)}C'est fait. J'ai ajouté ${plural(t.pax.g,'green fee')} à ${eur(gf)} sur la facture de ${esc(cname(c))}, et le parcours apparaît dans son programme. Nouveau total : <b>${eur(t.total)}</b>. ${esc(c.first)} voit déjà la facture à jour dans son espace.`}
+  if(/factur|devis|pdf/.test(n)){const c=findClient(q);if(!c)return 'De quel client voulez-vous la facture ?';const TS=A.tripsOf(c.id),FS=['signe','acompte','solde','voyage','termine'],t=(/devis/.test(n)?TS.filter(t=>t.status!=='demande'):TS.filter(t=>FS.includes(t.status))).pop()||TS.filter(t=>t.status!=='demande').pop();if(!t)return `${esc(cname(c))} n'a pas encore de devis.`;const ty=['signe','acompte','solde','voyage','termine'].includes(t.status)?'facture':'devis',rem=t.total-A.paid(t);
+    return `${T(`rechercher({texte:"${cname(c)}"})`)}${T(`voir_voyage({ref:"${t.id}"})`)}Voici ${ty==='facture'?'la facture':'le devis'} <b>${t.id.replace('AGE',ty==='facture'?'FA':'DV')}</b> de ${esc(cname(c))} : ${esc(t.hotel)}, ${fmtD(t.start)}, total <b>${eur(t.total)}</b>${ty==='facture'?`, ${rem>0?'reste '+eur(rem)+' à régler':'acquittée'}`:''}.<div class="quick"><button class="btn g s" data-docgo="${t.id}|${ty}">${ic('eye','s')}Ouvrir dans le Studio</button><a class="btn s" href="${pdfURL(t,ty)}" target="_blank" rel="noopener">${ic('download','s')}PDF</a></div>`}
   if(/relan|solde/.test(n)){const due=s.trips.filter(t=>t.status==='acompte'||t.status==='signe');due.forEach(t=>A.remind(t.id));
-    return `${T('lister_reservations({statut:["signe","acompte"]})')}${T(`relancer_solde({refs:[${due.map(t=>'"'+t.id+'"').join(', ')}]})`)}J'ai relancé ${due.length} dossier${due.length>1?'s':''}, chacun avec un email aux couleurs de l'agence :<ul>${due.map(t=>`<li>${esc(cname(A.client(t.clientId)))} : ${eur(t.status==='signe'?Math.round(t.total*.3):t.total-A.paid(t))} ${t.status==='signe'?'(acompte)':'avant le '+fmtD(A.dueDate(t))}</li>`).join('')}</ul>`}
+    return `${T('lister_reservations({statut:["signe","acompte"]})')}${T(`relancer_solde({refs:[${due.map(t=>'"'+t.id+'"').join(', ')}]})`)}J'ai relancé ${plural(due.length,'dossier')}, chacun avec un email aux couleurs de l'agence :<ul>${due.map(t=>`<li>${esc(cname(A.client(t.clientId)))} : ${eur(t.status==='signe'?Math.round(t.total*.3):t.total-A.paid(t))} ${t.status==='signe'?'(acompte)':'avant le '+fmtD(A.dueDate(t))}</li>`).join('')}</ul>`}
+  if(/import|partenaire/.test(n))return `${T('importer_offres({source:"…"})')}Donnez-moi l'adresse de la page partenaire (ou collez la liste des offres) : je crée ou mets à jour chaque offre dans le Studio, avec l'hôtel, le lien, les nuits, le golf et le prix, puis je vous montre ce qui change avant de publier.`;
   if(/prix|passe|publi/.test(n)){const o=s.offers.find(o=>n.includes(norm(o.name.split(' ')[0]))&&o.name.length>3)||s.offers.find(o=>n.includes(norm(o.name)));const m=q.replace(/\s/g,'').match(/(\d{3,5})/);if(!o||!m)return 'Quelle offre, et à quel prix ?';
-    A.updateOffer(o.id,{price:+m[1],published:true});A.logAct(`Claude a passé ${o.name} à ${eur(+m[1])}`,'offre');A.save();return `${T(`modifier_prix({offre:"${o.id}", prix:${m[1]}})`)}${T(`publier_offre({offre:"${o.id}"})`)}${esc(o.name)} est maintenant à <b>${eur(+m[1])}</b> par personne, en ligne sur le site.`}
-  if(/repond|dis a|ecris/.test(n)){const c=findClient(q);if(!c)return 'À quel client ?';const t=A.tripsOf(c.id).find(t=>t.status!=='termine');const txt=`Bonjour ${c.first}, ${q.split(/que |:/).slice(1).join(' ').trim()||'tout est en ordre pour votre voyage'}. Belle journée, ${me.n}`;A.message(t.id,'agence',txt,me.id);
+    A.updateOffer(o.id,{price:+m[1],published:true});return `${T(`modifier_prix({offre:"${o.id}", prix:${m[1]}})`)}${T(`publier_offre({offre:"${o.id}"})`)}${esc(o.name)} est maintenant à <b>${eur(+m[1])}</b> par personne, en ligne sur le site.`}
+  if(/repond|dis a|ecris/.test(n)){const c=findClient(q);if(!c)return 'À quel client ?';const t=A.tripsOf(c.id).find(t=>t.status!=='termine');if(!t)return `${esc(cname(c))} n'a pas de voyage en cours.`;const txt=`Bonjour ${c.first}, ${q.split(/que |:/).slice(1).join(' ').trim()||'tout est en ordre pour votre voyage'}. Belle journée, ${me.n}`;A.message(t.id,'agence',txt,me.id);A.logAct(`Message envoyé à ${cname(c)}`,'message',t.id);A.save();
     return `${T(`envoyer_message({ref:"${t.id}"})`)}Message envoyé à ${esc(cname(c))} : « ${esc(txt)} ». Il apparaît dans son espace client.`}
-  if(/resum|journee|aujourd|activit/.test(n)){const T2=todos();return `${T('lister_reservations({periode:"aujourd\'hui"})')}${T('lister_activite({limite:20})')}Voici votre journée :<ul><li>${s.trips.filter(t=>t.status==='demande').length} nouvelle(s) demande(s), dont ${esc(cname(A.client((s.trips.find(t=>t.status==='demande')||{}).clientId))||'aucune')}</li><li>${s.trips.filter(t=>t.callback).length} rappel(s) demandé(s)</li><li>${eur(s.trips.reduce((a,t)=>a+A.paid(t),0))} encaissés au total</li><li>${T2.length} tâche(s) à traiter dans « Aujourd'hui »</li></ul>`}
-  return 'Je peux par exemple résumer la journée, modifier une facture, relancer les soldes, changer le prix d\'une offre ou écrire à un client.'}
+  if(/resum|journee|aujourd|activit/.test(n)){const T2=todos(),dm=s.trips.find(t=>t.status==='demande');return `${T('tableau_de_bord()')}${T('activite_recente({limite:20})')}Voici la journée :<ul><li>${plural(s.trips.filter(t=>t.status==='demande').length,'nouvelle demande','nouvelles demandes')}${dm?`, dont ${esc(cname(A.client(dm.clientId)))}`:''}</li><li>${plural(s.trips.filter(t=>t.callback).length,'rappel demandé','rappels demandés')}</li><li>${eur(s.trips.reduce((a,t)=>a+A.paid(t),0))} encaissés au total</li><li>${plural(T2.length,'tâche')} dans « Aujourd'hui »</li></ul>`}
+  return 'Je peux par exemple résumer la journée, retrouver une facture, la modifier, relancer les soldes, changer le prix d\'une offre ou écrire à un client.'}
 
-A.on(()=>{const a=A.st().activity[0];render();lastAct=a&&a.at});
+/* ---------- application installable ---------- */
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
+
+/* ---------- synchronisation en direct ---------- */
+A.on(()=>{if(!me){gateHTML();return}const a=A.st().activity[0];render();meHTML();lastAct=a&&a.at});
 lastAct=(A.st().activity[0]||{}).at;
-}
+if(saved&&member(saved))enter(saved,true);else if(ON){G.from('.g-ph img',{scale:1.15,duration:2.4,ease:'expo.out'});G.from('.g-lg,.g-k,#gate h1,.g-p',{opacity:0,y:26,duration:1.1,stagger:.08,ease:'expo.out'});G.from('#gate .g-team button',{opacity:0,y:30,duration:1,delay:.35,stagger:.07,ease:'expo.out'})}
+})();

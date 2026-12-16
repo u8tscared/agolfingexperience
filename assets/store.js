@@ -3,7 +3,7 @@
    en direct entre les onglets. En production, ce fichier devient l'API (et le serveur MCP). */
 (function(){
 let MODE='demo';try{MODE=localStorage.getItem('age.mode')||'demo'}catch(e){}
-const K=MODE==='live'?'age.platform.live':'age.platform.v2';
+const K=MODE==='live'?'age.platform.live3':'age.platform.v3';
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
@@ -30,7 +30,8 @@ grece:{n:'Costa Navarino',pre:'à',country:'Grèce',img:'wnavarino',vol:0,gf:95,
 normandie:{n:'Deauville',pre:'à',country:'France',img:'deauville',vol:0,gf:85,off:'Planches de Deauville et marché aux poissons de Trouville',c:['Golf Barrière Deauville','Golf Barrière Saint-Julien','Golf de l\'Amirauté','Golf d\'Étretat','Golf de Houlgate','Golf Barrière Deauville','Golf Barrière Saint-Julien','Golf de l\'Amirauté','Golf d\'Étretat','Golf de Houlgate'],airport:''},
 maroc:{n:'Marrakech',pre:'à',country:'Maroc',img:'albatros',vol:0,gf:80,off:'Médina, souks et dîner sur une terrasse face à l\'Atlas',c:['Royal Palm','Assoufid','Samanah','Al Maaden','Amelkis','Royal Palm','Assoufid','Samanah','Al Maaden','Amelkis'],airport:'Marrakech'},
 garde:{n:'Lac de Garde',pre:'au',country:'Italie',img:'termegarda',vol:0,gf:80,off:'Sirmione en bateau et dégustation de Lugana',c:['Arzaga Jack Nicklaus','Chervò','Gardagolf','Arzaga Gary Player','Chervò San Vigilio','Gardagolf','Arzaga Jack Nicklaus','Chervò','Gardagolf','Arzaga Gary Player'],airport:'Vérone'}};
-const OFFERS=[
+const OFFER_DEF={url:'',description:'',inclus:'',from:'',to:'',stars:5,flights:0};
+const OFFERS0=[
 {id:'o1',name:'Penina Resort',place:'Algarve',dest:'algarve',price:745,nights:7,golf:'7 green fees',board:'Logement et petit-déjeuner',img:'penina',cat:'soleil',tag:'Soleil d\'hiver',until:'2027-02-18'},
 {id:'o2',name:'The Bay Club at Anahita',place:'Île Maurice',dest:'maurice',price:2230,nights:7,golf:'Golf illimité',board:'Demi-pension, vols inclus',img:'anahita',cat:'monde',tag:'Vols inclus',until:'2027-02-05'},
 {id:'o3',name:'K Club',place:'Kildare, Irlande',dest:'irlande',price:1905,nights:7,golf:'5 green fees',board:'Logement et petit-déjeuner',img:'kclub',cat:'links',tag:'Parcours de Ryder Cup',until:'2027-04-29'},
@@ -41,7 +42,8 @@ const OFFERS=[
 {id:'o8',name:'Constance Belle Mare Plage',place:'Île Maurice',dest:'maurice',price:2375,nights:7,golf:'Golf illimité',board:'Demi-pension, vols inclus',img:'constance',cat:'monde',tag:'Vols inclus',until:'2027-06-06'},
 {id:'o9',name:'Druids Glen',place:'Wicklow, Irlande',dest:'irlande',price:1345,nights:7,golf:'5 green fees',board:'Logement et petit-déjeuner',img:'druids',cat:'links',tag:'Irlande',until:'2027-05-31'},
 {id:'o10',name:'The Westin Costa Navarino',place:'Messénie, Grèce',dest:'grece',price:1825,nights:7,golf:'5 green fees',board:'Logement et petit-déjeuner',img:'navarino',cat:'douceur',tag:'Bord de mer',until:'2027-03-24'}];
-const TEAM=[{id:'stephane',n:'Stéphane',r:'Conseiller voyages, Lyon',c:'#1652a8'},{id:'sophie',n:'Sophie',r:'Conseillère voyages, Angleterre',c:'#0a7a6a'},{id:'christie',n:'Christie',r:'Réservations',c:'#b0526a'},{id:'steve',n:'Steve',r:'Groupes et entreprises',c:'#8a6a1f'}];
+const OFFERS=OFFERS0.map(o=>({...OFFER_DEF,...o,from:iso(today()),to:o.until,inclus:`${o.nights} nuits, ${o.golf}, ${o.board.toLowerCase()}`,flights:o.dest==='maurice'?1:0}));
+const TEAM=[{id:'sophie',n:'Sophie',r:'',c:'#0a4f9e'},{id:'stephane',n:'Stéphane',r:'',c:'#042662'},{id:'steve',n:'Steve',r:'',c:'#2d6a8f'},{id:'christie',n:'Christie',r:'',c:'#5b6fa8'}];
 const STATUS=[['demande','Demande reçue'],['devis','Devis envoyé'],['signe','Devis signé'],['acompte','Acompte réglé'],['solde','Voyage soldé'],['voyage','En voyage'],['termine','Terminé']];
 const SL=Object.fromEntries(STATUS);
 const OPTS=[['transfer','Transferts privés','Aéroport, hôtel et parcours, en berline avec chauffeur',45,'pp'],['cart','Voiturettes','Une voiturette pour deux golfeurs, sur chaque parcours',40,'cart'],['flights','Vols aller-retour','Depuis Lyon ou Paris, bagage golf inclus',290,'pp'],['insurance','Assurance annulation','Annulation, interruption et bagages, jusqu\'au jour du départ',0.045,'pct']];
@@ -112,7 +114,7 @@ function seed(){
   dg.callback={at:t(0,9),slot:'Demain matin'};
   const emails=[];const E=(tr,kind,days)=>emails.push({id:uid('e'),tripId:tr.id,clientId:tr.clientId,kind,at:t(days,9)});
   E(a,'bienvenue',-24);E(a,'devis',-24);E(a,'acompte',-23);E(b,'devis',-2);E(c,'acompte',-60);E(c,'solde',-12);E(c,'carnet',-3);E(e,'signe',-4);E(f,'acompte',-37);E(g,'avis',-24);E(h,'devis',-1);E(dg,'demande',0);
-  const activity=[{at:t(0,9),text:'Nouvelle demande de groupe : Golf Club des Monts d\'Or, Irlande, 16 joueurs',k:'demande',tripId:dg.id},{at:t(-1,17),text:'Devis envoyé à Claire Martin pour Druids Glen',k:'devis',tripId:h.id},{at:t(-2,15),text:'Devis envoyé à Julien Roche pour Anahita',k:'devis',tripId:b.id},{at:t(-4),text:'Thomas Leroy a signé son devis PickAlbatros',k:'signe',tripId:e.id}];
+  const activity=[{at:t(0,9),text:'Nouvelle demande de groupe : Golf Club des Monts d\'Or, Irlande, 16 joueurs',k:'demande',tripId:dg.id,who:"client:c4",via:"site"},{at:t(-1,17),text:'Devis envoyé à Claire Martin pour Druids Glen',k:'devis',tripId:h.id,who:'stephane',via:'studio'},{at:t(-2,15),text:'Devis envoyé à Julien Roche pour Anahita',k:'devis',tripId:b.id,who:'sophie',via:'claude'},{at:t(-4),text:'Thomas Leroy a signé son devis PickAlbatros',k:'signe',tripId:e.id,who:'client:c5',via:'site'}];
   return{v:2,offers:OFFERS.map(o=>({...o,published:true})),clients,trips,emails,activity,session:null,seq:157,claude:true};
 }
 
@@ -133,7 +135,8 @@ const client=id=>st().clients.find(c=>c.id===id);
 const trip=id=>st().trips.find(t=>t.id===id);
 const paid=t=>t.payments.reduce((s,p)=>s+p.amount,0);
 const dueDate=t=>iso(addDays(parse(t.start),-30));
-const log=(text,k,tripId)=>{st().activity.unshift({at:nowISO(),text,k,tripId});st().activity=st().activity.slice(0,80)};
+let ACTOR=null;/* {who:'sophie', via:'studio'} */
+const log=(text,k,tripId,who,via)=>{const s=st();const a=ACTOR||{};st().activity.unshift({at:nowISO(),text,k,tripId,who:who||a.who||(s.session?'client:'+s.session:''),via:via||a.via||'site'});st().activity=st().activity.slice(0,120)};
 const mail=(tr,kind)=>st().emails.unshift({id:uid('e'),tripId:tr.id,clientId:tr.clientId,kind,at:nowISO()});
 
 const API={
@@ -162,11 +165,18 @@ const API={
   setStatus(id,s){const t=trip(id);t.status=s;if(s==='devis')mail(t,'devis');log(`${id} passe en « ${SL[s]} »`,'statut',id);save()},
   clearCallback(id){trip(id).callback=null;save()},
   remind(id){const t=trip(id);mail(t,'relance');log(`Relance du solde envoyée pour ${id}`,'email',id);save()},
-  updateOffer(id,patch){Object.assign(st().offers.find(o=>o.id===id),patch);save()},
+  updateOffer(id,patch){const o=st().offers.find(o=>o.id===id);Object.assign(o,patch);if(patch.price!==undefined||patch.published!==undefined)log(`Offre ${o.name} : ${patch.price!==undefined?'prix '+eur(o.price):''}${patch.published!==undefined?(o.published?' publiée':' retirée du site'):''}`.trim(),'offre');save()},
+  createOffer(o){const s=st(),id=uid('o'),to=iso(addDays(today(),90));const x={...OFFER_DEF,id,name:'Nouvelle offre',place:'',dest:'algarve',price:0,nights:7,golf:'5 green fees',board:'Logement et petit-déjeuner',img:'hero',cat:'soleil',tag:'',from:iso(today()),to,until:to,published:false,...o};s.offers.unshift(x);log(`Nouvelle offre créée : ${x.name}`,'offre');save();return x},
+  deleteOffer(id){const s=st(),o=s.offers.find(x=>x.id===id);s.offers=s.offers.filter(x=>x.id!==id);log(`Offre supprimée : ${o?o.name:id}`,'offre');save()},
+  setActor(a){ACTOR=a},actor:()=>ACTOR,
+  /* qui a fait quoi : {n:'Sophie', via:'Claude', label:'Sophie via Claude', k:'team'|'client'|'site', c:couleur} */
+  who(a){const w=a&&a.who||'',v=a&&a.via||'site',V={claude:'Claude',studio:'le Studio',site:'le site'}[v]||v;let n='Le site',k='site',c=null;
+    if(w.startsWith('client:')){const x=client(w.slice(7));n=x?x.first+' '+x.last:'Un client';k='client'}else{const t=TEAM.find(x=>x.id===w);if(t){n=t.n;k='team';c=t.c}else if(w==='claude'){n='Claude';k='claude'}}
+    return{n,via:V,k,c,label:k==='site'&&v==='site'?'Le site':v==='claude'&&k!=='claude'?`${n} via Claude`:n}},
   reset(){mem=MODE==='live'?blank():seed();save()},
   mode:()=>MODE,
   setMode(m){try{localStorage.setItem('age.mode',m)}catch(e){}try{bc&&bc.postMessage('mode')}catch(e){}location.reload()},
-  logAct:log,save
+  logAct:log,save,OFFER_DEF
 };
 
 /* ---------- emails automatiques ---------- */
@@ -184,55 +194,139 @@ API.MAILS=MAILS;
 
 /* ---------- documents : devis, facture, carnet ---------- */
 const DOC_CSS=`
-.doc{background:#fff;color:#0a1b3f;font:14px/1.5 Lato,Helvetica,Arial,sans-serif;max-width:820px;margin:0 auto;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px -40px rgba(2,26,71,.45)}
-.doc-hd{background:#042662;color:#fff;padding:28px 34px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
-.doc-hd img{width:170px;height:auto}
-.doc-hd .k{text-align:right}.doc-hd .k b{display:block;font:300 34px/1 Taviraj,Georgia,serif;letter-spacing:-.01em}.doc-hd .k span{font-size:12.5px;color:#b9c9ea}
-.doc-ph{position:relative;height:170px;overflow:hidden}.doc-ph img{width:100%;height:100%;object-fit:cover;display:block}
-.doc-ph div{position:absolute;inset:auto 0 0;padding:16px 34px;color:#fff;background:linear-gradient(transparent,rgba(2,26,71,.85));font:400 26px/1.1 Taviraj,Georgia,serif}
-.doc-bd{padding:28px 34px 34px}
-.doc-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 24px;padding-bottom:22px;border-bottom:1px solid #dbe2ee}
-.doc-meta small,.doc-tot small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5d6b88;margin-bottom:3px}
-.doc-meta b{font-weight:700}
-.doc-t{width:100%;border-collapse:collapse;margin-top:18px}
-.doc-t th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5d6b88;font-weight:700;padding:8px 0;border-bottom:1px solid #dbe2ee}
-.doc-t td{padding:12px 0;border-bottom:1px solid #eef2f8;vertical-align:top}
-.doc-t td small{display:block;color:#5d6b88;font-size:12.5px}
-.doc-t .n{text-align:right;white-space:nowrap;padding-left:14px}
-.doc-tot{display:flex;justify-content:flex-end;margin-top:18px}
-.doc-tot div{min-width:270px;background:#eef2f8;border-radius:14px;padding:16px 18px}
-.doc-tot p{display:flex;justify-content:space-between;gap:20px;margin:4px 0}
-.doc-tot p.big{font:400 26px/1.2 Taviraj,Georgia,serif;color:#042662;border-top:1px solid #dbe2ee;padding-top:10px;margin-top:10px}
-.doc-st{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:8px 14px;border-radius:99px;font-weight:700;font-size:13px;background:#e6f5ee;color:#0b6b48}
-.doc-st.w{background:#fff4dc;color:#7a5200}
-.doc-sig{margin-top:18px;font:italic 300 26px Taviraj,Georgia,serif;color:#042662}
-.doc-days{list-style:none;padding:0;margin:16px 0 0}
-.doc-days li{display:grid;grid-template-columns:110px 1fr auto;gap:12px;padding:11px 0;border-bottom:1px solid #eef2f8}
-.doc-days li b{font-size:12.5px;color:#5d6b88;font-weight:700}.doc-days li i{font-style:normal;font-weight:700;color:#1652a8}
-.doc-ft{padding:18px 34px;background:#eef2f8;font-size:12px;color:#5d6b88;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-@media (max-width:600px){.doc-hd,.doc-bd,.doc-ft{padding-left:20px;padding-right:20px}.doc-ph div{padding:14px 20px;font-size:22px}.doc-hd img{width:140px}.doc-hd .k b{font-size:28px}.doc-tot div{min-width:0;width:100%}.doc-days li{grid-template-columns:1fr auto}.doc-days li b{grid-column:1/-1}.doc-t th:nth-child(2),.doc-t td:nth-child(2){display:none}}
+.doc{container:doc/inline-size;background:#fff;color:#0a1b3f;font:14px/1.55 Lato,Helvetica,Arial,sans-serif;max-width:820px;margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(2,26,71,.06),0 30px 70px -40px rgba(2,26,71,.45);font-variant-numeric:tabular-nums lining-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}
+.doc *{box-sizing:border-box}
+.doc .tn{font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.doc-in{padding:46px 52px 0}
+.doc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding-bottom:22px;border-bottom:1px solid #042662;position:relative}
+.doc-top::after{content:"";position:absolute;left:0;right:0;bottom:-4px;border-bottom:1px solid #042662;opacity:.25}
+.doc-top img{width:158px;height:auto;display:block}
+.doc-top .k{text-align:right}
+.doc-top .k b{display:block;font:300 38px/1 Taviraj,Georgia,serif;color:#042662;letter-spacing:-.01em}
+.doc-top .k b em{font-style:italic;font-weight:300}
+.doc-top .k span{display:block;margin-top:8px;font-size:12px;color:#5d6b88;letter-spacing:.02em}
+.doc-top .k span i{font-style:normal;color:#0a1b3f;font-weight:700}
+.doc-ph{position:relative;height:150px;margin-top:26px;border-radius:4px;overflow:hidden;background:#042662}
+.doc-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.doc-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,26,71,.78),rgba(2,26,71,.05) 70%)}
+.doc-ph div{position:absolute;z-index:1;left:26px;bottom:20px;color:#fff}
+.doc-ph div small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#c7d6f3}
+.doc-ph div b{display:block;font:300 28px/1.1 Taviraj,Georgia,serif;margin-top:4px}
+.doc-lb{display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#1652a8;margin:0 0 10px}
+.doc-lb::before{content:"";width:18px;height:1px;background:currentColor}
+.doc-pt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:30px;padding-bottom:26px;border-bottom:1px solid #e3e8f1}
+.doc-pt p{margin:0;font-size:13.5px;color:#5d6b88;line-height:1.6;overflow-wrap:anywhere}
+.doc-pt p b{display:block;color:#0a1b3f;font-size:14.5px;font-weight:700;margin-bottom:2px}
+.doc-sec{margin-top:30px}
+.doc-t{width:100%;border-collapse:collapse}
+.doc-t th{text-align:left;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#5d6b88;font-weight:700;padding:0 0 10px;border-bottom:1px solid #0a1b3f}
+.doc-t td{padding:15px 0;border-bottom:1px solid #e9edf3;vertical-align:top;font-size:14px}
+.doc-t td b{font-weight:700;color:#0a1b3f}
+.doc-t td small{display:block;color:#5d6b88;font-size:12.5px;margin-top:2px}
+.doc-t td small.dq{display:none}
+.doc-t .n{text-align:right;white-space:nowrap;padding-left:18px;font-variant-numeric:tabular-nums lining-nums}
+.doc-t td.n{color:#0a1b3f}
+.doc-t td.n.m{font-weight:700}
+.doc-sum{display:flex;justify-content:flex-end;margin-top:6px}
+.doc-sum>div{width:min(100%,330px)}
+.doc-sum p{display:flex;justify-content:space-between;gap:20px;margin:0;padding:9px 0;font-size:13.5px;color:#5d6b88;border-bottom:1px solid #e9edf3}
+.doc-sum p span:last-child{color:#0a1b3f;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.doc-sum p.tot{border-bottom:0;padding:16px 0 4px;align-items:baseline}
+.doc-sum p.tot span:first-child{font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#042662}
+.doc-sum p.tot span:last-child{font:300 34px/1 Taviraj,Georgia,serif;color:#042662;letter-spacing:-.01em}
+.doc-sum p.ttc{border:0;padding:0 0 10px;justify-content:flex-end;font-size:11.5px}
+.doc-sum p.due{border:0;margin-top:6px;padding:12px 14px;background:#042662;border-radius:4px;color:#c7d6f3}
+.doc-sum p.due span:last-child{color:#fff;font-weight:700}
+.doc-sum p.ok{border:0;margin-top:6px;padding:12px 14px;background:#eef4f0;border-radius:4px;color:#2c6b4f}
+.doc-sum p.ok span:last-child{color:#1d5a40;font-weight:700}
+.doc-sch{width:100%;border-collapse:collapse}
+.doc-sch td{padding:13px 0;border-bottom:1px solid #e9edf3;font-size:13.5px;vertical-align:middle}
+.doc-sch td:first-child b{display:block;color:#0a1b3f}
+.doc-sch td small{color:#5d6b88;font-size:12.5px}
+.doc-sch .n{text-align:right;white-space:nowrap;padding-left:16px;font-variant-numeric:tabular-nums lining-nums}
+.doc-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;background:#eef4f0;color:#1d5a40}
+.doc-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.doc-pill.w{background:#fbf3e2;color:#80580a}
+.doc-pill.f{background:#eef2f8;color:#5d6b88}
+.doc-sig{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px}
+.doc-sig>div{border:1px solid #e3e8f1;border-radius:4px;padding:18px 20px;min-height:150px;display:flex;flex-direction:column}
+.doc-sig .ink{flex:1;display:flex;align-items:center;min-height:70px}
+.doc-sig .ink img{max-width:220px;max-height:76px;width:auto;height:auto;display:block}
+.doc-sig .ink b{font:italic 300 32px/1.1 Taviraj,Georgia,serif;color:#042662}
+.doc-sig small{display:block;font-size:12px;color:#5d6b88;line-height:1.5}
+.doc-sig .wait{border-style:dashed;background:#fafbfd}
+.doc-sig .wait .ink b{font:400 15px Lato,Helvetica,Arial,sans-serif;color:#5d6b88}
+.doc-cd{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin:0;padding:0;list-style:none}
+.doc-cd li{font-size:12px;color:#5d6b88;line-height:1.55;padding-left:14px;position:relative}
+.doc-cd li::before{content:"";position:absolute;left:0;top:.7em;width:6px;height:1px;background:#1652a8}
+.doc-days{list-style:none;padding:0;margin:0}
+.doc-days li{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:center;padding:13px 0;border-bottom:1px solid #e9edf3}
+.doc-days .d{text-align:left;line-height:1}
+.doc-days .d b{display:block;font:300 28px/1 Taviraj,Georgia,serif;color:#042662}
+.doc-days .d small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5d6b88;margin-top:3px}
+.doc-days li>span b{display:block;color:#0a1b3f;font-weight:700}
+.doc-days li>span small{color:#5d6b88;font-size:12.5px}
+.doc-days li.g .d b{color:#1652a8}
+.doc-days i{font-style:normal;font-weight:700;font-size:12px;color:#042662;border:1px solid #c9d6ec;border-radius:99px;padding:5px 11px;white-space:nowrap}
+.doc-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
+.doc-box>div{background:#f4f6fa;border-radius:4px;padding:16px 18px;font-size:13px;color:#5d6b88}
+.doc-box>div b{display:block;color:#0a1b3f;margin-bottom:3px}
+.doc-ft{margin-top:38px;padding:20px 52px 26px;border-top:1px solid #e3e8f1;text-align:center;font-size:11px;line-height:1.7;color:#7b88a3;letter-spacing:.02em}
+.doc-ft b{color:#042662;font-weight:700;letter-spacing:.04em}
+@container doc (max-width:600px){
+.doc-in{padding:28px 22px 0}.doc-ft{padding:18px 22px 22px}
+.doc-top{flex-direction:column;align-items:flex-start;gap:16px}.doc-top .k{text-align:left}.doc-top img{width:132px}.doc-top .k b{font-size:32px}
+.doc-ph{height:120px}.doc-ph div{left:18px;bottom:14px}.doc-ph div b{font-size:22px}
+.doc-pt{grid-template-columns:1fr 1fr;gap:18px}.doc-pt>div:last-child{grid-column:1/-1}
+.doc-t th.h,.doc-t td.h{display:none}.doc-t td small.dq{display:block}
+.doc-sum>div{width:100%}
+.doc-sig,.doc-cd,.doc-box{grid-template-columns:1fr}
+.doc-days li{grid-template-columns:48px 1fr;gap:12px}.doc-days i{grid-column:2;justify-self:start}
+.doc-sch td small{display:block}
+}
+@media print{.doc{box-shadow:none;border-radius:0;max-width:none;font-size:12.5px}.doc-in{padding:0}.doc-top{padding-bottom:12px}.doc-top img{width:130px}.doc-top .k b{font-size:32px}.doc-ph{height:92px;margin-top:14px}.doc-pt{margin-top:16px;padding-bottom:12px}.doc-sec{margin-top:16px}.doc-t td{padding:7px 0;font-size:12.5px}.doc-t th{padding-bottom:7px}.doc-cd li{font-size:11px}.doc-sum p{padding:4px 0}.doc-sum p.due,.doc-sum p.ok{padding:9px 12px}.doc-sum p.ttc{padding-bottom:4px}.doc-sum p.tot{padding-top:10px}.doc-sum p.tot span:last-child{font-size:28px}.doc-sch td{padding:6px 0}.doc-pt p{line-height:1.45}.doc-sig{margin-top:20px}.doc-sig>div{min-height:120px;padding:14px 16px}.doc-days li{padding:8px 0}.doc-box{margin-top:20px}.doc-ft{margin-top:16px;padding:10px 0 0;font-size:10px}.doc-t tr,.doc-days li,.doc-sig,.doc-sum,.doc-sch,.doc-box,.doc-sec{break-inside:avoid}.doc-lb{break-after:avoid}}
 `;
 API.injectDocCSS=()=>{if(document.getElementById('doc-css'))return;const s=document.createElement('style');s.id='doc-css';s.textContent=DOC_CSS;document.head.appendChild(s)};
+const NB=n=>eur(n).replace(/\s€$/,' €');
+const hm=s=>{const d=new Date(s);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const okSig=s=>typeof s==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
 API.doc=(t,kind,base='')=>{
-  const c=client(t.clientId),D=DEST[t.dest],q=t.invoiceLines?(()=>{const tot=t.invoiceLines.reduce((a,l)=>a+l[2]*l[3],0);return{lines:t.invoiceLines,total:tot,deposit:Math.round(tot*.3)}})():quote(t),end=iso(addDays(parse(t.start),t.nights)),adv=TEAM.find(x=>x.id===t.advisor);
-  const title={devis:'Devis',facture:'Facture',carnet:'Carnet de voyage'}[kind];
-  const num=kind==='facture'?t.id.replace('AGE','FA'):kind==='devis'?t.id.replace('AGE','DV'):t.id;
-  const head=`<div class="doc"><div class="doc-hd"><img src="${base}img/logo-w.png" alt="A Golfing Experience"><div class="k"><b>${title}</b><span>N° ${esc(num)} · ${fmtD(t.created.slice(0,10))}</span></div></div>
-   <div class="doc-ph"><img src="${base}img/${t.img}.webp" alt=""><div>${esc(t.hotel)}, ${esc(D.n)}</div></div><div class="doc-bd">
-   <div class="doc-meta"><div><small>Client</small><b>${esc(c.first)} ${esc(c.last)}</b><br>${esc(c.email)}</div><div><small>Dates</small><b>${fmtD(t.start)}</b><br>au ${fmtD(end)}</div><div><small>Voyageurs</small><b>${t.pax.g} golfeur${t.pax.g>1?'s':''}</b>${t.pax.n?`<br>${t.pax.n} accompagnant${t.pax.n>1?'s':''}`:''}</div><div><small>Conseiller</small><b>${adv.n}</b><br>04 78 39 48 20</div></div>`;
-  let body='';
+  const c=client(t.clientId)||{first:'',last:'',email:'',phone:'',city:''},D=DEST[t.dest]||{n:'',airport:''};
+  const lines=t.invoiceLines&&t.invoiceLines.length?t.invoiceLines:quote(t).lines,total=lines.reduce((a,l)=>a+l[2]*l[3],0);
+  const end=iso(addDays(parse(t.start),t.nights)),adv=TEAM.find(x=>x.id===t.advisor)||TEAM[1],pax=t.pax.g+(t.pax.n||0);
+  const T={devis:['Devis','DV'],facture:['Facture','FA'],carnet:['Carnet <em>de voyage</em>','CV']}[kind]||['Document','AGE'];
+  const num=t.id.replace('AGE',T[1]);
+  const pays=(t.payments||[]).slice().sort((a,b)=>a.at<b.at?-1:1),paidAmt=pays.reduce((s,p)=>s+p.amount,0);
+  const issued=kind==='facture'&&pays.length?pays[0].at.slice(0,10):kind==='carnet'?iso(today()):t.created.slice(0,10);
+  const valid=iso(addDays(parse(t.created.slice(0,10)),7));
+  const top=`<div class="doc"><div class="doc-in"><div class="doc-top"><img src="${base}img/logo.png" alt="A Golfing Experience"><div class="k"><b>${T[0]}</b><span>N° <i>${esc(num)}</i> · ${kind==='carnet'?'Édité':'Émis'}${kind==='facture'?'e':''} le <i>${fmtD(issued)}</i></span></div></div>`;
+  const photo=kind==='facture'?'':`<div class="doc-ph"><img src="${base}img/${esc(t.img)}.webp" alt=""><div><small>${esc(D.n)}${D.country&&D.country!==D.n?' · '+esc(D.country):''}</small><b>${esc(t.hotel)}</b></div></div>`;
+  const party=`<div class="doc-pt"><div><p class="doc-lb">Client</p><p><b>${esc(c.first)} ${esc(c.last)}</b>${esc(c.email)}${c.phone?'<br>'+esc(c.phone):''}${c.city?'<br>'+esc(c.city):''}</p></div>
+   <div><p class="doc-lb">Voyage</p><p><b>${esc(t.hotel)}</b>${esc(D.n)} · ${t.nights} nuits<br>Du ${fmtD(t.start)} au ${fmtD(end)}<br>${t.pax.g} golfeur${t.pax.g>1?'s':''}${t.pax.n?`, ${t.pax.n} accompagnant${t.pax.n>1?'s':''}`:''}</p></div>
+   <div><p class="doc-lb">Conseiller</p><p><b>${esc(adv.n)}</b>Ligne directe 04 78 39 48 20<br>Dossier ${esc(t.id)}</p></div></div>`;
+  const legal=`<div class="doc-ft"><b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221<br>TVA sur la marge, régime des agences de voyages · Prix en euros, toutes taxes comprises<br>04 78 39 48 20 · agolfingexperience.com</div></div>`;
   if(kind==='carnet'){
-    body=`<ul class="doc-days">${t.days.map(d=>`<li><b>${fmtDS(d.d)}</b><span>${esc(d.t)}</span>${d.tee?`<i>Départ ${d.tee}</i>`:'<span></span>'}</li>`).join('')}</ul>
-    <div class="doc-tot" style="justify-content:flex-start"><div><small>Sur place</small><p>Accueil ${D.airport?'à l\'aéroport de '+D.airport:'à l\'hôtel'}</p><p>Assistance 7j/7 : 04 78 39 48 20</p></div></div>`;
-  }else{
-    const rows=q.lines.map(l=>`<tr><td>${esc(l[0])}${l[1]?`<small>${esc(l[1])}</small>`:''}</td><td class="n">${l[2]} × ${eur(l[3])}</td><td class="n">${eur(l[2]*l[3])}</td></tr>`).join('');
-    const p=paid(t);
-    const pays=kind==='facture'?t.payments.map(x=>`<p><span>${x.kind==='acompte'?'Acompte':'Solde'} du ${fmtD(x.at.slice(0,10))}</span><span>− ${eur(x.amount)}</span></p>`).join(''):`<p><span>Acompte à la signature (30 %)</span><span>${eur(q.deposit)}</span></p><p><span>Solde avant le ${fmtD(dueDate(t))}</span><span>${eur(q.total-q.deposit)}</span></p>`;
-    body=`<table class="doc-t"><thead><tr><th>Prestation</th><th class="n">Quantité</th><th class="n">Montant</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="doc-tot"><div><p class="big"><span>Total TTC</span><span>${eur(q.total)}</span></p>${pays}${kind==='facture'?`<p style="font-weight:700"><span>Reste à régler</span><span>${eur(q.total-p)}</span></p>`:''}</div></div>
-    ${kind==='devis'?(t.signed?`<div class="doc-st">✓ Signé en ligne le ${fmtD(t.signed.at.slice(0,10))} par ${esc(t.signed.name)}</div><div class="doc-sig">${esc(t.signed.name)}</div>`:`<div class="doc-st w">En attente de signature · valable 7 jours</div>`):(q.total-p<=0?`<div class="doc-st">✓ Facture acquittée</div>`:`<div class="doc-st w">Solde de ${eur(q.total-p)} à régler avant le ${fmtD(dueDate(t))}</div>`)}`;
+    const golf=t.days.filter(d=>d.g).length,o=t.opts||{};
+    return top+photo+party+`<div class="doc-sec"><p class="doc-lb">Jour après jour</p><ul class="doc-days">${t.days.map((d,k)=>{const x=parse(d.d);return `<li class="${d.g?'g':''}"><span class="d"><b class="tn">${x.getDate()}</b><small>${fmtDS(d.d).split(' ')[0]} ${MO[x.getMonth()]}</small></span><span><b>${esc(d.t)}</b><small>Jour ${k+1}${k===0?' · '+esc(t.hotel):''}</small></span>${d.tee?`<i class="tn">Départ ${esc(d.tee)}</i>`:'<span></span>'}</li>`}).join('')}</ul></div>
+    <div class="doc-box"><div><b>Sur place</b>Accueil ${D.airport?'à l\'aéroport de '+esc(D.airport):'à l\'hôtel'}${o.transfer?', transferts privés en berline':''}.</div><div><b>Vos départs</b>${golf} parcours réservé${golf>1?'s':''}. Présentez-vous au starter 20 minutes avant l'heure.</div><div><b>Assistance 7j/7</b>${esc(adv.n)} et l'équipe, au 04 78 39 48 20, pendant tout le séjour.</div></div>
+    <div class="doc-sec"><p class="doc-lb">À emporter</p><ul class="doc-cd"><li>Pièce d'identité valide pour chaque voyageur</li><li>Licence et certificat d'index</li><li>Ce carnet, imprimé ou sur votre téléphone</li><li>Votre référence de dossier : ${esc(t.id)}</li></ul></div>`+legal;
   }
-  return head+body+`</div><div class="doc-ft"><span>A Golfing Experience · Lyon et Buckinghamshire · agolfingexperience.com</span><span>TVA sur la marge, régime des agences de voyages · Garantie financière et assurance RCP</span></div></div>`;
+  const ins=lines.filter(l=>/^Assurance/i.test(l[0])),sub=total-ins.reduce((a,l)=>a+l[2]*l[3],0);
+  const rows=lines.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[1]?`<small>${esc(l[1])}</small>`:''}<small class="dq tn">${l[2]} × ${NB(l[3])}</small></td><td class="n h">${l[2]}</td><td class="n h">${NB(l[3])}</td><td class="n m">${NB(l[2]*l[3])}</td></tr>`).join('');
+  const dep=pays.find(p=>p.kind==='acompte'),depAmt=dep?dep.amount:Math.round(total*.3),solAmt=Math.max(0,total-depAmt);
+  const solPaid=pays.filter(p=>p.kind!=='acompte').reduce((s,p)=>s+p.amount,0),solLast=pays.filter(p=>p.kind!=='acompte').slice(-1)[0];
+  const pill=(ok,txt,w)=>`<span class="doc-pill ${ok?'':w?'w':'f'}">${txt}</span>`;
+  const sched=`<div class="doc-sec"><p class="doc-lb">Échéancier</p><table class="doc-sch"><tbody>
+   <tr><td><b>Acompte · 30 %</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}${dep.method?', '+esc(dep.method.toLowerCase()):''}`:'À la signature du devis'}</small></td><td class="n">${NB(depAmt)}</td><td class="n">${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</td></tr>
+   <tr><td><b>Solde · ${total?Math.round(solAmt/total*100):70} %</b><small>${solPaid>=solAmt&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}${solLast.method?', '+esc(solLast.method.toLowerCase()):''}`:`Au plus tard le ${fmtD(dueDate(t))}, 30 jours avant le départ`}</small></td><td class="n">${NB(solAmt)}</td><td class="n">${solPaid>=solAmt&&solAmt>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(solAmt-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</td></tr></tbody></table></div>`;
+  const rest=Math.max(0,total-paidAmt);
+  const sum=`<div class="doc-sum"><div>${ins.length?`<p><span>Sous-total des prestations</span><span>${NB(sub)}</span></p>${ins.map(l=>`<p><span>Assurance annulation</span><span>${NB(l[2]*l[3])}</span></p>`).join('')}`:''}
+   <p class="tot"><span>Total TTC</span><span>${NB(total)}</span></p><p class="ttc"><span>${pax} voyageur${pax>1?'s':''} · soit ${NB(Math.round(total/Math.max(1,pax)))} par personne</span></p>
+   ${kind==='facture'?`${paidAmt?`<p><span>Déjà réglé</span><span>− ${NB(paidAmt)}</span></p>`:''}${rest>0?`<p class="due"><span>Reste à régler avant le ${fmtD(dueDate(t))}</span><span>${NB(rest)}</span></p>`:`<p class="ok"><span>Facture acquittée</span><span>${NB(0)}</span></p>`}`:''}</div></div>`;
+  const sig=kind==='devis'?(t.signed?`<div class="doc-sig"><div><p class="doc-lb">Bon pour accord</p><div class="ink">${okSig(t.signed.img)?`<img src="${t.signed.img}" alt="Signature de ${esc(t.signed.name)}">`:`<b>${esc(t.signed.name)}</b>`}</div><small>Signé électroniquement par ${esc(t.signed.name)}<br>le ${fmtDL(t.signed.at.slice(0,10))} à ${hm(t.signed.at)}</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`
+   :`<div class="doc-sig"><div class="wait"><p class="doc-lb">Bon pour accord</p><div class="ink"><b>Signature en ligne, depuis votre espace client</b></div><small>Offre valable jusqu'au ${fmtD(valid)}, sous réserve de disponibilité</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`):'';
+  const cond=`<div class="doc-sec"><p class="doc-lb">Conditions</p><ul class="doc-cd"><li>Acompte de 30 % à la signature, solde 30 jours avant le départ.</li><li>Les heures de départ sont confirmées à réception de l'acompte.</li><li>Prix calculés pour ${pax} voyageur${pax>1?'s':''} ; un changement de participants peut les modifier.</li><li>Conditions particulières de vente remises avec ce document.</li></ul></div>`;
+  return top+photo+party+`<div class="doc-sec"><table class="doc-t"><thead><tr><th>Désignation</th><th class="n h">Qté</th><th class="n h">Prix unitaire</th><th class="n">Montant</th></tr></thead><tbody>${rows}</tbody></table></div>`+sum+sched+sig+cond+legal;
 };
 window.AGE=API;
 })();
@@ -242,27 +336,47 @@ window.AGE=API;
 const A=window.AGE,{esc,eur,fmtD,fmtDL}=A.util;
 A.emailHTML=(e,base='')=>{
   const c=A.client(e.clientId)||{first:'',last:'',email:''},t=e.tripId?A.trip(e.tripId):null,M=A.MAILS[e.kind]||['Message',''];
-  const img=t?t.img:'hero',D=t?A.DEST[t.dest]:null;
+  const img=t?t.img:'couple',D=t?A.DEST[t.dest]||{n:''}:null,adv=(t&&A.TEAM.find(x=>x.id===t.advisor))||A.TEAM.find(x=>x.id==='stephane')||A.TEAM[0];
+  const NB=n=>eur(n).replace(/\s€$/,' €');
+  const title=esc(M[0]).replace(/([A-Za-zÀ-ÖØ-öø-ÿ]+)(\s*[!?.]?)$/,'<em>$1</em>$2');
   const cta={bienvenue:c.confirmed?'Ouvrir mon espace':'Confirmer mon adresse',devis:'Voir et signer mon devis',signe:'Régler l\'acompte',acompte:'Voir mon voyage',relance:'Régler le solde',solde:'Ouvrir mon carnet',carnet:'Ouvrir mon carnet',demande:'Suivre ma demande',avis:'Donner mon avis'}[e.kind]||'Ouvrir mon espace';
-  const box=t?`<table class="em-box"><tr><td><small>Votre voyage</small><b>${esc(t.hotel)}</b>${esc(D.n)} · ${t.nights} nuits</td><td><small>Départ</small><b>${fmtD(t.start)}</b>${t.pax.g+(t.pax.n||0)} voyageur${t.pax.g+(t.pax.n||0)>1?'s':''}</td><td><small>${e.kind==='acompte'||e.kind==='solde'?'Réglé':'Montant'}</small><b>${eur(e.kind==='acompte'?Math.round(t.total*.3):e.kind==='solde'?t.total-Math.round(t.total*.3):t.total)}</b>${e.kind==='acompte'?'acompte de 30 %':'TTC'}</td></tr></table>`:`<table class="em-box"><tr><td><small>Votre identifiant</small><b>${esc(c.email)}</b>Espace client A Golfing Experience</td></tr></table>`;
+  const k=t?{devis:`Devis ${t.id.replace('AGE','DV')}`,signe:`Devis ${t.id.replace('AGE','DV')}`,acompte:`Facture ${t.id.replace('AGE','FA')}`,solde:`Facture ${t.id.replace('AGE','FA')}`,relance:`Dossier ${t.id}`,carnet:`Carnet ${t.id}`}[e.kind]||`Dossier ${t.id}`:'Votre compte';
+  let box='';
+  if(t){const end=A.util.iso(A.util.addDays(A.util.parse(t.start),t.nights)),pax=t.pax.g+(t.pax.n||0),dep=Math.round(t.total*.3);
+    const amt=e.kind==='acompte'?['Acompte réglé',NB((t.payments.find(p=>p.kind==='acompte')||{}).amount||dep),'30 % du voyage']:e.kind==='solde'?['Solde réglé',NB(Math.max(0,t.total-((t.payments.find(p=>p.kind==='acompte')||{}).amount||dep))),'Voyage entièrement réglé']:e.kind==='relance'?['Reste à régler',NB(Math.max(0,t.total-A.paid(t))),'Avant le '+fmtD(A.dueDate(t))]:e.kind==='signe'?['Acompte à régler',NB(dep),'30 % à la signature']:['Montant du voyage',NB(t.total),`soit ${NB(Math.round(t.total/Math.max(1,pax)))} par personne`];
+    box=`<table class="em-box" role="presentation"><tr><td><small>Voyage</small><b>${esc(t.hotel)}</b>${esc(D.n)} · ${t.nights} nuits</td><td><small>Dates</small><b>${fmtD(t.start)}</b>au ${fmtD(end)}</td></tr>
+     <tr><td><small>Voyageurs</small><b>${t.pax.g} golfeur${t.pax.g>1?'s':''}</b>${t.pax.n?`et ${t.pax.n} accompagnant${t.pax.n>1?'s':''}`:'Chambre '+(t.room==='single'?'individuelle':'double ou twin')}</td><td><small>${amt[0]}</small><b class="em-n">${amt[1]}</b>${amt[2]}</td></tr></table>`;
+    if(e.kind==='acompte')box+=`<table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Acompte de 30 %</td><td>Réglé</td></tr><tr><td><i></i>Solde de ${NB(Math.max(0,t.total-dep))}</td><td>avant le ${fmtD(A.dueDate(t))}</td></tr></table>`;
+    if(e.kind==='carnet'){const g=t.days.find(d=>d.tee);if(g)box+=`<table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Premier départ : ${esc(g.t.replace(/, puis départ$/,''))}</td><td>${fmtD(g.d)} · ${esc(g.tee)}</td></tr></table>`}
+  }else box=`<table class="em-box" role="presentation"><tr><td><small>Votre identifiant</small><b>${esc(c.email)}</b>Espace client A Golfing Experience</td></tr></table>`;
   return `<div class="em"><div class="em-top"><img src="${base}img/logo-w.png" alt="A Golfing Experience"></div>
-  <div class="em-ph"><img src="${base}img/${img}.webp" alt=""></div>
-  <div class="em-bd"><p class="em-k">— ${e.kind==='bienvenue'?'Votre compte':t?esc(t.id):''}</p><h2>${esc(M[0])}</h2><p>Bonjour ${esc(c.first)},</p><p>${esc(M[1])}</p>${box}
-  <a class="em-btn" data-cta="${e.kind}" href="#espace">${cta}</a>
-  <p class="em-sig">À très vite sur les fairways,<br><b>L'équipe A Golfing Experience</b></p></div>
-  <div class="em-ft"><img src="${base}img/logo.png" alt=""><span>04 78 39 48 20 · Lyon et Buckinghamshire<br>Vous recevez cet email car vous avez un compte sur agolfingexperience.com</span></div></div>`;
+  <div class="em-ph"><img src="${base}img/${esc(img)}.webp" alt="">${t?`<span>${esc(t.hotel)} · ${esc(D.n)}</span>`:''}</div>
+  <div class="em-bd"><p class="em-k">${esc(k)}</p><h2>${title}</h2><p>Bonjour ${esc(c.first)},</p><p>${esc(M[1])}</p>${box}
+  <p class="em-c"><a class="em-btn" data-cta="${e.kind}" href="#espace">${cta}</a></p>
+  <table class="em-sig" role="presentation"><tr><td class="mo"><span>${esc(adv.n[0])}</span></td><td>À très vite sur les fairways,<br><b>${esc(adv.n)}</b><br><small>A Golfing Experience · 04 78 39 48 20</small></td></tr></table></div>
+  <div class="em-ft"><img src="${base}img/logo.png" alt=""><p><b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221<br>Vous recevez cet email parce que vous avez un compte sur agolfingexperience.com.</p></div></div>`;
 };
-const EM_CSS=`.em{max-width:600px;margin:0 auto;background:#fff;font:15px/1.6 Lato,Helvetica,Arial,sans-serif;color:#0a1b3f;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px -30px rgba(2,26,71,.4)}
-.em-top{background:#042662;padding:22px;text-align:center}.em-top img{width:170px;height:auto;display:inline-block}
-.em-ph{height:190px;overflow:hidden}.em-ph img{width:100%;height:100%;object-fit:cover;display:block}
-.em-bd{padding:30px 34px}.em-k{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1652a8;margin:0}
-.em h2{font:400 30px/1.1 Taviraj,Georgia,serif;color:#042662;margin:10px 0 18px;letter-spacing:-.01em}.em-bd>p{margin:0 0 12px}
-.em-box{width:100%;border-collapse:collapse;background:#eef2f8;border-radius:12px;margin:20px 0}.em-box td{padding:14px 16px;font-size:13px;color:#5d6b88;vertical-align:top}
-.em-box small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.em-box b{display:block;color:#042662;font-size:15px}
-.em-btn{display:inline-block;background:#042662;color:#fff!important;text-decoration:none;font-weight:700;padding:15px 28px;border-radius:99px;margin:6px 0 22px}
-.em-sig{color:#5d6b88}.em-sig b{color:#0a1b3f}
-.em-ft{background:#eef2f8;padding:18px 34px;display:flex;gap:16px;align-items:center;font-size:12px;color:#5d6b88}.em-ft img{width:110px;height:auto;flex:none}
-@media (max-width:520px){.em-bd{padding:24px 20px}.em-box td{display:block}.em-ft{flex-direction:column;align-items:flex-start;padding:18px 20px}}`;
+const EM_CSS=`.em{max-width:600px;margin:0 auto;background:#fff;font:15px/1.65 Lato,Helvetica,Arial,sans-serif;color:#0a1b3f;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(2,26,71,.06),0 24px 60px -34px rgba(2,26,71,.45);text-align:left}
+.em-top{background:#042662;padding:26px 22px 24px;text-align:center;border-bottom:1px solid rgba(255,255,255,.12)}.em-top img{width:150px;height:auto;display:inline-block}
+.em-ph{position:relative;height:210px;overflow:hidden;background:#042662}.em-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.em-ph span{position:absolute;left:0;right:0;bottom:0;padding:26px 40px 14px;background:linear-gradient(transparent,rgba(2,26,71,.75));color:#fff;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.em-bd{padding:38px 40px 34px}
+.em-k{display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#1652a8;margin:0}.em-k::before{content:"";width:18px;height:1px;background:currentColor}
+.em h2{font:400 32px/1.1 Taviraj,Georgia,serif;color:#042662;margin:12px 0 22px;letter-spacing:-.015em}.em h2 em{font-style:italic;font-weight:300}
+.em-bd>p{margin:0 0 12px;color:#2a3757}
+.em-box{width:100%;border-collapse:collapse;margin:24px 0 8px;border-top:1px solid #042662}
+.em-box td{width:50%;padding:14px 16px 14px 0;font-size:13px;color:#5d6b88;vertical-align:top;border-bottom:1px solid #e3e8f1}
+.em-box small{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#5d6b88;margin-bottom:2px}.em-box b{display:block;color:#042662;font-size:15px}
+.em-n{font:400 22px/1.2 Taviraj,Georgia,serif!important;font-variant-numeric:tabular-nums lining-nums}
+.em-sch{width:100%;border-collapse:collapse;margin:6px 0 0}.em-sch td{padding:10px 0;font-size:13px;color:#2a3757;border-bottom:1px solid #eef2f8}.em-sch td:last-child{text-align:right;color:#5d6b88;white-space:nowrap}
+.em-sch i{display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid #1652a8;margin-right:10px;vertical-align:1px}.em-sch i.ok{background:#1652a8}
+.em-c{margin:28px 0 30px!important}
+.em-btn{display:inline-block;background:#042662;color:#fff!important;text-decoration:none;font-weight:700;font-size:14.5px;letter-spacing:.02em;padding:16px 30px;border-radius:99px}
+.em-sig{border-collapse:collapse;border-top:1px solid #e3e8f1;width:100%}.em-sig td{padding:20px 0 0;font-size:14px;color:#5d6b88;vertical-align:middle;line-height:1.5}
+.em-sig b{font:italic 300 22px Taviraj,Georgia,serif;color:#042662}.em-sig small{font-size:12px}
+.em-sig .mo{width:62px}.em-sig .mo span{display:block;width:48px;height:48px;border-radius:50%;border:1px solid #9fb3d6;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 40px #eef2f8;text-align:center;font:italic 300 24px/46px Taviraj,Georgia,serif;color:#042662}
+.em-ft{background:#f4f6fa;padding:22px 40px 24px;text-align:center;font-size:11.5px;line-height:1.7;color:#7b88a3}.em-ft img{width:96px;height:auto;display:inline-block;margin-bottom:8px}.em-ft p{margin:0}.em-ft b{color:#042662}
+@media (max-width:520px){.em-bd{padding:28px 22px 26px}.em h2{font-size:28px}.em-ph{height:170px}.em-ph span{padding:20px 22px 12px}.em-box td{display:block;width:auto}.em-ft{padding:20px 22px}}`;
 const inj=A.injectDocCSS;A.injectDocCSS=()=>{inj();if(document.getElementById('em-css'))return;const s=document.createElement('style');s.id='em-css';s.textContent=EM_CSS;document.head.appendChild(s)};
 A.confirm=cid=>{const c=A.client(cid);c.confirmed=new Date().toISOString();A.logAct(`${c.first} ${c.last} a confirmé son adresse email`,'compte');A.save()};
 })();
