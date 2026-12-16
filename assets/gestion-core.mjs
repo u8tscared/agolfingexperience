@@ -97,7 +97,8 @@ export function suggestOfferPrice(offer, G, opts = {}) {
   if (opts.until && opts.until > d) { const N = []; for (let x = parse(d); iso(x) <= opts.until; x = addDays(x, 7)) { const q = pick(iso(x)); if (q && q.unit === r.unit) N.push(q.net); } if (N.length) net = Math.round((N.reduce((a, b) => a + b, 0) / N.length) * 100) / 100; }
   const nights = offer.nights || 7, hotel = r.unit === "nuit_chambre" ? (net / 2) * nights : net * nights;
   const gfR = rateFor(G.rates, sup.id, d, { unit: "green_fee" }) || (() => { const g = G.suppliers.find((s) => s.kind === "golf" && s.dest === sup.dest); return g && rateFor(G.rates, g.id, d, { unit: "green_fee" }); })();
-  const golf = gfR && /green|golf/i.test(offer.golf || "") ? gfR.net * Math.min(5, nights) : 0;
+  const nGolf = parseInt(String(offer.golf || "").match(/\d+/)?.[0] || "", 10) || Math.min(5, nights);
+  const golf = gfR && /green|golf/i.test(offer.golf || "") ? gfR.net * Math.min(nGolf, nights) : 0;
   const cout = hotel + golf, prix = Math.ceil(cout / (1 - margeCible) / 5) * 5;
   return { supplier: sup.name, tarif: r.product, net, nuits: nights, cout_par_golfeur: r2(cout), marge_cible: margeCible, prix_suggere: prix, prix_actuel: offer.price, ecart: offer.price ? Math.round(((prix - offer.price) / offer.price) * 1000) / 10 : null };
 }
