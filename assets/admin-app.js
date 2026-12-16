@@ -295,7 +295,7 @@ const dcardHTML=t=>{const c=A.client(t.clientId),d=parse(t.start),m=member(t.adv
 const depHTML=t=>{const c=A.client(t.clientId),d=parse(t.start),m=member(t.advisor);return `<div class="dep" data-open="${t.id}"><div class="dt"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOS[d.getMonth()]}</small></div><div><h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</p></div><div class="in">${inDays(t.start)}<div style="display:flex;justify-content:flex-end;margin-top:6px">${mono(m,'xs')}</div></div></div>`};
 const feedHTML=(a,k)=>{const w=whoOf(a);return `<li class="${k===0&&lastAct&&lastAct!==a.at?'new':''}">${avOf(a)}<div class="t"><b>${esc(w.label)}</b><br>${esc(a.text)}<small>${ago(a.at)} ${viaTag(a)}</small></div>${a.tripId&&A.trip(a.tripId)?`<button class="go" data-open="${esc(a.tripId)}" aria-label="Ouvrir le dossier">${ic('right','s')}</button>`:'<span></span>'}</li>`};
 
-VIEWS.me=()=>{const M=member(memSel)||me,self=M.id===me.id,s=A.st(),mine=s.trips.filter(t=>t.advisor===M.id),act=mine.filter(t=>t.status!=='termine'),T=todos(M.id),vol=act.reduce((a,t)=>a+t.total,0),due=act.reduce((a,t)=>a+t.total-A.paid(t),0),LA=s.activity.filter(a=>a.who===M.id),LC=LA.filter(a=>a.via==='claude').length,log=LA.slice(0,14);
+VIEWS.me=()=>{const M=member(memSel)||me,self=M.id===me.id,s=A.st(),mine=s.trips.filter(t=>t.advisor===M.id),act=mine.filter(t=>t.status!=='termine'),T=todos(M.id),vol=act.reduce((a,t)=>a+t.total,0),due=act.reduce((a,t)=>a+Math.max(0,t.total-A.paid(t)),0),LA=s.activity.filter(a=>a.who===M.id),LC=LA.filter(a=>a.via==='claude').length,log=LA.slice(0,14);
   const ag=agendaItems(0,75).filter(e=>e.m&&e.m.id===M.id).slice(0,6);
   return `<section class="mh">${mono(M,'xl dk',true)}<div><span class="lbl" style="color:#9fb8ea">${self?'Mon espace':'Espace équipe'}</span><h2>${esc(M.n)}<em>${self?', votre journée':', sa journée'}</em></h2><p>${online(M)?'En ligne':'Hors ligne'}${M.email?' · '+esc(M.email):''} · ${T.length?`${plural(T.length,'chose')} à faire sur ${self?'vos':'ses'} dossiers.`:`Rien en attente sur ${self?'vos':'ses'} dossiers.`}</p></div>
    <div class="ms"><div><small>Dossiers</small><span class="fig">${act.length}</span></div><div><small>Volume</small>${money(vol)}</div><div><small>À encaisser</small>${money(due)}</div></div></section>
@@ -858,7 +858,7 @@ function tripHTML(t){const c=A.client(t.clientId)||{first:'',last:'',email:''},D
     ${(()=>{const x=(A.pfSummary(c,true)||'').split(' · ').filter(y=>y&&!/^index/i.test(y));return x.length?`<div class="tgs dz-tgs">${x.map(y=>`<span class="tg">${esc(y)}</span>`).join('')}</div>`:''})()}
     <div class="quick"><button class="btn g s" data-client="${c.id}">${ic('user','s')}Fiche</button><button class="btn g s" data-act="seeas" data-c="${c.id}">${ic('eye','s')}Son espace</button></div></section>
    <section class="card dz-adv"><div class="who">${mono(m,'lg',true)}<div><span class="lbl">Conseiller</span><b>${esc(m?m.n:'')}</b><span>${t.signed?'Signé le '+fmtD(t.signed.at.slice(0,10)):'Devis non signé'}</span></div></div></section>
-   <section class="card dz-sum"><span class="lbl">En bref</span><div class="dz-pay">${ring(t.total?P.paid/t.total*100:0,'réglé',84)}<div><p><span>Total TTC</span><b class="tn">${eur(t.total)}</b></p><p><span>Acompte ${P.pct} %</span><b class="tn">${eur(P.deposit)}</b></p><p><span>Reste</span><b class="tn">${eur(P.rest)}</b></p></div></div></section>
+   <section class="card dz-sum"><span class="lbl">En bref</span><div class="dz-pay">${ring(t.total?P.paid/t.total*100:0,'réglé',84)}<div><p><span>Total TTC</span><b class="tn">${eur(t.total)}</b></p><p><span>Acompte ${P.pct} %</span><b class="tn">${eur(P.deposit)}</b></p>${restRow(t.total,P.paid)}</div></div></section>
    <section class="card dz-qa"><span class="lbl">Actions rapides</span><div class="qa-l">
     <button data-sendq="${t.id}">${ic('send')}<span>Envoyer le devis</span>${ic('right','s')}</button>
     <button data-a="remind">${ic('bell')}<span>${t.status==='signe'?'Relancer l\'acompte':'Relancer le solde'}</span>${ic('right','s')}</button>
@@ -882,6 +882,8 @@ function histHTML(c,ts){const s=A.st(),E=[],tid=new Set(ts.map(t=>t.id)),PK={aco
   const seen=new Set(),L=E.filter(e=>{const k=e.ti+'|'+String(e.at).slice(0,16);if(seen.has(k))return false;seen.add(k);return true});
   return `<section class="card hist"><div class="card-h"><div><span class="lbl">Historique</span><h3 class="h3">Tout ce qui s'est passé <em>avec ${esc(c.first||cname(c))}</em></h3></div><span class="mute sm">${plural(L.length,'événement')}</span></div>
    <ol class="hl">${L.map(e=>`<li><button class="hl-i" ${e.go||'disabled'}><span class="ti hk-${e.k}">${ic(e.i,'s')}</span><div><b>${e.ti}</b>${e.sub?`<small>${e.sub}</small>`:''}</div><time>${fmtD(String(e.at).slice(0,10))}<small>${ago(e.at)}</small></time></button></li>`).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ol></section>`}
+/* reste à régler, ou trop-perçu quand le total a baissé après paiement */
+const restRow=(tot,paid)=>paid>tot+.5?`<p class="over"><span>Trop-perçu</span><b class="tn">${eur(paid-tot)}</b></p><p class="over-n">À rembourser au client ou à garder en avoir</p>`:`<p><span>Reste</span><b class="tn">${eur(Math.max(0,tot-paid))}</b></p>`;
 function clientHTML(c){const ts=A.tripsOf(c.id).slice().sort((a,b)=>a.start<b.start?1:-1),v=ts.reduce((a,t)=>a+t.total,0),p=ts.reduce((a,t)=>a+A.paid(t),0),img=(ts[0]||{}).img||'couple',pf=A.profile(c),cur=ts.find(t=>t.status!=='termine');
   const log=A.st().activity.filter(a=>ts.some(t=>t.id===a.tripId)||a.who==='client:'+c.id).slice(0,10);
   const tone=st=>st==='termine'?'n':st==='demande'?'w':st==='devis'?'b':'ok';
@@ -900,7 +902,7 @@ function clientHTML(c){const ts=A.tripsOf(c.id).slice().sort((a,b)=>a.start<b.st
     <p class="dz-ln">${ic('mail','s')}<span>${esc(c.email||'—')}</span></p><p class="dz-ln dzc-sub">${c.confirmed?'Adresse confirmée':'Adresse non confirmée'}</p>
     <p class="dz-ln">${ic('phone','s')}${c.phone?`<a href="tel:${esc(c.phone.replace(/\s/g,''))}">${esc(c.phone)}</a>`:'<span>—</span>'}</p>
     <p class="dz-ln">${ic('globe','s')}<span>${esc(c.city||'—')}</span></p></section>
-   <section class="card dz-sum"><span class="lbl">En bref</span><div class="dz-pay">${ring(v?p/v*100:0,'réglé',84)}<div><p><span>Volume total</span><b class="tn">${eur(v)}</b></p><p><span>Réglé</span><b class="tn">${eur(p)}</b></p><p><span>Reste</span><b class="tn">${eur(v-p)}</b></p></div></div></section>
+   <section class="card dz-sum"><span class="lbl">En bref</span><div class="dz-pay">${ring(v?p/v*100:0,'réglé',84)}<div><p><span>Volume total</span><b class="tn">${eur(v)}</b></p><p><span>Réglé</span><b class="tn">${eur(p)}</b></p>${restRow(v,p)}</div></div></section>
   </aside></div></div>`}
 
 /* ---------- feuilles ---------- */

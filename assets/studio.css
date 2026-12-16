@@ -93,3 +93,5 @@
 .hl-i time{text-align:right;font-size:12.5px;font-weight:700;color:var(--navy);white-space:nowrap}
 .hl-i time small{font-weight:400}
 @media (max-width:760px){.hl-i{grid-template-columns:38px 1fr;}.hl-i time{grid-column:2;text-align:left;display:flex;gap:8px}.hl-i time small{margin:0}}
+.over b,.over span{color:#b4541a!important}
+.over-n{font-size:11.5px;color:#b4541a;margin-top:-4px!important}
