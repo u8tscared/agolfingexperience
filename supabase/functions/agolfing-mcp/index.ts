@@ -4,17 +4,18 @@
 //   POST /agolfing-mcp/api/sync?key=…   écritures du site et de l'admin
 //   POST /agolfing-mcp/api/login?key=…  connexion d'un client
 import postgres from "npm:postgres@3.4.5";
+import { AsyncLocalStorage } from "node:async_hooks";
 import * as core from "./core.js";
 const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, eur, fmtD } = core as any;
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 });
 // Clés d'accès et réglages : table age_config (pas de secret dans le code)
-let MCP_KEY = "", SITE_KEY = "", SITE_URL = "", RT: any = null, cfgAt = 0;
+let MCP_KEY = "", SITE_KEY = "", SITE_URL = "", RT: any = null, CFG: Record<string, string> = {}, cfgAt = 0;
 async function loadConfig() {
   if (Date.now() - cfgAt < 60_000) return;
   const rows = await sql`select key, value from age_config`;
   const c = Object.fromEntries(rows.map((r: any) => [r.key, r.value]));
-  MCP_KEY = c.mcp_key ?? ""; SITE_KEY = c.site_key ?? ""; SITE_URL = c.site_url ?? "";
+  CFG = c; MCP_KEY = c.mcp_key ?? ""; SITE_KEY = c.site_key ?? ""; SITE_URL = c.site_url ?? "";
   RT = c.rt_ws && c.rt_anon ? { ws: c.rt_ws, anon: c.rt_anon } : null; cfgAt = Date.now();
 }
 
@@ -34,6 +35,17 @@ const DN = (d: string) => DEST[d]?.n ?? d;
 async function hash(clientId: string, pw: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`age:${clientId}:${pw}`));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+// ---------- qui agit ----------
+// Chaque membre de l'équipe a sa propre adresse de connecteur (age_team.mcp_key) : ses actions
+// via Claude sont signées à son nom dans le journal. L'adresse générale signe « Équipe ».
+const actor = new AsyncLocalStorage<{ who: string | null; n: string }>();
+const me = () => actor.getStore() ?? { who: "claude", n: "Claude" };
+let TEAMS: any[] = [], teamAt = 0;
+async function team() {
+  if (Date.now() - teamAt > 60_000) { TEAMS = await sql`select * from age_team order by pos`; teamAt = Date.now(); }
+  return TEAMS;
 }
 
 // ---------- lecture ----------
@@ -66,6 +78,11 @@ const loadTrip = async (id: string) => (await loadTrips(sql`id = ${id}`))[0];
 
 const clientOut = (c: any) => ({ ...(c.extra || {}), id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx, since: new Date(c.since).toISOString(), ...(c.is_group ? { group: 1 } : {}), confirmed: c.extra?.confirmedAt ?? c.confirmed });
 
+const d10 = (d: any) => (d ? iso(new Date(d)) : null);
+const offerOut = (o: any) => ({ ...(o.extra || {}), id: o.id, name: o.name, place: o.place, dest: o.dest, price: num(o.price), nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: d10(o.until), published: o.published, url: o.url ?? undefined, description: o.description ?? undefined, from: d10(o.valid_from) ?? undefined, to: d10(o.valid_to) ?? undefined, inclus: o.inclus ?? undefined });
+const OFFER_KNOWN = ["id", "name", "place", "dest", "price", "nights", "golf", "board", "img", "cat", "tag", "until", "published", "url", "description", "from", "to", "inclus"];
+const offerRow = (o: any) => ({ id: o.id, name: o.name, place: o.place ?? null, dest: o.dest, price: o.price, nights: o.nights ?? 7, golf: o.golf ?? null, board: o.board ?? null, img: o.img ?? null, cat: o.cat ?? null, tag: o.tag ?? null, until: o.until || null, published: o.published !== false, url: o.url || null, description: o.description || null, valid_from: o.from || null, valid_to: o.to || null, inclus: o.inclus || null, extra: sql.json(Object.fromEntries(Object.entries(o).filter(([k]) => !OFFER_KNOWN.includes(k)))) });
+
 async function loadState() {
   const [offers, clients, trips, emails, activity, seqr] = await Promise.all([
     sql`select * from age_offers order by id`,
@@ -77,11 +94,12 @@ async function loadState() {
   ]);
   return {
     v: 2, live: true,
-    offers: offers.map((o: any) => ({ id: o.id, name: o.name, place: o.place, dest: o.dest, price: num(o.price), nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: o.until ? iso(new Date(o.until)) : null, published: o.published })),
+    offers: offers.map(offerOut),
+    team: (await team()).map((t: any) => ({ id: t.id, n: t.n, r: t.r, c: t.c })),
     clients: clients.map(clientOut),
     trips,
     emails: emails.map((e: any) => ({ id: e.id, tripId: e.trip_id ?? undefined, clientId: e.client_id, kind: e.kind, at: new Date(e.at).toISOString() })),
-    activity: activity.map((a: any) => ({ at: new Date(a.at).toISOString(), text: a.text, k: a.k, tripId: a.trip_id ?? undefined })),
+    activity: activity.map((a: any) => ({ at: new Date(a.at).toISOString(), text: a.text, k: a.k, tripId: a.trip_id ?? undefined, who: a.who ?? undefined, via: a.via ?? undefined })),
     seq: seqr[0].n, claude: true, realtime: RT,
   };
 }
@@ -122,13 +140,23 @@ function detail(t: any, c: any, emails: any[] = []) {
     messages: t.messages.map((m: any) => `${m.from === "client" ? (c ? c.first : "Client") : ADV(m.who || t.advisor)} (${fmtD(m.at.slice(0, 10))}) : ${m.text}`),
     emails_envoyes: emails.filter((e) => e.trip_id === t.id).map((e) => `${e.kind} (${fmtD(iso(new Date(e.at)))})`),
     notes_internes: t.notes || undefined,
-    espace_client: SITE_URL ? `${SITE_URL}#espace` : undefined,
+    liens: { facture: docUrl(t.id, "facture"), devis: docUrl(t.id, "devis"), carnet: docUrl(t.id, "carnet"), espace_client: SITE_URL ? `${SITE_URL}#espace` : undefined },
   };
 }
 
+// Lien vers le document imprimable (devis, facture, carnet) sur le site : modèle dans age_config.doc_url
+const docUrl = (id: string, kind: string) => CFG.doc_url ? CFG.doc_url.replace("{id}", encodeURIComponent(id)).replace("{kind}", kind) : undefined;
+const whoName = (id: string | null) => (!id ? null : id === "claude" ? "Claude" : id.startsWith("client:") ? "Client" : TEAMS.find((t: any) => t.id === id)?.n ?? id);
+const actLine = (r: any) => {
+  const n = whoName(r.who);
+  const by = n && !String(r.text).startsWith(n) ? `[${n}] ` : "";
+  return `${new Date(r.at).toISOString().slice(0, 16).replace("T", " ")} · ${by}${r.text}${r.via === "claude" && r.who !== "claude" ? " (via Claude)" : ""}`;
+};
+
 // ---------- écritures ----------
 async function log(text: string, tripId: string | null, k = "claude") {
-  await sql`insert into age_activity (trip_id, k, text) values (${tripId}, ${k}, ${text})`;
+  const a = me();
+  await sql`insert into age_activity (trip_id, k, text, who, via) values (${tripId}, ${k}, ${a.who === "claude" ? text : text.replace(/^Claude /, `${a.n} `)}, ${a.who}, 'claude')`;
 }
 async function mail(tripId: string | null, clientId: string, kind: string) {
   await sql`insert into age_emails (id, trip_id, client_id, kind) values (${"e" + crypto.randomUUID().slice(0, 8)}, ${tripId}, ${clientId}, ${kind})`;
@@ -187,6 +215,7 @@ async function findTrip(q: string) {
 const clientById = async (id: string) => (await sql`select * from age_clients where id = ${id}`)[0];
 
 // ---------- outils MCP ----------
+const norm = (s: string) => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").trim();
 type Tool = { name: string; title: string; description: string; inputSchema: any; annotations?: any; run: (a: any) => Promise<any> };
 const S = (props: Record<string, any>, required: string[] = []) => ({ type: "object", properties: props, required, additionalProperties: false });
 const str = (description: string, extra: any = {}) => ({ type: "string", description, ...extra });
@@ -194,6 +223,20 @@ const int = (description: string) => ({ type: "integer", description });
 const STATUTS = ["demande", "devis", "signe", "acompte", "solde", "voyage", "termine", "annule"];
 const RO = { readOnlyHint: true, openWorldHint: false };
 const RW = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+const OFFER_PROPS: Record<string, any> = {
+  id: str("Identifiant (o1…) ; un nouvel identifiant crée l'offre"), nom: str("Nom de l'hôtel ou de l'offre"), lieu: str("ex. Algarve, Portugal"),
+  destination: str("algarve, maurice, irlande, grece, normandie, maroc ou garde"), prix: { type: "number", description: "Prix à partir de, par golfeur, en €" },
+  nuits: int("Nombre de nuits"), golf: str("ex. 5 green fees, golf illimité"), formule: str("ex. Demi-pension, vols inclus"), inclus: str("Ce qui est inclus, en une phrase"),
+  description: str("Texte de présentation de l'offre"), lien_hotel: str("Adresse web de l'hôtel ou du partenaire"), image: str("Image (penina, anahita, kclub…) ou adresse d'une photo"),
+  etiquette: str("Badge affiché, ex. Nouveauté"), categorie: str("soleil, monde, links, douceur ou weekend"),
+  sejours_du: str("Début de validité des séjours AAAA-MM-JJ"), sejours_au: str("Fin de validité des séjours AAAA-MM-JJ"), jusqu_au: str("Offre en vente jusqu'au AAAA-MM-JJ"), publiee: { type: "boolean", description: "false pour retirer du site" },
+};
+const offerPatch = (a: any) => {
+  const patch: any = {};
+  for (const [k, col] of [["nom", "name"], ["lieu", "place"], ["destination", "dest"], ["prix", "price"], ["nuits", "nights"], ["golf", "golf"], ["formule", "board"], ["inclus", "inclus"], ["description", "description"], ["lien_hotel", "url"], ["image", "img"], ["etiquette", "tag"], ["categorie", "cat"], ["sejours_du", "valid_from"], ["sejours_au", "valid_to"], ["jusqu_au", "until"], ["publiee", "published"]]) if (a[k] !== undefined) patch[col] = a[k];
+  return patch;
+};
 
 const TOOLS: Tool[] = [
   {
@@ -218,7 +261,8 @@ const TOOLS: Tool[] = [
         soldes_a_relancer: live.filter((t: any) => ["signe", "acompte"].includes(t.status) && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(totalOf(linesOf(t)) - paidOf(t))} avant le ${fmtD(dueOf(t))}`),
         prochains_departs: live.filter((t: any) => t.start >= todayS && t.start <= in60).map((t: any) => `${fmtD(t.start)} · ${nm(t)} · ${t.hotel} (${SL[t.status]})`),
         offres_qui_expirent_sous_30_jours: st.offers.filter((o: any) => o.published && o.until && o.until <= iso(addDays(new Date(), 30))).map((o: any) => `${o.name} (${o.id}) · jusqu'au ${fmtD(o.until)}`),
-        dernieres_activites: st.activity.slice(0, 8).map((a: any) => `${a.at.slice(0, 16).replace("T", " ")} · ${a.text}`),
+        dernieres_activites: st.activity.slice(0, 8).map(actLine),
+        connecte_en_tant_que: me().n,
       };
     },
   },
@@ -491,16 +535,15 @@ const TOOLS: Tool[] = [
     run: async (a) => {
       const os = await sql`select * from age_offers order by until`;
       const today = iso(new Date());
-      return os.filter((o: any) => !a.expirees_seulement || (o.until && iso(new Date(o.until)) < today)).map((o: any) => ({ id: o.id, offre: o.name, lieu: o.place, prix: `${eur(num(o.price) as number)} / golfeur`, nuits: o.nights, golf: o.golf, formule: o.board, etiquette: o.tag, jusqu_au: o.until ? fmtD(iso(new Date(o.until))) : "—", en_ligne: o.published && (!o.until || iso(new Date(o.until)) >= today) }));
+      return os.filter((o: any) => !a.expirees_seulement || (o.until && iso(new Date(o.until)) < today)).map((o: any) => ({ id: o.id, offre: o.name, lieu: o.place, destination: o.dest, prix: `${eur(num(o.price) as number)} / golfeur`, nuits: o.nights, golf: o.golf, formule: o.board, inclus: o.inclus ?? undefined, etiquette: o.tag, sejours_du: o.valid_from ? fmtD(d10(o.valid_from)) : undefined, sejours_au: o.valid_to ? fmtD(d10(o.valid_to)) : undefined, en_vente_jusqu_au: o.until ? fmtD(d10(o.until)) : "—", lien_hotel: o.url ?? undefined, description: o.description ?? undefined, en_ligne: o.published && (!o.until || d10(o.until)! >= today) }));
     },
   },
   {
     name: "publier_offre", title: "Modifier ou créer une offre", annotations: RW,
-    description: "Met à jour une offre du site (prix, date de fin, étiquette, publication) ou en crée une nouvelle si l'id n'existe pas. Le site public change aussitôt.",
-    inputSchema: S({ id: str("Identifiant (o1…) ; nouveau pour créer"), nom: str("Nom de l'hôtel / de l'offre"), lieu: str(""), destination: str("algarve, maurice, irlande, grece, normandie, maroc ou garde"), prix: { type: "number", description: "À partir de, par golfeur" }, nuits: int(""), golf: str("ex. 5 green fees"), formule: str("ex. Demi-pension"), image: str("Nom d'image (penina, anahita, kclub…)"), etiquette: str(""), categorie: str("soleil, monde, links, douceur, weekend"), jusqu_au: str("AAAA-MM-JJ"), publiee: { type: "boolean" } }, ["id"]),
+    description: "Met à jour une offre du site (prix, nuits, dates, lien de l'hôtel, description, inclus, étiquette, publication) ou en crée une nouvelle si l'id n'existe pas. Le site public et le Studio changent aussitôt. publiee=false retire l'offre du site.",
+    inputSchema: S(OFFER_PROPS, ["id"]),
     run: async (a) => {
-      const patch: any = {};
-      for (const [k, col] of [["nom", "name"], ["lieu", "place"], ["destination", "dest"], ["prix", "price"], ["nuits", "nights"], ["golf", "golf"], ["formule", "board"], ["image", "img"], ["etiquette", "tag"], ["categorie", "cat"], ["jusqu_au", "until"], ["publiee", "published"]]) if (a[k] !== undefined) patch[col] = a[k];
+      const patch = offerPatch(a);
       const ex = await sql`select * from age_offers where id = ${a.id}`;
       if (ex.length) {
         if (!Object.keys(patch).length) throw new Error("Rien à modifier.");
@@ -511,7 +554,7 @@ const TOOLS: Tool[] = [
         await sql`insert into age_offers ${sql({ id: a.id, place: DN(patch.dest), nights: 7, img: DEST[patch.dest]?.img ?? "hero", published: true, ...patch })}`;
         await log(`Claude a publié une nouvelle offre : ${patch.name}`, null, "offre");
       }
-      return { ok: true, offre: (await sql`select * from age_offers where id = ${a.id}`)[0] };
+      return { ok: true, offre: offerOut((await sql`select * from age_offers where id = ${a.id}`)[0]) };
     },
   },
   {
@@ -528,12 +571,123 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "activite_recente", title: "Activité récente", annotations: RO,
-    description: "Le journal de l'agence : demandes, signatures, paiements, messages, modifications faites par l'équipe ou par Claude.",
-    inputSchema: S({ nombre: int("Combien d'évènements (20 par défaut)"), voyage: str("Limiter à un voyage") }),
+    name: "importer_offres", title: "Importer des offres en lot", annotations: RW,
+    description: "Crée ou met à jour plusieurs offres d'un coup, par exemple après avoir lu le site d'un partenaire ou un tableau d'offres. Une offre est reconnue par son id, sinon par son nom ; les nouvelles reçoivent un id. Indiquer aussi retirer_absentes pour dépublier les offres qui ne sont plus dans la liste.",
+    inputSchema: S({
+      offres: { type: "array", description: "Les offres, mêmes champs que publier_offre", items: { type: "object", properties: OFFER_PROPS, additionalProperties: false } },
+      retirer_absentes: { type: "boolean", description: "Dépublier les offres actuelles qui ne figurent pas dans la liste" },
+    }, ["offres"]),
     run: async (a) => {
-      const rows = a.voyage ? await sql`select * from age_activity where trip_id = ${(await findTrip(a.voyage)).id} order by at desc limit ${a.nombre ?? 20}` : await sql`select * from age_activity order by at desc limit ${a.nombre ?? 20}`;
-      return rows.map((r: any) => `${new Date(r.at).toISOString().slice(0, 16).replace("T", " ")} · ${r.text}`);
+      const done: string[] = [], created: string[] = [], seen = new Set<string>();
+      for (const o of a.offres) {
+        const patch = offerPatch(o);
+        let ex = o.id ? (await sql`select * from age_offers where id = ${o.id}`)[0] : null;
+        if (!ex && o.nom) ex = (await sql`select * from age_offers where lower(name) = ${String(o.nom).toLowerCase()}`)[0];
+        if (ex) {
+          if (Object.keys(patch).length) await sql`update age_offers set ${sql(patch)} where id = ${ex.id}`;
+          done.push(ex.name); seen.add(ex.id);
+        } else {
+          if (!patch.name || !patch.dest || !patch.price) throw new Error(`Offre « ${o.nom ?? o.id} » : nom, destination et prix sont nécessaires pour la créer.`);
+          const n = await sql`select coalesce(max((regexp_match(id, '^o(\\d+)$'))[1]::int), 0) + 1 as n from age_offers`;
+          const id = o.id ?? `o${n[0].n}`;
+          await sql`insert into age_offers ${sql({ id, place: DN(patch.dest), nights: 7, img: DEST[patch.dest]?.img ?? "hero", published: true, ...patch })}`;
+          created.push(patch.name); seen.add(id);
+        }
+      }
+      let retirees: string[] = [];
+      if (a.retirer_absentes) {
+        const gone = await sql`update age_offers set published = false where published and not (id in ${sql([...seen, "__"])}) returning name`;
+        retirees = gone.map((g: any) => g.name);
+      }
+      await log(`Claude a importé ${a.offres.length} offre${a.offres.length > 1 ? "s" : ""} (${created.length} nouvelle${created.length > 1 ? "s" : ""}${retirees.length ? `, ${retirees.length} retirée${retirees.length > 1 ? "s" : ""}` : ""})`, null, "offre");
+      return { ok: true, mises_a_jour: done, creees: created, retirees };
+    },
+  },
+  {
+    name: "voir_facture", title: "Voir ou télécharger une facture", annotations: RO,
+    description: "La facture (ou le devis, ou le carnet de voyage) d'un voyage telle que le client la voit : numéro, lignes, total, acomptes réglés, reste à payer, mentions légales, et le lien pour l'ouvrir ou la télécharger en PDF.",
+    inputSchema: S({ voyage: str("Référence ou nom du client"), document: str("facture (par défaut), devis ou carnet", { enum: ["facture", "devis", "carnet"] }) }, ["voyage"]),
+    run: async (a) => {
+      const t = await findTrip(a.voyage);
+      const c = await clientById(t.clientId);
+      const kind = a.document ?? "facture";
+      const lines = linesOf(t), total = totalOf(lines), paid = paidOf(t);
+      const num = kind === "facture" ? t.id.replace("AGE", "FA") : kind === "devis" ? t.id.replace("AGE", "DV") : t.id;
+      return {
+        document: kind, numero: num, date: fmtD(t.created.slice(0, 10)), client: `${c.first} ${c.last}`, email: c.email,
+        voyage: `${t.hotel}, ${DN(t.dest)} · ${fmtD(t.start)} → ${fmtD(iso(addDays(parse(t.start), t.nights)))} · ${t.pax.g} golfeur${t.pax.g > 1 ? "s" : ""}${t.pax.n ? ` + ${t.pax.n}` : ""}`,
+        lignes: kind === "carnet" ? undefined : lines.map((l: any, i: number) => `${i + 1}. ${l[0]}${l[1] ? ` (${l[1]})` : ""} : ${l[2]} × ${eur(l[3])} = ${eur(l[2] * l[3])}`),
+        programme: kind === "carnet" ? t.days.map((d: any) => `${fmtD(d.d)} : ${d.t}${d.tee ? ` (départ ${d.tee})` : ""}`) : undefined,
+        total_ttc: eur(total),
+        reglements: kind === "facture" ? t.payments.map((p: any) => `${p.kind} du ${fmtD(p.at.slice(0, 10))} : − ${eur(p.amount)} (${p.method})`) : undefined,
+        acompte: kind === "devis" ? `${eur(Math.round(total * 0.3))} à la signature` : undefined,
+        reste_a_regler: kind === "carnet" ? undefined : eur(total - paid),
+        echeance_solde: fmtD(dueOf(t)),
+        signature: kind === "devis" ? (t.signed ? `Signé en ligne le ${fmtD(t.signed.at.slice(0, 10))} par ${t.signed.name}` : "En attente de signature") : undefined,
+        mentions: "TVA sur la marge, régime particulier des agences de voyages. Garantie financière et assurance RCP.",
+        lien: docUrl(t.id, kind) ?? "Le lien de téléchargement sera disponible quand le site publiera ses documents.",
+        pour_modifier: kind === "carnet" ? "modifier_voyage" : "modifier_facture",
+      };
+    },
+  },
+  {
+    name: "equipe", title: "L'équipe et qui a fait quoi", annotations: RO,
+    description: "Les membres de l'équipe (Stéphane, Sophie, Christie, Steve), leurs dossiers en cours et ce que chacun a fait récemment, dans le Studio ou via Claude.",
+    inputSchema: S({ personne: str("stephane, sophie, christie ou steve (sinon toute l'équipe)"), jours: int("Période en jours (7 par défaut)") }),
+    run: async (a) => {
+      const ts = await team();
+      const pick = a.personne ? ts.filter((t: any) => t.id === norm(a.personne) || norm(t.n) === norm(a.personne)) : ts;
+      if (!pick.length) throw new Error(`Personne inconnue : ${a.personne}. Équipe : ${ts.map((t: any) => t.n).join(", ")}.`);
+      const since = new Date(Date.now() - (a.jours ?? 7) * 86400_000).toISOString();
+      const trips = await loadTrips(sql`status not in ('termine','annule')`);
+      const out = [];
+      for (const t of pick) {
+        const acts = await sql`select * from age_activity where who = ${t.id} and at >= ${since} order by at desc limit 15`;
+        const mine = trips.filter((x: any) => x.advisor === t.id);
+        out.push({ nom: t.n, role: t.r, dossiers_en_cours: mine.map((x: any) => `${x.id} · ${x.hotel} · ${SL[x.status]}`), actions: acts.length, dernieres_actions: acts.map(actLine) });
+      }
+      const me_ = me();
+      return { connecte_en_tant_que: me_.n, equipe: out };
+    },
+  },
+  {
+    name: "inviter_membre", title: "Ajouter un membre de l'équipe", annotations: RW,
+    description: "Ajoute une personne à l'équipe d'A Golfing Experience (ou lui donne une nouvelle adresse si elle existe déjà) et renvoie son adresse personnelle de connecteur Claude, avec la marche à suivre pour la connecter. Ses actions via Claude seront signées à son nom.",
+    inputSchema: S({ prenom: str("Prénom affiché"), role: str("Rôle, ex. Réservations"), identifiant: str("Identifiant court (par défaut le prénom sans accents)"), nouvelle_adresse: { type: "boolean", description: "Pour un membre existant : remplacer son adresse (l'ancienne cesse de fonctionner)" } }, ["prenom"]),
+    run: async (a) => {
+      const id = norm(a.identifiant ?? a.prenom).replace(/[^a-z0-9]+/g, "-");
+      const ex = (await sql`select * from age_team where id = ${id}`)[0];
+      if (ex && !a.nouvelle_adresse) throw new Error(`${ex.n} fait déjà partie de l'équipe. Pour lui donner une nouvelle adresse, mettre nouvelle_adresse à true.`);
+      const bytes = crypto.getRandomValues(new Uint8Array(18));
+      const key = `age_mcp_${id.slice(0, 3)}_${btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, (c) => ({ "+": "-", "/": "_", "=": "" } as any)[c])}`;
+      if (ex) await sql`update age_team set mcp_key = ${key} where id = ${id}`;
+      else await sql`insert into age_team ${sql({ id, n: a.prenom, r: a.role ?? null, c: "#1652a8", mcp_key: key, pos: 10 })}`;
+      teamAt = 0;
+      await log(`Claude a ${ex ? "renouvelé l'accès de" : "ajouté à l'équipe"} ${a.prenom}`, null, "equipe");
+      const urlMcp = `${CFG.mcp_base}?key=${key}`;
+      return {
+        ok: true, membre: a.prenom, adresse_connecteur: urlMcp,
+        marche_a_suivre: [
+          "Dans Claude : Paramètres → Connecteurs → Ajouter un connecteur personnalisé.",
+          "Nom : A Golfing Experience. Adresse : coller l'adresse ci-dessus. Laisser l'authentification vide.",
+          "Dans une conversation, activer le connecteur A Golfing Experience (menu des outils).",
+          "Conseillé : connecter aussi Microsoft 365 (agenda Outlook, OneDrive, SharePoint) dans les connecteurs de Claude.",
+          "Cette adresse est personnelle : ne pas la partager. En cas de perte, redemander une nouvelle adresse.",
+        ],
+      };
+    },
+  },
+  {
+    name: "activite_recente", title: "Journal : qui a fait quoi", annotations: RO,
+    description: "Le journal de l'agence : demandes, signatures, paiements, messages, modifications, avec qui les a faites (client, membre de l'équipe dans le Studio, ou membre de l'équipe via Claude).",
+    inputSchema: S({ nombre: int("Combien d'évènements (20 par défaut)"), voyage: str("Limiter à un voyage"), personne: str("Limiter à un membre de l'équipe") }),
+    run: async (a) => {
+      await team();
+      const n = a.nombre ?? 20;
+      const rows = a.voyage ? await sql`select * from age_activity where trip_id = ${(await findTrip(a.voyage)).id} order by at desc limit ${n}`
+        : a.personne ? await sql`select * from age_activity where who = ${norm(a.personne)} order by at desc limit ${n}`
+        : await sql`select * from age_activity order by at desc limit ${n}`;
+      return rows.map(actLine);
     },
   },
   {
@@ -576,7 +730,7 @@ async function reseed() {
     await tx`delete from age_trip_lines`; await tx`delete from age_trips`; await tx`delete from age_offers`; await tx`delete from age_clients`;
     const ck = ["id", "first", "last", "email", "phone", "city", "idx", "group", "confirmed", "since", "pw"];
     for (const c of s.clients) await tx`insert into age_clients ${tx({ extra: tx.json(Object.fromEntries(Object.entries(c).filter(([k]) => !ck.includes(k)))), id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx || "", is_group: !!c.group, confirmed: true, since: c.since, pw_hash: await hash(c.id, c.pw) })}`;
-    await tx`insert into age_offers ${tx(s.offers.map((o: any) => ({ id: o.id, name: o.name, place: o.place, dest: o.dest, price: o.price, nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: o.until, published: true })))}`;
+    for (const o of s.offers) await tx`insert into age_offers ${tx(offerRow({ ...o, published: true }))}`;
     for (const t of s.trips) {
       await tx`insert into age_trips ${tx({ id: t.id, client_id: t.clientId, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: tx.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: tx.json(t.opts), days: tx.json(t.days), total: t.total, status: t.status, advisor: t.advisor, signed: t.signed ? tx.json(t.signed) : null, callback: t.callback ? tx.json(t.callback) : null, created: t.created })}`;
       for (const p of t.payments) await tx`insert into age_payments ${tx({ id: p.id, trip_id: t.id, kind: p.kind, amount: p.amount, method: p.method, at: p.at })}`;
@@ -598,9 +752,10 @@ async function siteSync(body: any) {
     await sql`insert into age_clients ${sql(row)} on conflict (id) do update set ${sql(row, Object.keys(row).filter((k) => k !== "id" && k !== "since"))}`;
   }
   for (const o of up.offers ?? []) {
-    const row = { id: o.id, name: o.name, place: o.place, dest: o.dest, price: o.price, nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: o.until || null, published: o.published !== false };
+    const row = offerRow(o);
     await sql`insert into age_offers ${sql(row)} on conflict (id) do update set ${sql(row, Object.keys(row).filter((k) => k !== "id"))}`;
   }
+  for (const id of up.deleteOffers ?? []) await sql`delete from age_offers where id = ${id}`;
   for (const t of up.trips ?? []) {
     const knownT = ["id", "clientId", "dest", "hotel", "img", "offerId", "start", "nights", "tours", "std", "pax", "room", "board", "basePP", "opts", "days", "total", "status", "advisor", "signed", "callback", "created", "payments", "messages", "invoiceLines", "notes"];
     const extraT = Object.fromEntries(Object.entries(t).filter(([k]) => !knownT.includes(k)));
@@ -620,18 +775,20 @@ async function siteSync(body: any) {
     });
   }
   for (const e of up.emails ?? []) await sql`insert into age_emails ${sql({ id: e.id, trip_id: e.tripId ?? null, client_id: e.clientId ?? null, kind: e.kind, at: e.at })} on conflict (id) do nothing`;
-  for (const a of up.activity ?? []) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at })}`;
+  for (const a of up.activity ?? []) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
   if (up.reset) await reseed();
   return { ok: true };
 }
 
 // ---------- MCP ----------
 const INSTRUCTIONS = `Serveur de l'agence A Golfing Experience (voyages de golf sur mesure, Lyon et Angleterre).
-Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve). Les données sont réelles et partagées en direct avec le site, l'espace client et l'admin : toute modification est visible aussitôt par le client.
+Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve) ; chaque personne a sa propre adresse de connecteur et ses actions sont signées à son nom dans le journal. Les données sont réelles et partagées en direct avec le site, l'espace client et l'admin : toute modification est visible aussitôt par le client.
 - Commence par tableau_de_bord quand on te demande où en est l'agence.
 - On peut désigner un voyage par sa référence (AGE-27-0142) ou par le nom du client.
 - Avant de modifier une facture, regarde voir_voyage pour connaître les numéros de ligne, puis utilise modifier_facture.
 - Les montants sont en euros TTC (TVA sur la marge). Acompte 30 % à la signature, solde 30 jours avant le départ.
+- Pour les offres d'un site partenaire : lis la page, puis importer_offres (ou publier_offre pour une seule).
+- Pour montrer une facture : voir_facture, et donne le lien de téléchargement.
 - Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).`;
 
 async function handleRpc(m: any) {
@@ -674,16 +831,20 @@ Deno.serve(async (req) => {
   try {
     await loadConfig();
     if (path.endsWith("/mcp")) {
-      if (!MCP_KEY || key !== MCP_KEY) return json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Clé d'accès invalide" } }, 401);
+      const member = (await team()).find((t: any) => t.mcp_key && t.mcp_key === key);
+      if (!member && (!MCP_KEY || key !== MCP_KEY)) return json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Clé d'accès invalide" } }, 401);
+      const ctx = member ? { who: member.id, n: member.n } : { who: "claude", n: "Claude" };
       if (req.method === "GET") return new Response("Flux SSE non proposé : utilisez POST.", { status: 405, headers: { Allow: "POST", ...CORS } });
       if (req.method === "DELETE") return new Response(null, { status: 204, headers: CORS });
       const body = await req.json();
-      if (Array.isArray(body)) {
-        const out = (await Promise.all(body.map(handleRpc))).filter(Boolean);
-        return out.length ? json(out) : new Response(null, { status: 202, headers: CORS });
-      }
-      const out = await handleRpc(body);
-      return out ? json(out) : new Response(null, { status: 202, headers: CORS });
+      return await actor.run(ctx, async () => {
+        if (Array.isArray(body)) {
+          const out = (await Promise.all(body.map(handleRpc))).filter(Boolean);
+          return out.length ? json(out) : new Response(null, { status: 202, headers: CORS });
+        }
+        const out = await handleRpc(body);
+        return out ? json(out) : new Response(null, { status: 202, headers: CORS });
+      });
     }
     if (path.includes("/api/")) {
       if (!SITE_KEY || (key !== SITE_KEY && key !== MCP_KEY)) return json({ error: "Clé d'accès invalide" }, 401);
@@ -696,6 +857,10 @@ Deno.serve(async (req) => {
         return json({ ok: clientOut(c) });
       }
       if (path.endsWith("/api/reset") && req.method === "POST") { await reseed(); return json({ ok: true }); }
+      if (path.endsWith("/api/team")) {
+        const base = CFG.mcp_base || `${url.origin}${path.replace(/\/api\/team$/, "/mcp")}`;
+        return json((await team()).map((t: any) => ({ id: t.id, n: t.n, r: t.r, c: t.c, mcp_url: t.mcp_key ? `${base}?key=${t.mcp_key}` : null })));
+      }
     }
     return json({ name: "A Golfing Experience", mcp: "/mcp", api: ["/api/state", "/api/sync", "/api/login"] });
   } catch (e) {
