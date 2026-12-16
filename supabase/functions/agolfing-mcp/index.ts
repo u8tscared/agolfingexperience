@@ -171,11 +171,20 @@ function payPlan(t: any) {
   return { custom: !!t.pay, pct, deposit, balance: Math.max(0, tot - deposit), depositDue: p.depositDue || null, balanceDue: dueOf(t), balanceDays: +p.balanceDays || 0, methods: p.methods || [], link: p.link || null, note: p.note || "", paid, rest: Math.max(0, tot - paid), total: tot };
 }
 // un voyage soldé dont le total augmente redevient « acompte réglé » (il réapparaît dans les soldes à relancer)
+// Statut après un changement de total : soldé dès que tout est réglé (trop-perçu compris, jamais de retour en arrière
+// quand le total baisse) ; un voyage soldé dont le total augmente redevient « acompte » (ou « signé » sans paiement).
 function statusAfter(t: any) {
-  if (t.status !== "solde") return t.status;
+  if (!["signe", "acompte", "solde"].includes(t.status)) return t.status;
   const tot = totalOf(linesOf(t)), paid = paidOf(t);
-  return paid >= tot ? "solde" : paid > 0 ? "acompte" : "signe";
+  if (paid > 0 && paid >= tot) return "solde";
+  if (t.status === "solde") return paid > 0 ? "acompte" : "signe";
+  return t.status;
 }
+// Reste à régler jamais négatif : un trop-perçu est affiché à part (à rembourser ou en avoir).
+const resteOut = (total: number, paid: number) => ({
+  reste_a_regler: eur(Math.max(0, total - paid)),
+  trop_percu: paid > total ? `${eur(paid - total)} à rembourser au client (ou avoir sur un prochain voyage)` : undefined,
+});
 const METHODS: Record<string, string> = { virement: "Virement", lien: "Lien de paiement", cb: "Carte bancaire" };
 const payOut = (t: any) => {
   const P = payPlan(t);
@@ -228,7 +237,7 @@ function summary(t: any, c?: any) {
     voyage: t.id, statut: SL[t.status] ?? t.status, client: c ? `${c.first} ${c.last}` : t.clientId,
     destination: DN(t.dest), hotel: t.hotel, depart: fmtD(t.start), retour: fmtD(iso(addDays(parse(t.start), t.nights))),
     nuits: t.nights, parcours: t.tours, golfeurs: t.pax.g, accompagnants: t.pax.n || 0, conseiller: ADV(t.advisor),
-    total: eur(total), regle: eur(paid), reste_a_regler: eur(total - paid),
+    total: eur(total), regle: eur(paid), ...resteOut(total, paid),
     acompte: `${eur(payPlan(t).deposit)} (${payPlan(t).pct} %)`, solde_avant_le: fmtD(dueOf(t)),
   };
 }
@@ -468,7 +477,7 @@ const TOOLS: Tool[] = [
         demandes_a_traiter: live.filter((t: any) => t.status === "demande").map((t: any) => `${t.id} · ${nm(t)} · ${DN(t.dest)}, ${t.pax.g} golfeurs`),
         rappels_demandes: live.filter((t: any) => t.callback).map((t: any) => `${nm(t)} (${cl[t.clientId]?.phone}) · ${t.callback.slot} · ${t.id}`),
         acomptes_attendus: live.filter((t: any) => t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")).map((t: any) => `${t.id} · ${nm(t)} · acompte de ${eur(payPlan(t).deposit)} ${payPlan(t).depositDue ? `avant le ${fmtD(payPlan(t).depositDue)}` : "dû à la signature"}`),
-        soldes_a_relancer: live.filter((t: any) => t.status === "acompte" && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(totalOf(linesOf(t)) - paidOf(t))} avant le ${fmtD(dueOf(t))}`),
+        soldes_a_relancer: live.filter((t: any) => t.status === "acompte" && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(Math.max(0, totalOf(linesOf(t)) - paidOf(t)))} avant le ${fmtD(dueOf(t))}`),
         prochains_departs: live.filter((t: any) => t.start >= todayS && t.start <= in60).map((t: any) => `${fmtD(t.start)} · ${nm(t)} · ${t.hotel} (${SL[t.status]})`),
         offres_qui_expirent_sous_30_jours: st.offers.filter((o: any) => o.published && o.until && o.until <= iso(addDays(new Date(), 30))).map((o: any) => `${o.name} (${o.id}) · jusqu'au ${fmtD(o.until)}`),
         dernieres_activites: st.activity.slice(0, 8).map(actLine),
@@ -748,7 +757,7 @@ const TOOLS: Tool[] = [
       if (kind === "acompte" && firstDep) await mail(t.id, c.id, "acompte");
       if (paid >= total) { await mail(t.id, c.id, "solde"); await mail(t.id, c.id, "carnet"); }
       await log(`Claude a enregistré un paiement : ${kind} de ${eur(amount)}, ${c.first} ${c.last}`, t.id, "paiement");
-      return { ok: true, encaisse: eur(amount), total: eur(total), deja_regle: eur(paid), reste: eur(total - paid), statut: SL[status] };
+      return { ok: true, encaisse: eur(amount), total: eur(total), deja_regle: eur(paid), reste: eur(Math.max(0, total - paid)), trop_percu: resteOut(total, paid).trop_percu, statut: SL[status] };
     },
   },
   {
@@ -1024,7 +1033,7 @@ const TOOLS: Tool[] = [
         total_ttc: eur(total),
         reglements: kind === "facture" ? t.payments.map((p: any) => `${p.kind} du ${fmtD(p.at.slice(0, 10))} : − ${eur(p.amount)} (${p.method})`) : undefined,
         acompte: kind === "devis" ? payOut(t).acompte : undefined, solde: kind === "devis" ? payOut(t).solde : undefined,
-        reste_a_regler: kind === "carnet" ? undefined : eur(total - paid),
+        ...(kind === "carnet" ? {} : resteOut(total, paid)),
         echeance_solde: fmtD(dueOf(t)),
         signature: kind === "devis" ? (t.signed ? `Signé en ligne le ${fmtD(t.signed.at.slice(0, 10))} par ${t.signed.name}` : "En attente de signature") : undefined,
         mentions: "TVA sur la marge, régime particulier des agences de voyages. Garantie financière et assurance RCP.",
