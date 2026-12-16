@@ -205,7 +205,9 @@ async function findTrip(q: string) {
     const c = await findClient(q).catch(() => null);
     if (c) {
       const ts = (await loadTrips(sql`client_id = ${c.id} and status not in ('termine','annule')`));
+      const booked = ts.filter((x: any) => ["signe", "acompte", "solde", "voyage"].includes(x.status));
       if (ts.length === 1) t = ts[0];
+      else if (booked.length === 1) t = booked[0];
       else if (ts.length > 1) throw new Error(`${c.first} ${c.last} a plusieurs voyages : ${ts.map((x: any) => `${x.id} (${x.hotel}, ${fmtD(x.start)})`).join(", ")}. Lequel ?`);
     }
   }
