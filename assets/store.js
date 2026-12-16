@@ -449,3 +449,211 @@ const EM_CSS=`.em{max-width:600px;margin:0 auto;background:#fff;font:15px/1.65 L
 const inj=A.injectDocCSS;A.injectDocCSS=()=>{inj();if(document.getElementById('em-css'))return;const s=document.createElement('style');s.id='em-css';s.textContent=EM_CSS;document.head.appendChild(s)};
 A.confirm=cid=>{const c=A.client(cid);c.confirmed=new Date().toISOString();A.logAct(`${c.first} ${c.last} a confirmé son adresse email`,'compte');A.save()};
 })();
+
+/* ---------- profil du golfeur, programme heure par heure et carnet de voyage ----------
+   Ajout : ne modifie aucune fonction existante. Profil client dans client.pf,
+   détails de voyage facultatifs dans trip.fl (vols), trip.events, trip.pack. */
+(()=>{
+const A=window.AGE;if(!A)return;
+const {esc,eur,fmtD,fmtDL,fmtDS,iso,parse,addDays,today}=A.util;
+const NB=n=>eur(n).replace(/\s€$/,' €');
+const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const MOL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const PF0={idx:null,hist:[],club:'',freq:'',style:[],tee:'',cart:null,rent:0,hand:'droitier',bed:'',floor:'',view:'',diet:[],allergy:'',nong:0,kids:0,occ:'',occDate:'',air:'',cls:'',notes:''};
+const PFX={
+ FREQ:[['occ','Quelques fois par an'],['mois','Deux à trois fois par mois'],['semaine','Chaque semaine'],['plus','Plusieurs fois par semaine']],
+ STYLE:[['links','Links'],['parc','Parkland'],['mer','Bord de mer'],['montagne','Montagne'],['champ','Parcours de championnat'],['court','Compacts et 9 trous']],
+ TEE:[['tot','Tôt le matin','Avant 9 h'],['matin','En matinée','9 h à 11 h 30'],['aprem','L\'après-midi','Après midi'],['egal','Peu importe','Au mieux']],
+ BED:[['double','Grand lit'],['twin','Lits séparés']],
+ FLOOR:[['haut','Étage élevé'],['bas','Plain-pied ou bas'],['egal','Indifférent']],
+ VIEW:[['mer','Vue mer'],['golf','Vue golf'],['jardin','Vue jardin'],['egal','Indifférent']],
+ DIET:[['vege','Végétarien'],['gluten','Sans gluten'],['lactose','Sans lactose'],['halal','Halal'],['poisson','Sans poisson ni fruits de mer']],
+ OCC:[['anniv','Anniversaire'],['mariage','Anniversaire de mariage'],['noces','Voyage de noces'],['retraite','Départ à la retraite'],['amis','Entre amis']],
+ AIR:[['LYS','Lyon'],['CDG','Paris-CDG'],['ORY','Paris-Orly'],['GVA','Genève'],['MRS','Marseille'],['NCE','Nice'],['BOD','Bordeaux'],['TLS','Toulouse'],['NTE','Nantes']],
+ CLS:[['eco','Économique'],['premium','Premium'],['affaires','Affaires']]};
+const L=(list,v)=>(list.find(x=>x[0]===v)||[])[1]||'';
+A.PFX=PFX;A.pfLabel=L;
+A.profile=c=>{if(!c)return{...PF0};const p={...PF0,...(c.pf||{})};
+  if(p.idx==null){const n=parseFloat(String(c.idx||'').replace(',','.'));if(!isNaN(n))p.idx=n;else{const m={'Je débute':54,'Index 36 à 20':28,'Index 20 à 10':15,'Index sous 10':8}[c.level];if(m)p.idx=m}}
+  if(!p.tee&&c.when)p.tee=c.when==='aprem'?'aprem':c.when==='matin'?'matin':'';
+  return p};
+A.setProfile=(c,patch)=>{const p={...A.profile(c),...patch};
+  if(patch.idx!=null){const d=iso(today()),h=[...(p.hist||[])];if(h.length&&h[h.length-1].d===d)h[h.length-1].v=patch.idx;else h.push({d,v:patch.idx});p.hist=h.slice(-12)}
+  c.pf=p;return p};
+A.idxCat=n=>n==null?'Index à renseigner':n<=5?'Excellent joueur':n<=11.4?'Bon joueur':n<=18.4?'Joueur confirmé':n<=26.4?'Joueur régulier':n<=36?'Joueur loisir':'Premiers parcours';
+A.idxFmt=n=>n==null?'—':(Math.round(n*10)/10).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+A.pfDone=p=>{const f=[p.idx!=null,!!p.club,!!p.freq,p.style.length>0,!!p.tee,p.cart!=null,!!p.bed,!!p.floor,!!p.view,!!p.air,!!p.cls,p.diet.length>0||!!p.allergy||p.dietNone];return Math.round(f.filter(Boolean).length/f.length*100)};
+/* résumé lisible du profil, réutilisé dans les messages au conseiller et le carnet */
+A.pfSummary=(c,short)=>{const p=A.profile(c),o=[];
+  if(p.idx!=null)o.push(`index ${A.idxFmt(p.idx)}`);
+  if(p.tee&&p.tee!=='egal')o.push(`départs ${L(PFX.TEE,p.tee).toLowerCase()}`);
+  if(p.cart)o.push('voiturette');if(p.rent)o.push(`location de clubs (${p.hand==='gaucher'?'gaucher':'droitier'})`);
+  if(!short){const ch=[L(PFX.BED,p.bed),p.floor&&p.floor!=='egal'?L(PFX.FLOOR,p.floor):'',p.view&&p.view!=='egal'?L(PFX.VIEW,p.view):''].filter(Boolean).join(', ').toLowerCase();if(ch)o.push('chambre : '+ch);
+   const di=[...p.diet.map(x=>L(PFX.DIET,x).toLowerCase()),p.allergy?'allergie : '+p.allergy:''].filter(Boolean);if(di.length)o.push(di.join(', '));
+   if(p.nong)o.push(`${p.nong} accompagnant${p.nong>1?'s':''} non golfeur${p.nong>1?'s':''}`);if(p.kids)o.push(`${p.kids} enfant${p.kids>1?'s':''}`);
+   if(p.occ)o.push(L(PFX.OCC,p.occ).toLowerCase()+(p.occDate?' le '+fmtD(p.occDate):''))}
+  return o.join(' · ')};
+
+/* repères par destination : aéroport, durée de transfert, météo moyenne (indicative), conseils */
+const AIRC={Faro:'FAO',Dublin:'DUB',Kalamata:'KLX','Port-Louis':'MRU',Marrakech:'RAK','Vérone':'VRN',Lisbonne:'LIS','Málaga':'AGP',Malaga:'AGP'};
+const TRF={algarve:'environ 50 minutes',irlande:'environ 40 minutes',grece:'environ 50 minutes',maurice:'environ 1 heure',maroc:'environ 25 minutes',garde:'environ 45 minutes',normandie:''};
+/* [max, min, mer, jours de pluie, heures de soleil] — moyennes climatiques arrondies */
+const WX={
+ algarve:[[16,8,15,6,5.5],[17,9,15,5,6.5],[19,10,15,4,7],[21,12,16,4,9],[23,14,17,2,10],[27,17,19,1,11.5],[29,19,21,0,12],[29,19,21,0,11.5],[27,18,21,1,9.5],[23,15,19,4,7.5],[19,12,17,5,6],[17,9,16,6,5.5]],
+ irlande:[[8,3,10,13,2],[9,3,9,10,2.5],[11,4,9,11,3.5],[13,5,10,10,5.5],[15,8,11,10,6.5],[18,11,13,9,6],[20,12,15,9,5.5],[19,12,16,10,5],[17,11,15,10,4.5],[14,8,14,11,3.5],[10,5,12,12,2.5],[8,4,11,13,1.5]],
+ grece:[[15,6,16,10,4.5],[16,6,15,9,5],[18,8,16,7,6],[21,10,17,5,8],[25,14,19,3,10],[30,18,23,1,12],[32,20,25,1,12.5],[32,21,26,1,11.5],[29,18,25,3,9.5],[24,14,22,6,7],[20,11,20,9,5.5],[16,7,17,11,4]],
+ maurice:[[30,23,27,13,8],[30,23,28,13,7.5],[30,23,28,13,7.5],[29,22,27,10,7.5],[27,20,26,8,7],[26,19,25,8,7],[25,18,24,9,7],[25,18,23,7,7.5],[26,19,24,5,8],[27,20,25,5,8.5],[28,21,26,6,9],[30,22,27,10,8.5]],
+ maroc:[[18,6,0,4,7],[20,8,0,4,7.5],[23,10,0,5,8.5],[26,12,0,4,9.5],[29,15,0,2,10.5],[34,18,0,1,11.5],[38,21,0,0,11.5],[37,21,0,1,11],[33,19,0,2,9.5],[28,15,0,4,8.5],[23,10,0,4,7.5],[19,7,0,4,7]],
+ garde:[[6,0,0,6,3],[9,1,0,6,4],[14,4,0,7,5.5],[18,8,0,9,6.5],[23,12,0,10,8],[27,16,0,8,9],[30,18,0,6,10],[29,18,0,7,9],[24,14,0,6,7],[18,10,0,8,5],[11,5,0,8,3],[7,1,0,7,2.5]],
+ normandie:[[8,3,9,12,2],[8,3,8,10,3],[11,4,9,10,4.5],[14,6,10,9,6],[17,9,12,9,7],[20,12,15,8,7.5],[22,14,17,7,7.5],[22,14,18,7,7],[20,12,17,8,6],[16,9,15,11,4],[11,6,12,12,2.5],[8,3,10,12,2]]};
+const TIPS={
+ algarve:['Le vent de l\'Atlantique se lève souvent l\'après-midi : les départs du matin sont les plus calmes.','On dîne volontiers vers 20 h. Le week-end, mieux vaut réserver sa table.','Prises électriques européennes : aucun adaptateur nécessaire.','Le pourboire reste libre : 5 à 10 % au restaurant si le service vous a plu.'],
+ irlande:['On roule à gauche : vos transferts sont assurés par un chauffeur.','Prises de type G : prévoyez un adaptateur.','Un vêtement de pluie léger reste dans le sac, quelle que soit la saison.','Les links se jouent au sol : le putter hors du green est souvent le bon choix.'],
+ maurice:['Soleil fort toute l\'année : crème solaire et casquette sur chaque parcours.','Prises de type C et G : un adaptateur universel suffit.','Les départs de fin de journée offrent la plus belle lumière sur le lagon.','Le pourboire est apprécié sans être attendu.'],
+ grece:['Les départs du matin évitent la chaleur l\'été et le vent l\'hiver.','Prises électriques européennes : aucun adaptateur nécessaire.','On dîne tard, rarement avant 21 h en saison.','Le pourboire reste libre, autour de 5 à 10 %.'],
+ maroc:['Les matinées d\'hiver sont fraîches : un pull pour les premiers trous.','Prises électriques européennes : aucun adaptateur nécessaire.','Dans les souks, la négociation fait partie de l\'échange.','Prévoyez quelques dirhams pour les caddies et les pourboires.'],
+ garde:['Le lac adoucit le climat : printemps et automne sont idéaux.','Prises électriques européennes : aucun adaptateur nécessaire.','Le dîner commence vers 20 h, la Lugana se boit fraîche.','Certains parcours exigent un certificat d\'index : gardez-le avec vous.']};
+const TIPS0=['Présentez-vous au starter 20 minutes avant votre heure de départ.','Tenue de golf correcte : polo à col, pas de jean sur le parcours.','Gardez votre licence et votre certificat d\'index avec vous.','Votre conseiller reste joignable pendant tout le séjour.'];
+const NOADAPT=['algarve','grece','maroc','garde','normandie','lisbonne','costadelsol','costaluz','andalousie','murcie','alicante','valence','costabrava','majorque','canaries','labaule','toscane','sicile','chypre'];
+const EU=['algarve','irlande','grece','garde','normandie','lisbonne','costadelsol','costaluz','andalousie','murcie','alicante','valence','costabrava','majorque','canaries','labaule','toscane','sicile','chypre'];
+const ADDR={o1:'Montes de Alvor, Penina · Portimão, Algarve, Portugal'};
+
+const tm=(h,m)=>{const[a,b]=h.split(':').map(Number);const x=a*60+b+m;return String(Math.floor(((x%1440)+1440)%1440/60)).padStart(2,'0')+':'+String(((x%60)+60)%60).padStart(2,'0')};
+const conf=t=>['acompte','solde','voyage','termine'].includes(t.status);
+A.teeFit=(pref,tee)=>{if(!tee||!pref||pref==='egal')return null;const m=+tee.slice(0,2)*60+ +tee.slice(3,5);return pref==='tot'?m<540:pref==='matin'?m<690:m>=720};
+A.offerOf=t=>(A.st().offers||[]).find(o=>o.id===t.offerId)||null;
+A.dayReqs=(t,k)=>t.messages.filter(m=>m.from==='client'&&m.text.startsWith(`Demande pour le jour ${k+1} `));
+/* programme détaillé : chaque jour devient une suite de moments, avec heure, type et état */
+A.dayPlan=t=>{const D=A.DEST[t.dest]||{},o=t.opts||{},fl=t.fl||{},ok=conf(t)?'ok':'tbc',N=t.days.length,hotel=t.hotel,ev=t.events||[];
+  const onsite=c=>hotel&&c&&c.split(/[ ,]/)[0].toLowerCase()===hotel.split(' ')[0].toLowerCase();
+  return t.days.map((d,k)=>{const it=[],first=k===0,last=k===N-1;
+    if(first){if(fl.out&&fl.out.dep)it.push({h:fl.out.dep,k:'vol',t:`Vol ${fl.out.from||''} → ${fl.out.to||''}`,p:`Arrivée ${fl.out.arr||''}${fl.out.no?' · '+fl.out.no:''}`,s:fl.by==='client'?'client':ok});
+      else if(D.airport)it.push({h:'',k:'vol',t:`Arrivée à ${D.airport}`,p:o.flights||D.vol?'Vols réservés par l\'agence':'Vos vols : à indiquer dans le carnet',s:o.flights||D.vol?ok:'client'});
+      if(o.transfer)it.push({h:fl.out&&fl.out.arr?tm(fl.out.arr,30):'',k:'transfert',t:`Transfert privé vers ${hotel}`,p:`Berline avec chauffeur${TRF[t.dest]?' · '+TRF[t.dest]:''}`,s:ok});
+      it.push({h:'15:00',k:'hotel',t:`Installation à ${hotel}`,p:'Chambres disponibles à partir de 15 h',s:ok})}
+    if(d.g){const course=d.t.replace(/, puis départ$/,'');
+      if(o.transfer&&!onsite(course)&&d.tee)it.push({h:tm(d.tee,-50),k:'transfert',t:'Transfert vers le parcours',p:'Départ de l\'hôtel',s:ok});
+      it.push({h:d.tee||'',k:'golf',t:course,p:`18 trous · ${t.pax.g} joueur${t.pax.g>1?'s':''}${o.cart?' · voiturette réservée':''}${onsite(course)?' · sur place':''}`,s:ok,tee:d.tee})}
+    else if(!first&&!last)it.push({h:'',k:'libre',t:d.t,p:'Journée libre, votre conseiller peut tout réserver',s:'free'});
+    ev.filter(e=>e.d===d.d).forEach(e=>it.push({h:e.h||'',k:e.k||'diner',t:e.t,p:e.p||'',s:e.s||'ok'}));
+    if(last){const co=fl.back&&fl.back.dep&&o.transfer&&tm(fl.back.dep,-170)<'12:00'?tm(fl.back.dep,-170):'12:00';it.push({h:co,k:'hotel',t:'Libération de la chambre',p:'Bagagerie à disposition',s:ok});
+      if(o.transfer)it.push({h:fl.back&&fl.back.dep?tm(fl.back.dep,-150):'',k:'transfert',t:`Transfert vers l\'aéroport${D.airport?' de '+D.airport:''}`,p:'Berline avec chauffeur',s:ok});
+      if(fl.back&&fl.back.dep)it.push({h:fl.back.dep,k:'vol',t:`Vol ${fl.back.from||''} → ${fl.back.to||''}`,p:`Arrivée ${fl.back.arr||''}${fl.back.no?' · '+fl.back.no:''}`,s:fl.by==='client'?'client':ok})}
+    A.dayReqs(t,k).forEach(m=>it.push({h:'',k:'req',t:m.text.replace(/^Demande pour le jour \d+ \([^)]*\) : /,''),p:'Demande envoyée à votre conseiller',s:'tbc'}));
+    it.sort((a,b)=>(a.h||'99')<(b.h||'99')?-1:(a.h||'99')>(b.h||'99')?1:0);
+    return{...d,k,first,last,it,kind:first?'Arrivée':last?'Retour':d.g?'Golf':'Libre'}})};
+/* check-list des bagages, personnalisée selon le profil et la destination */
+A.packList=(t,c)=>{const p=A.profile(c),D=A.DEST[t.dest]||{},m=parse(t.start).getMonth(),w=(WX[t.dest]||[])[m],o=[];
+  const add=(id,g,x)=>o.push({id,g,t:x});
+  add('id','Documents','Pièce d\'identité valide pour chaque voyageur');
+  add('lic','Documents',`Licence et certificat d'index${p.idx!=null?` (index ${A.idxFmt(p.idx)})`:''}`);
+  if(EU.includes(t.dest))add('ceam','Documents','Carte européenne d\'assurance maladie');
+  add('carnet','Documents','Ce carnet, imprimé ou sur votre téléphone');
+  if(p.rent)add('rent','Golf',`Clubs de location réservés sur place (${p.hand==='gaucher'?'gaucher':'droitier'}) : pas de sac à enregistrer`);
+  else add('bag','Golf','Housse de voyage rigide ou rembourrée pour vos clubs');
+  add('shoes','Golf','Chaussures de golf, et une paire de rechange');
+  add('balls','Golf',`Balles, tees et marqueurs pour ${t.days.filter(d=>d.g).length} parcours`);
+  add('glove','Golf','Deux ou trois gants, le vent et la chaleur les usent vite');
+  if(w&&w[0]<=18)add('layer','Tenue','Pull fin ou coupe-vent pour les départs du matin');
+  if(w&&w[3]>=6)add('rain','Tenue','Veste et pantalon de pluie légers');
+  if(!w||w[0]>=17)add('sun','Tenue','Crème solaire, casquette et lunettes');
+  add('din','Tenue','Une tenue de soirée pour les dîners');
+  if(!NOADAPT.includes(t.dest))add('plug','Divers','Adaptateur de prise');
+  if(p.diet.length||p.allergy)add('diet','Divers','Vos besoins alimentaires notés : votre conseiller les transmet à l\'hôtel');
+  if(p.kids)add('kids','Divers','Pour les enfants : pièce d\'identité, maillot et chapeau');
+  if(p.occ)add('occ','Divers',`${L(PFX.OCC,p.occ)} : votre conseiller prépare l'attention avec l'hôtel`);
+  return o};
+A.weather=t=>{const w=(WX[t.dest]||[])[parse(t.start).getMonth()];return w?{max:w[0],min:w[1],sea:w[2]||null,rain:w[3],sun:w[4],month:MOL[parse(t.start).getMonth()]}:null};
+A.tips=t=>TIPS[t.dest]||TIPS0;
+A.trfTime=t=>TRF[t.dest]||'';
+A.airCode=n=>AIRC[n]||'';
+A.hotelAddr=t=>ADDR[t.offerId]||((A.offerOf(t)||{}).place||'');
+
+/* données de démonstration plus riches pour Claire (une seule fois, sans toucher au reste) */
+try{if(A.mode()==='demo'){const c=A.client('c1'),tr=A.trip('AGE-27-0142');
+  if(c&&!c.pf){const T=today(),d=n=>iso(addDays(T,n));
+   c.pf={...PF0,idx:18.4,hist:[{d:d(-340),v:21.6},{d:d(-270),v:20.9},{d:d(-200),v:20.2},{d:d(-130),v:19.5},{d:d(-60),v:18.9},{d:d(-12),v:18.4}],club:'Golf Club de Lyon',freq:'semaine',style:['links','mer'],tee:'matin',cart:1,rent:0,hand:'droitier',bed:'double',floor:'haut',view:'golf',diet:[],dietNone:1,allergy:'',nong:0,kids:0,occ:'anniv',occDate:tr?iso(addDays(parse(tr.start),3)):'',air:'LYS',cls:'eco'};
+   c.level=c.level||'Index 20 à 10';c.when=c.when||'matin';
+   if(tr){if(!(tr.travellers||[])[1])tr.travellers=['','Philippe Martin'];
+    tr.fl=tr.fl||{by:'client',out:{from:'LYS',to:'FAO',dep:'10:05',arr:'11:15',no:''},back:{from:'FAO',to:'LYS',dep:'13:20',arr:'16:30',no:''}};
+    const tue=tr.days.find((x,i)=>i>0&&i<tr.days.length-1&&parse(x.d).getDay()===2)||tr.days[2];
+    tr.events=tr.events||[{d:tue.d,h:'20:30',k:'diner',t:'Dîner à la Casa Velha',p:'Table en terrasse pour deux',s:'ok'}]}
+   A.save(true)}}}catch(e){}
+
+/* ---------- carnet de voyage imprimable (remplace la version courte) ---------- */
+const CV_CSS=`
+.cvd .cv-ph{position:relative;height:250px;margin-top:26px;border-radius:14px;overflow:hidden;background:#042662}
+.cvd .cv-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cvd .cv-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,26,71,.05) 30%,rgba(2,26,71,.82))}
+.cvd .cv-ph>div{position:absolute;z-index:1;left:28px;right:28px;bottom:24px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.cvd .cv-ph small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#c7d6f3}
+.cvd .cv-ph b{display:block;font:300 34px/1.05 Taviraj,Georgia,serif;margin-top:6px}
+.cvd .cv-ph span{display:block;font-size:13px;color:#dfe9fb;margin-top:6px}
+.cvd .cv-cd{text-align:right;flex:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 16px}
+.cvd .cv-cd b{font-size:40px;margin:0;line-height:1}.cvd .cv-cd small{letter-spacing:.14em}
+.cvd .cv-sec{margin-top:30px;break-inside:avoid;page-break-inside:avoid}
+.cvd .cv-g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cvd .cv-card{border:1px solid #e3e8f1;border-radius:12px;padding:16px 18px;font-size:13px;color:#5d6b88;break-inside:avoid}
+.cvd .cv-card b{color:#0a1b3f}
+.cvd .cv-card .h{display:block;font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1652a8;margin-bottom:8px}
+.cvd .cv-fl{display:flex;align-items:center;gap:14px}
+.cvd .cv-fl strong{font:300 30px/1 Taviraj,Georgia,serif;color:#042662;letter-spacing:.02em}
+.cvd .cv-fl i{flex:1;height:1px;background:repeating-linear-gradient(90deg,#9fb3d6 0 4px,transparent 4px 8px);position:relative}
+.cvd .cv-fl i::after{content:"";position:absolute;right:-2px;top:-3px;width:7px;height:7px;border-radius:50%;background:#1652a8}
+.cvd .cv-meta{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px}
+.cvd .cv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cvd .cv-chips span{display:inline-block;padding:4px 10px;border-radius:99px;background:#eef2f8;color:#042662;font-size:11.5px;font-weight:700}
+.cvd .cv-day{display:grid;grid-template-columns:64px 1fr;gap:18px;padding:14px 0;border-bottom:1px solid #e9edf3;break-inside:avoid}
+.cvd .cv-day .d b{display:block;font:300 30px/1 Taviraj,Georgia,serif;color:#042662}
+.cvd .cv-day .d small{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5d6b88;margin-top:4px}
+.cvd .cv-day .k{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1652a8}
+.cvd .cv-day ul{list-style:none;margin:6px 0 0;padding:0}
+.cvd .cv-day li{display:grid;grid-template-columns:52px 1fr auto;gap:12px;padding:5px 0;font-size:13px;color:#5d6b88;align-items:baseline}
+.cvd .cv-day li .h{font-weight:700;color:#042662;font-variant-numeric:tabular-nums}
+.cvd .cv-day li b{color:#0a1b3f;font-weight:700}
+.cvd .cv-day li em{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1d5a40;white-space:nowrap}
+.cvd .cv-day li em.w{color:#80580a}
+.cvd .cv-t{width:100%;border-collapse:collapse;font-size:13px}
+.cvd .cv-t th{text-align:left;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#5d6b88;padding:0 0 8px;border-bottom:1px solid #0a1b3f}
+.cvd .cv-t td{padding:11px 0;border-bottom:1px solid #e9edf3;color:#0a1b3f}
+.cvd .cv-t td.n{text-align:right;font-weight:700;color:#042662}
+.cvd .cv-wx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.cvd .cv-wx div{background:#f4f6fa;border-radius:10px;padding:10px 12px}
+.cvd .cv-wx b{display:block;font:300 24px/1 Taviraj,Georgia,serif;color:#042662}
+.cvd .cv-wx small{font-size:11px}
+.cvd .cv-ck{list-style:none;padding:0;margin:0;columns:2;column-gap:28px}
+.cvd .cv-ck li{break-inside:avoid;display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:12.5px;color:#0a1b3f}
+.cvd .cv-ck li::before{content:"";flex:none;width:12px;height:12px;border:1.2px solid #9fb3d6;border-radius:3px;margin-top:2px}
+.cvd .cv-ck li.on::before{background:#042662;border-color:#042662}
+.cvd .cv-tips{list-style:none;padding:0;margin:0}
+.cvd .cv-tips li{padding:6px 0 6px 14px;position:relative;font-size:12.5px;color:#5d6b88;line-height:1.5}
+.cvd .cv-tips li::before{content:"";position:absolute;left:0;top:.95em;width:6px;height:1px;background:#1652a8}
+@container doc (max-width:600px){.cvd .cv-g2,.cvd .cv-wx{grid-template-columns:1fr 1fr}.cvd .cv-g2{grid-template-columns:1fr}.cvd .cv-ck{columns:1}.cvd .cv-ph{height:200px}.cvd .cv-ph>div{left:18px;right:18px;bottom:16px}.cvd .cv-ph b{font-size:26px}.cvd .cv-day{grid-template-columns:44px 1fr;gap:12px}.cvd .cv-day li{grid-template-columns:44px 1fr}.cvd .cv-day li em{grid-column:2}}
+@media print{.cvd .cv-ph{height:170px;margin-top:14px}.cvd .cv-sec{margin-top:18px}.cvd .cv-day{padding:8px 0}.cvd .cv-day li{padding:2px 0;font-size:11.5px}.cvd .cv-card{padding:12px 14px}.cvd .cv-pb{break-before:page;page-break-before:always}}`;
+const inj2=A.injectDocCSS;A.injectDocCSS=()=>{inj2();if(document.getElementById('cv-css'))return;const s=document.createElement('style');s.id='cv-css';s.textContent=CV_CSS;document.head.appendChild(s)};
+const doc0=A.doc;
+A.doc=(t,kind,base='')=>{if(kind!=='carnet')return doc0(t,kind,base);
+  const c=A.client(t.clientId)||{first:'',last:'',email:''},D=A.DEST[t.dest]||{n:''},p=A.profile(c),o=t.opts||{},fl=t.fl||{};
+  const adv=A.TEAM.find(x=>x.id===t.advisor)||A.TEAM[0],end=iso(addDays(parse(t.start),t.nights)),days=Math.round((parse(t.start)-today())/864e5);
+  const names=[`${c.first} ${c.last}`.trim(),...(t.travellers||[]).slice(1).filter(Boolean)].join(', ');
+  const plan=A.dayPlan(t),wx=A.weather(t),pack=A.packList(t,c),done=t.pack||{},of=A.offerOf(t)||{},sold=A.paid(t)>=t.total;
+  const st=s=>s==='ok'?'<em>Confirmé</em>':s==='client'?'<em class="w">Par vos soins</em>':s==='tbc'?'<em class="w">À confirmer</em>':'<em></em>';
+  const leg=(x,lbl)=>x&&x.from?`<div class="cv-card"><span class="h">${lbl}</span><div class="cv-fl"><strong>${esc(x.from)}</strong><i></i><strong>${esc(x.to)}</strong></div><div class="cv-meta"><span>Départ <b class="tn">${esc(x.dep||'—')}</b></span><span>Arrivée <b class="tn">${esc(x.arr||'—')}</b></span></div>${x.no?`<div class="cv-meta"><span>Vol ${esc(x.no)}</span></div>`:''}</div>`:'';
+  const golf=plan.filter(d=>d.g);
+  return `<div class="doc cvd"><div class="doc-in"><div class="doc-top"><img src="${base}img/logo.png" alt="A Golfing Experience"><div class="k"><b>Carnet <em>de voyage</em></b><span>Dossier <i>${esc(t.id)}</i> · ${sold?'Édition définitive':'Édition provisoire'} du <i>${fmtD(iso(today()))}</i></span></div></div>
+  <div class="cv-ph"><img src="${base}${esc(A.img(t.img))}" alt=""><div><div><small>${esc(D.n)}${D.country&&D.country!==D.n?' · '+esc(D.country):''}</small><b>${esc(t.hotel)}</b><span>Du ${fmtDL(t.start)} au ${fmtDL(end)} · ${esc(names)}</span></div>${days>0?`<div class="cv-cd"><b class="tn">${days}</b><small>jour${days>1?'s':''} avant le départ</small></div>`:''}</div></div>
+  <div class="doc-pt"><div><p class="doc-lb">Voyageurs</p><p><b>${esc(names)}</b>${t.pax.g} golfeur${t.pax.g>1?'s':''}${t.pax.n?`, ${t.pax.n} accompagnant${t.pax.n>1?'s':''}`:''}${p.idx!=null?`<br>Index ${A.idxFmt(p.idx)}${p.club?' · '+esc(p.club):''}`:''}</p></div>
+   <div><p class="doc-lb">Séjour</p><p><b>${t.nights} nuits · ${golf.length} parcours</b>${esc(t.board||'')}<br>${['transfer','cart','insurance'].filter(k=>o[k]).map(k=>({transfer:'Transferts privés',cart:'Voiturettes',insurance:'Assurance annulation'})[k]).join(', ')||'Sans option'}</p></div>
+   <div><p class="doc-lb">Votre conseiller</p><p><b>${esc(adv.n)}</b>Ligne directe 04 78 39 48 20<br>Joignable pendant tout le séjour</p></div></div>
+  <div class="cv-sec"><p class="doc-lb">Vols et transferts</p><div class="cv-g2">${leg(fl.out,'Aller · '+fmtDS(t.start))}${leg(fl.back,'Retour · '+fmtDS(end))}${!fl.out?`<div class="cv-card"><span class="h">Vos vols</span>${o.flights||D.vol?'Vols réservés par l\'agence : horaires communiqués avec vos billets.':'À indiquer depuis votre espace, rubrique Carnet : votre chauffeur suivra votre vol.'}</div>`:''}
+   <div class="cv-card"><span class="h">Transferts</span>${o.transfer?`<b>Berline privée avec chauffeur</b><br>${D.airport?`Aéroport de ${esc(D.airport)} → ${esc(t.hotel)}${A.trfTime(t)?', '+A.trfTime(t):''}. `:''}Votre chauffeur vous attend en zone d'arrivée, une pancarte à votre nom. Trajets vers chaque parcours inclus.`:'Aucun transfert réservé. Votre conseiller peut en ajouter à tout moment.'}</div></div></div>
+  <div class="cv-sec"><p class="doc-lb">Votre hôtel</p><div class="cv-g2"><div class="cv-card"><span class="h">${esc(t.hotel)}</span><b>${esc(A.hotelAddr(t))}</b><br>Arrivée à partir de 15 h · départ avant 12 h<br>${esc(t.board||'')}${(of.services||[]).length?`<div class="cv-chips">${of.services.slice(0,6).map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}</div>
+   <div class="cv-card"><span class="h">Vos préférences, transmises par votre conseiller</span>${[[L(PFX.BED,p.bed),'Lit'],[p.floor&&p.floor!=='egal'?L(PFX.FLOOR,p.floor):'','Étage'],[p.view&&p.view!=='egal'?L(PFX.VIEW,p.view):'','Vue'],[[...p.diet.map(x=>L(PFX.DIET,x)),p.allergy].filter(Boolean).join(', '),'À table'],[p.occ?L(PFX.OCC,p.occ)+(p.occDate?' · '+fmtD(p.occDate):''):'','Occasion']].filter(x=>x[0]).map(x=>`${x[1]} : <b>${esc(x[0])}</b>`).join('<br>')||'Aucune préférence particulière.'}<br><small>Sous réserve de disponibilité à l'arrivée.</small></div></div></div>
+  <div class="cv-sec cv-pb"><p class="doc-lb">Jour après jour</p>${plan.map(d=>{const x=parse(d.d);return `<div class="cv-day"><div class="d"><b class="tn">${x.getDate()}</b><small>${fmtDS(d.d).split(' ')[0]} ${MO[x.getMonth()]}</small></div><div><span class="k">Jour ${d.k+1} · ${d.kind}</span><ul>${d.it.map(i=>`<li><span class="h">${esc(i.h||'')}</span><span><b>${esc(i.t)}</b>${i.p?' · '+esc(i.p):''}</span>${st(i.s)}</li>`).join('')}</ul></div></div>`}).join('')}</div>
+  ${golf.length?`<div class="cv-sec"><p class="doc-lb">Vos départs réservés</p><table class="cv-t"><thead><tr><th>Date</th><th>Parcours</th><th>Joueurs</th><th style="text-align:right">Départ</th></tr></thead><tbody>${golf.map(d=>`<tr><td>${fmtDS(d.d)}</td><td>${esc(d.t.replace(/, puis départ$/,''))}${o.cart?' · voiturette':''}</td><td>${t.pax.g}</td><td class="n tn">${esc(d.tee||'')}</td></tr>`).join('')}</tbody></table><p style="font-size:12px;color:#5d6b88;margin-top:8px">Présentez-vous au starter 20 minutes avant l'heure de départ.</p></div>`:''}
+  <div class="cv-sec"><div class="cv-g2"><div><p class="doc-lb">Météo de ${wx?wx.month:'saison'}, indicative</p>${wx?`<div class="cv-wx"><div><b class="tn">${wx.max}°</b><small>max. moyen</small></div><div><b class="tn">${wx.min}°</b><small>min. moyen</small></div><div><b class="tn">${wx.sea?wx.sea+'°':(wx.sun+' h').replace('.',',')}</b><small>${wx.sea?'mer':'de soleil'}</small></div><div><b class="tn">${wx.rain}</b><small>jours de pluie</small></div></div><p style="font-size:11.5px;color:#7b88a3;margin-top:8px">Moyennes climatiques indicatives, à vérifier quelques jours avant le départ.</p>`:'<p style="font-size:13px;color:#5d6b88">Votre conseiller vous transmet les prévisions la semaine du départ.</p>'}</div>
+   <div><p class="doc-lb">Bon à savoir</p><ul class="cv-tips">${A.tips(t).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div></div>
+  <div class="cv-sec"><p class="doc-lb">Votre check-list bagages</p><ul class="cv-ck">${pack.map(x=>`<li class="${done[x.id]?'on':''}">${esc(x.t)}</li>`).join('')}</ul></div>
+  <div class="cv-sec"><p class="doc-lb">Contacts utiles</p><div class="cv-g2"><div class="cv-card"><span class="h">Votre conseiller</span><b>${esc(adv.n)} · 04 78 39 48 20</b><br>Assistance pendant tout le séjour. Dossier ${esc(t.id)}.</div><div class="cv-card"><span class="h">Sur place</span>${EU.includes(t.dest)?'<b>Urgences : 112</b><br>':''}Le numéro de votre chauffeur vous est envoyé la veille du départ. La réception de l'hôtel répond jour et nuit.</div></div></div>
+  </div><div class="doc-ft"><b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221<br>Carnet établi pour ${esc(c.first)} ${esc(c.last)} · Les horaires peuvent évoluer : la version de votre espace fait foi<br>04 78 39 48 20 · agolfingexperience.com</div></div>`};
+})();
