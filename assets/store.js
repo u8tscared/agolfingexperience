@@ -2,7 +2,10 @@
    Démo : les données vivent dans le navigateur (localStorage) et se synchronisent
    en direct entre les onglets. En production, ce fichier devient l'API (et le serveur MCP). */
 (function(){
-let MODE='demo';try{MODE=localStorage.getItem('age.mode')||'demo'}catch(e){}
+/* Mode par onglet : un lien ?demo ou ?live=… fixe le mode de CET onglet (sessionStorage), sans toucher aux autres onglets.
+   Évite la boucle de rechargement quand un onglet démo et un onglet réel sont ouverts dans le même navigateur. */
+let TAB=null;try{const q=new URLSearchParams(location.search||location.hash.replace(/^#/,'?'));if(q.has('demo'))TAB='demo';else if(q.get('live'))TAB='live';if(TAB&&localStorage.getItem('age.mode')!==TAB)localStorage.setItem('age.mode',TAB);if(!TAB)TAB=sessionStorage.getItem('age.tabmode');if(TAB)sessionStorage.setItem('age.tabmode',TAB)}catch(e){}
+let MODE='demo';try{MODE=TAB||localStorage.getItem('age.mode')||'demo'}catch(e){}
 const K=MODE==='live'?'age.platform.live3':'age.platform.v3';
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
@@ -223,8 +226,8 @@ function fixIns(t){const L=t&&Array.isArray(t.invoiceLines)?t.invoiceLines:null;
 function save(quiet){try{mem&&Array.isArray(mem.trips)&&mem.trips.forEach(fixIns)}catch(e){}try{ls&&ls.setItem(K,JSON.stringify(mem))}catch(e){}if(!quiet){try{bc&&bc.postMessage('u')}catch(e){}subs.forEach(f=>f(mem))}}
 function reload(){mem=null;load();subs.forEach(f=>f(mem))}
 addEventListener('storage',e=>{if(e.key===K)reload()});
-if(bc)bc.onmessage=e=>{if(e.data==='mode')location.reload();else reload()};
-addEventListener('storage',e=>{if(e.key==='age.mode')location.reload()});
+if(bc)bc.onmessage=e=>{if(e.data==='mode'){if(!TAB)location.reload()}else reload()};
+addEventListener('storage',e=>{if(e.key==='age.mode'&&!TAB)location.reload()});
 
 const st=()=>load();
 const client=id=>st().clients.find(c=>c.id===id);
@@ -386,7 +389,7 @@ const API={
     return{n,via:V,k,c,label:k==='site'&&v==='site'?'Le site':v==='claude'&&k!=='claude'?`${n} via Claude`:n}},
   reset(){mem=MODE==='live'?blank():seed();save()},
   mode:()=>MODE,
-  setMode(m){try{localStorage.setItem('age.mode',m)}catch(e){}try{bc&&bc.postMessage('mode')}catch(e){}location.reload()},
+  setMode(m){try{localStorage.setItem('age.mode',m);if(TAB)sessionStorage.setItem('age.tabmode',m);const u=new URL(location.href);if(u.searchParams.has('demo')||u.searchParams.has('live')){u.searchParams.delete('demo');u.searchParams.delete('live');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}try{bc&&bc.postMessage('mode')}catch(e){}location.reload()},
   logAct:log,save,OFFER_DEF,
   /* textes éditoriaux du site public : state.content[clé], sinon le texte par défaut */
   text,TEXTS

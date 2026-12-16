@@ -10,7 +10,7 @@
   if (!A) return;
   let ls = null; try { ls = window.localStorage } catch (e) {}
   const params = new URLSearchParams(location.search || location.hash.replace(/^#/, '?'));
-  if (params.has('demo')) ls && ls.removeItem('age.live.key');
+  // ?demo ne fait que passer CET onglet en démo (store.js, mode par onglet) : la clé live est gardée pour les autres onglets.
   if (params.get('live')) ls && ls.setItem('age.live.key', params.get('live'));
   const CFG = Object.assign({
     api: 'https://sdeaihcpcqbqxrrbrxmx.supabase.co/functions/v1/agolfing-mcp/api',
