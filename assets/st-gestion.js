@@ -384,23 +384,148 @@ function tripMargin(g, t) {
   return { t, m: GC.marge(Number(t.total), couts, t.dest), est, lines };
 }
 const marginRows = (g) => A.st().trips.filter((t) => SIGNED.includes(t.status)).sort((a, b) => (a.start < b.start ? -1 : 1)).map((t) => tripMargin(g, t));
+/* ---------- briques visuelles partagées (refonte 16/12) ---------- */
+const offersOf = () => (A.st().offers || []);
+function supImg(s) {
+  if (!s) return '';
+  const O = offersOf(), n = GC.norm(s.name);
+  const o = O.find((x) => (s.offerIds || []).includes(x.id)) || O.find((x) => GC.norm(x.name) === n);
+  return o && o.img ? A.img(o.img) : '';
+}
+const thumb = (src, icon, cls = '') => `<span class="gx-th ${cls}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ic(icon || 'gsup')}</span>`;
+const tripImg = (t) => (t && t.img ? A.img(t.img) : '');
+const nights = (t) => t && t.nights ? `${t.nights} nuit${t.nights > 1 ? 's' : ''}` : '';
+const dRange = (a, n) => { if (!a) return ''; const e = iso(addDays(pd(a), n || 0)); return `${fds(a)} → ${fds(e)}`; };
+const dateTile = (s, toneC = '') => { if (!s) return `<span class="gx-dt ${toneC}"><b>—</b><small>sans date</small></span>`; const d = pd(s); return `<span class="gx-dt ${toneC}"><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></span>`; };
+const pct1 = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+/* la couleur reste dans le bleu de la marque ; le rouge ne sert qu'aux alertes réelles */
+const low12 = (taux) => (taux < 12 ? 'r' : '');
+const fact = (lbl, val, sub, cls = '') => `<div class="gx-f ${cls}"><span>${lbl}</span><b>${val}</b><small>${sub}</small></div>`;
+
+/* ======================================================================
+   2. MARGES (refonte)
+   ====================================================================== */
 function margins(g) {
   const R = marginRows(g), v = R.reduce((a, x) => a + x.m.vente, 0), c = R.reduce((a, x) => a + x.m.couts, 0), b = R.reduce((a, x) => a + x.m.brute, 0), tva = R.reduce((a, x) => a + x.m.tva, 0);
   const low = R.filter((x) => x.m.taux < 12), nEst = R.filter((x) => x.est).length, taux = v ? (b / v) * 100 : 0;
-  return `<section class="kpis g5">
-   ${kpi('trend', 'CA signé', money(v), `<b>${plural(R.length, 'dossier')}</b> signés, TTC`, '', true)}
-   ${kpi('gbill', 'Coûts fournisseurs', money(c), nEst ? `dont <b>${plural(nEst, 'dossier')}</b> en partie estimés` : 'Tous les coûts sont saisis')}
-   ${kpi('gpct', 'Marge brute', money(b), 'Vente TTC moins coûts')}
-   ${kpi('gpct', 'Taux moyen', `<span class="fig">${String(Math.round(taux * 10) / 10).replace('.', ',')}<span class="cu">%</span></span>`, low.length ? `<b>${plural(low.length, 'dossier')}</b> sous 12 %` : 'Aucun dossier sous 12 %', bar(taux, 40, tone(taux)))}
-   ${kpi('gcalc', 'TVA sur la marge', money(tva), 'À reverser, voyages dans l\'UE')}
+  const horsUE = R.filter((x) => x.m.zone !== 'UE').reduce((a, x) => a + x.m.vente, 0);
+  const w = (n) => (v ? Math.max(0, (n / v) * 100) : 0);
+  const byD = {}; R.forEach((x) => { const k = x.t.dest; (byD[k] = byD[k] || { v: 0, b: 0, n: 0 }); byD[k].v += x.m.vente; byD[k].b += x.m.brute; byD[k].n++; });
+  const D = Object.entries(byD).sort((a, z) => z[1].b - a[1].b);
+  const GMAX = 40, OBJ = 20, gw = (x) => Math.max(0, Math.min(100, (x / GMAX) * 100));
+  return `<section class="card gx-top">
+   <div class="gx-top-m"><span class="lbl">Marge brute des voyages signés</span>${money(b, 'xl')}
+    <p>sur <b>${eur(v)}</b> de ventes TTC · ${plural(R.length, 'dossier')}</p>
+    <div class="gx-stack" role="img" aria-label="Répartition des ventes"><i class="c" style="width:${w(c)}%"></i><i class="m" style="width:${w(b - tva)}%"></i><i class="t" style="width:${w(tva)}%"></i></div>
+    <div class="gx-leg"><span><i class="c"></i>Coûts fournisseurs <b>${eur(c)}</b></span><span><i class="m"></i>Marge nette de TVA <b>${eur(b - tva)}</b></span><span><i class="t"></i>TVA sur la marge <b>${eur(tva)}</b></span></div></div>
+   <div class="gx-top-s"><span class="lbl">Taux de marge moyen</span><b class="gx-rate">${pct1(taux)}<small>%</small></b>
+    <p>${taux >= OBJ ? `${pct1(taux - OBJ)} point${taux - OBJ >= 2 ? 's' : ''} au-dessus de l'objectif` : `${pct1(OBJ - taux)} point${OBJ - taux >= 2 ? 's' : ''} sous l'objectif`}</p>
+    <div class="gx-gauge" role="img" aria-label="Taux moyen ${pct1(taux)} %, objectif ${OBJ} %"><i style="width:${gw(taux)}%"></i><em style="left:${gw(OBJ)}%"></em></div>
+    <div class="gx-gauge-l"><span>0</span><span style="left:${gw(OBJ)}%">Objectif ${OBJ} %</span><span>${GMAX} %</span></div></div>
+   <div class="gx-facts">
+    ${fact('Ventes TTC', eur(v), plural(R.length, 'dossier signé', 'dossiers signés'))}
+    ${fact('Coûts fournisseurs', eur(c), nEst ? `${plural(nEst, 'dossier')} en partie estimé${nEst > 1 ? 's' : ''}` : 'Tous saisis')}
+    ${fact('TVA à reverser', eur(tva), "Voyages dans l'UE, 20/120 de la marge")}
+    ${fact('Hors UE, exonéré', eur(horsUE), 'de ventes sans TVA sur la marge')}
+   </div>
   </section>
-  ${low.length ? `<div class="callout gal">${ic('galert')}<div><b>${plural(low.length, 'dossier')} sous 12 % de marge</b><p>${low.map((x) => `${esc(tclient(x.t))} (${pc(x.m.taux)})`).join(', ')}. Vérifiez les coûts saisis ou le prix de vente.</p></div></div>` : ''}
-  <section class="card"><div class="card-h"><div><span class="lbl">Par dossier</span><h3>Marge des voyages signés</h3></div><span class="mute">Touchez une ligne pour le détail des coûts</span></div>
-   <div class="gsc-x"><table class="gtb"><thead><tr><th>Dossier</th><th>Départ</th><th class="r">Vente</th><th class="r">Coûts</th><th class="r">Marge</th><th>Taux</th><th class="r">TVA</th><th>Zone</th></tr></thead><tbody>
-   ${R.map((x) => `<tr class="cl" data-gmt="${esc(x.t.id)}" tabindex="0"><td class="w" data-l="Dossier"><b>${esc(tclient(x.t))}</b><span class="sub">${esc(x.t.id)} · ${esc(x.t.hotel)}</span></td><td data-l="Départ">${fd(x.t.start)}<span class="sub">${esc(A.SL[x.t.status] || '')}</span></td><td class="r" data-l="Vente">${eur(x.m.vente)}</td><td class="r" data-l="Coûts">${eur(x.m.couts)}${x.est ? `<span class="sub"><span class="pill w n">${x.est === 'full' ? 'estimé' : 'en partie estimé'}</span></span>` : ''}</td><td class="r" data-l="Marge"><b>${eur(x.m.brute)}</b></td><td data-l="Taux" class="gtx"><span class="gtaux">${bar(x.m.taux, 40, tone(x.m.taux))}<b class="t-${tone(x.m.taux)}">${pc(x.m.taux)}</b></span>${x.m.taux < 12 ? `<span class="sub"><span class="pill r n">sous 12 %</span></span>` : ''}</td><td class="r" data-l="TVA">${x.m.tva ? eur(x.m.tva) : '<span class="mute">exonérée</span>'}</td><td data-l="Zone"><span class="pill ${x.m.zone === 'UE' ? 'b' : 'n'}">${x.m.zone}</span></td></tr>`).join('') || `<tr><td colspan="8">${empty('gpct', 'Aucun dossier signé pour l\'instant.')}</td></tr>`}
-   </tbody>${R.length ? `<tfoot><tr><td class="w" data-l="">Total</td><td class="hm"></td><td class="r" data-l="Vente">${eur(v)}</td><td class="r" data-l="Coûts">${eur(c)}</td><td class="r" data-l="Marge">${eur(b)}</td><td data-l="Taux">${pc(taux)}</td><td class="r" data-l="TVA">${eur(tva)}</td><td class="hm"></td></tr></tfoot>` : ''}</table></div>
-   <p class="g-foot">${ic('clock', 's')}Quand aucun coût n'est saisi, la marge est estimée d'après les contrats fournisseurs (tarifs nets en vigueur) et, à défaut, à 80 % du prix de vente. À confirmer avec les factures.</p></section>`;
+  ${low.length ? `<div class="gx-alert"><i aria-hidden="true"></i><div><b>${plural(low.length, 'dossier')} sous 12 % de marge</b><span>${low.map((x) => `${esc(tclient(x.t))} (${pc(x.m.taux)})`).join(', ')}. Vérifiez les coûts saisis ou le prix de vente.</span></div>${low.length === 1 ? `<button type="button" class="btn g s" data-gmt="${esc(low[0].t.id)}">Voir le dossier</button>` : ''}</div>` : ''}
+  <div class="gx-2">
+   <section class="card gx-list"><div class="card-h"><div><span class="lbl">Par dossier</span><h3>Marge de chaque voyage</h3></div><span class="mute sm">Touchez un dossier pour le détail des coûts</span></div>
+    ${R.length ? `<div class="gx-t" role="table"><div class="gx-tr gx-thd" role="row"><span>Dossier</span><span class="c-n c-v">Vente</span><span class="c-n c-c">Coûts</span><span class="c-n">Marge</span><span class="c-n c-x">Taux</span></div>
+    ${R.map((x) => { const tn = low12(x.m.taux); return `<button type="button" class="gx-tr" role="row" data-gmt="${esc(x.t.id)}">
+     <span class="gx-who">${thumb(tripImg(x.t), 'trips', 'sm')}<span class="gx-main"><b>${esc(tclient(x.t))}</b><span>${esc(x.t.hotel)} · ${esc(x.t.id)}</span><small>Départ ${fds(x.t.start)} · ${esc(A.SL[x.t.status] || '')}${x.est ? ` · ${x.est === 'full' ? 'coûts estimés' : 'coûts en partie estimés'}` : ''}</small></span></span>
+     <span class="c-n c-v">${eur(x.m.vente)}</span><span class="c-n c-c">${eur(x.m.couts)}</span>
+     <span class="c-n c-m"><b>${eur(x.m.brute)}</b><small>${x.m.tva ? `TVA ${eur(x.m.tva)}` : 'TVA exonérée'}</small></span>
+     <span class="c-n c-x ${tn}"><b>${pc(x.m.taux)}</b><span class="gx-bar sm"><i class="${tn}" style="width:${gw(x.m.taux)}%"></i></span></span></button>`; }).join('')}</div>` : empty('gpct', "Aucun dossier signé pour l'instant.")}
+    <p class="g-foot">${ic('clock', 's')}Sans coût saisi, la marge est estimée d'après les tarifs nets des contrats, à défaut à 80 % du prix de vente. Elle se confirme quand la facture du fournisseur est enregistrée.</p></section>
+   <div class="gcol">
+    <section class="card"><div class="card-h"><div><span class="lbl">Par destination</span><h3>Où l'agence gagne</h3></div></div>
+     ${D.map(([k, o]) => { const tx = o.v ? (o.b / o.v) * 100 : 0, tn = low12(tx); return `<div class="gx-dest"><div class="gx-dest-h"><b>${esc(dname(k))}</b><span>${eur(o.b)}<em class="${tn}">${pc(tx)}</em></span></div><span class="gx-bar"><i class="${tn}" style="width:${gw(tx)}%"></i></span><small>${plural(o.n, 'dossier')} · ${eur(o.v)} de ventes</small></div>`; }).join('') || empty('pin', 'Aucune destination.')}</section>
+    <section class="card gx-note"><span class="lbl">TVA sur la marge</span><p>Pour les voyages dans l'Union européenne, l'agence reverse 20/120 de sa marge TTC. Hors UE (Maurice, Maroc, Égypte, Canaries…) la marge est exonérée. Le détail par période est dans Comptabilité.</p><button class="btn g s" data-ggo="compta">${ic('gcalc', 's')}Ouvrir la comptabilité</button></section>
+   </div>
+  </div>`;
 }
+
+/* ======================================================================
+   3. PAIEMENTS FOURNISSEURS (refonte)
+   ====================================================================== */
+function spay(g) {
+  const D = g.costs.map((c) => ({ c, r: restOf(g, c), p: GC.costPaid(c, g.spays) })).filter((x) => x.r > 0.5), t0 = T0(), w = iso(addDays(today(), 7)), m = iso(addDays(today(), 30));
+  const B = [['late', 'En retard', 'r', (x) => x.c.due && x.c.due < t0], ['week', 'Sous 7 jours', 'u', (x) => x.c.due && x.c.due >= t0 && x.c.due <= w], ['month', 'Sous 30 jours', '', (x) => x.c.due && x.c.due > w && x.c.due <= m], ['later', 'Plus tard', '', (x) => !x.c.due || x.c.due > m]];
+  const sum = (L2) => L2.reduce((a, x) => a + x.r, 0), parts = B.map((b) => ({ b, L: D.filter(b[3]).sort((a, z) => ((a.c.due || '9') < (z.c.due || '9') ? -1 : 1)) }));
+  const tot = sum(D), P = g.spays.slice().sort((a, b) => (a.at < b.at ? 1 : -1));
+  // échéancier sur 10 semaines
+  const W = Array.from({ length: 10 }, (_, i) => { const a = iso(addDays(today(), i * 7)), z = iso(addDays(today(), i * 7 + 6)); return { a, z, v: sum(D.filter((x) => x.c.due && (i === 0 ? x.c.due <= z : x.c.due >= a && x.c.due <= z))) }; });
+  const wMax = Math.max(1, ...W.map((x) => x.v));
+  const next = D.filter((x) => x.c.due).sort((a, z) => (a.c.due < z.c.due ? -1 : 1))[0];
+  const bySup = {}; D.forEach((x) => { const k = x.c.supplierId || `x:${x.c.label}`; (bySup[k] = bySup[k] || { s: x.c.supplierId && supOf(g, x.c.supplierId), label: x.c.label, v: 0, n: 0 }); bySup[k].v += x.r; bySup[k].n++; });
+  const S2 = Object.values(bySup).sort((a, z) => z.v - a.v), sMax = Math.max(1, ...S2.map((x) => x.v));
+  const row = (x, tn) => { const t = A.trip(x.c.tripId), s = x.c.supplierId && supOf(g, x.c.supplierId), tot2 = Number(x.c.amount), pp = tot2 ? Math.min(100, (x.p / tot2) * 100) : 0, soon = tn === 'r' || tn === 'u';
+    return `<div class="gx-row gx-prow">${dateTile(x.c.due, tn === 'r' ? 'r' : '')}${thumb(supImg(s), s ? KIC[s.kind] : 'gbill', 'sm')}
+     <span class="gx-main"><b>${esc(s ? s.name : x.c.label)}</b><span>${esc(s ? x.c.label : 'Sans fiche fournisseur')}${t ? ` · ${esc(tclient(t))}` : ''}</span>
+      ${x.p > 0 ? `<span class="gx-pp"><span class="gx-bar sm"><i style="width:${pp}%"></i></span><small>payé ${eur(x.p)} sur ${eur(tot2)}</small></span>` : `<small class="${tn === 'r' ? 'r' : ''}">${x.c.due ? `Échéance ${when(x.c.due)}` : 'Sans échéance'}${x.c.estimated ? ' · montant estimé' : ''}</small>`}</span>
+     <span class="gx-amt"><b>${eur(x.r)}</b><small>${esc(x.c.tripId)}${x.c.currency && x.c.currency !== 'EUR' ? ` · ${esc(x.c.currency)}` : ''}</small></span><button class="btn ${soon ? '' : 'g'} s" data-gpay="${esc(x.c.id)}">Payer</button></div>`; };
+  return `<section class="card gx-top">
+   <div class="gx-top-m"><span class="lbl">À payer aux fournisseurs</span>${money(tot, 'xl')}
+    <p>${plural(D.length, 'facture ouverte', 'factures ouvertes')} chez ${plural(S2.length, 'fournisseur')}${next ? ` · prochaine échéance le <b>${fds(next.c.due)}</b>` : ''}</p></div>
+   <div class="gx-top-s gx-weeks"><span class="lbl">Échéancier sur 10 semaines</span>
+    <div class="gx-wk" role="img" aria-label="Montants à payer par semaine">${W.map((x, i) => `<span class="gx-w ${x.v ? '' : 'z'}" title="${fds(x.a)} au ${fds(x.z)} : ${eur(x.v)}">${x.v ? `<em>${nf(x.v)}</em>` : ''}<i style="height:${x.v ? Math.max(8, (x.v / wMax) * 100) : 0}%"></i><small>${i === 0 ? 'auj.' : fds(x.a)}</small></span>`).join('')}</div></div>
+   <div class="gx-facts">${parts.map((p) => fact(p.b[1], eur(sum(p.L)), p.L.length ? plural(p.L.length, 'facture') : 'Rien à payer', p.b[2] === 'r' && p.L.length ? 'r' : '')).join('')}</div>
+  </section>
+  <div class="gx-2">
+   <section class="card gx-list"><div class="card-h"><div><span class="lbl">Échéancier</span><h3>Ce qu'il faut payer</h3></div><span class="mute sm">Classé par échéance</span></div>
+    ${parts.filter((p) => p.L.length).map((p) => `<div class="gx-sec"><div class="gx-sec-h ${p.b[2] === 'r' ? 'r' : ''}"><span>${p.b[1]}</span><b>${eur(sum(p.L))}</b></div>${p.L.map((x) => row(x, p.b[2])).join('')}</div>`).join('') || empty('check', 'Tout est payé. Aucune facture fournisseur ouverte.')}
+   </section>
+   <div class="gcol">
+    <section class="card"><div class="card-h"><div><span class="lbl">Par fournisseur</span><h3>Reste à payer</h3></div></div>
+     ${S2.slice(0, 8).map((x) => `<button type="button" class="gx-sup" ${x.s ? `data-gsupgo="${esc(x.s.id)}"` : 'disabled'}>${thumb(supImg(x.s), x.s ? KIC[x.s.kind] : 'gbill', 'xs')}<span class="gx-sup-b"><span class="gx-sup-h"><b>${esc(x.s ? x.s.name : x.label)}</b><span>${eur(x.v)}</span></span><span class="gx-bar sm"><i style="width:${(x.v / sMax) * 100}%"></i></span></span></button>`).join('') || empty('check', 'Rien à payer.')}</section>
+    <section class="card"><div class="card-h"><div><span class="lbl">Historique</span><h3>Derniers paiements</h3></div><span class="mute sm">${plural(P.length, 'paiement')}</span></div>
+     <ol class="gx-tl">${P.slice(0, 10).map((p) => { const c = g.costs.find((x) => x.id === p.costId) || {}, mb = member(p.who); return `<li><div><b>${esc(c.id ? supName(g, c) : 'Paiement')}</b><span>${fd(p.at)} · ${esc(p.method || '')}${c.tripId ? ` · ${esc(c.tripId)}` : ''}${mb ? ` · ${esc(mb.n)}` : ''}</span></div><em>${eur(p.amount)}</em></li>`; }).join('') || `<li class="mute">Aucun paiement enregistré.</li>`}</ol></section>
+   </div>
+  </div>`;
+}
+
+/* ======================================================================
+   DEMANDES AUX HÔTELS (refonte)
+   ====================================================================== */
+const BTONE = { a_envoyer: 'w', envoyee: 'b', option: 'w', confirmee: 'ok', refusee: 'r', annulee: '' };
+const BSTEPS = ['a_envoyer', 'envoyee', 'option', 'confirmee'];
+let bkF = 'all';
+const bPill = (b, late) => `<span class="pill ${late ? 'r' : BTONE[b.status] || ''} n">${late ? 'À relancer' : esc(GC.BSTATUS[b.status] || b.status)}</span>`;
+function bkCard(g, b, late) {
+  const s = supOf(g, b.supplierId) || {}, t = A.trip(b.tripId), dt = b.details || {}, ct = b.contactId && g.contacts.find((c) => c.id === b.contactId);
+  const off = b.status === 'refusee' || b.status === 'annulee', step = Math.max(0, BSTEPS.indexOf(off ? 'envoyee' : b.status));
+  const act = b.status === 'a_envoyer' ? ['send', 'Envoyer la demande'] : late ? ['mail', 'Relancer l\'hôtel'] : b.status === 'envoyee' ? ['check', 'Noter la réponse'] : b.status === 'option' ? ['check', 'Confirmer l\'option'] : ['mail', 'Voir la demande'];
+  const info = b.status === 'confirmee' ? `Confirmation n° <b>${esc(b.confRef || '—')}</b>` : b.status === 'option' ? `Option jusqu'au <b>${fd(b.optionUntil)}</b>, ${when(b.optionUntil)}` : b.status === 'envoyee' ? `Envoyée ${b.sentAt ? when(String(b.sentAt).slice(0, 10)) : ''}${late ? ', <b>sans réponse</b>' : ''}` : b.status === 'a_envoyer' ? `Mail prêt pour <b>${esc(ct ? ct.name : b.emailTo || 'le contact')}</b>` : `<b>${esc(GC.BSTATUS[b.status])}</b>`;
+  const img = supImg(s) || (s.kind === 'hotel' ? tripImg(t) : '');
+  const facts = [dt.arrivee ? dRange(dt.arrivee, dt.nuits) : '', dt.chambres ? plural(dt.chambres, 'chambre') : '', dt.voyageurs ? plural(dt.voyageurs, 'voyageur') : '', dt.departs && dt.departs.length ? `${plural(dt.departs.length, 'départ')} de golf` : ''].filter(Boolean);
+  return `<article class="gx-bk-c ${late ? 'late' : ''}"><button type="button" class="gx-bk-ph ${img ? '' : 'no'}" data-gbk="${esc(b.id)}" aria-label="Ouvrir la demande">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="gx-bk-ic">${ic(KIC[s.kind] || 'gsup')}</span>`}</button>
+   <div class="gx-bk-b"><div class="gx-bk-s"><span class="gx-stt ${late || off ? 'r' : ''}"><i></i>${late ? 'À relancer' : esc(GC.BSTATUS[b.status] || b.status)}</span><span class="gx-steps" aria-hidden="true">${BSTEPS.map((x, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</span></div>
+    <h4>${esc(s.name || b.supplierId)}</h4><p>${esc(t ? tclient(t) : '')} · ${esc(b.tripId)}</p>
+    <ul class="gx-bk-d">${facts.map((x) => `<li>${esc(x)}</li>`).join('')}<li>Mail en ${b.lang === 'en' ? 'anglais' : 'français'}</li></ul>
+    <p class="gx-bk-i ${late || off ? 'r' : ''}">${info}</p>
+    <div class="gx-bk-f"><button type="button" class="btn ${b.status === 'confirmee' || off ? 'g' : ''} s" data-gbk="${esc(b.id)}">${ic(act[0], 's')}${act[1]}</button>${t ? `<button type="button" class="btn g s ib" data-gtrip="${esc(t.id)}" aria-label="Ouvrir le dossier" title="Ouvrir le dossier">${ic('trips', 's')}</button>` : ''}</div></div></article>`;
+}
+function bookings(g) {
+  const B = g.bookings.slice().sort((a, b) => ((a.createdAt || '') < (b.createdAt || '') ? 1 : -1));
+  const AL = GC.bookingAlerts(g), late = new Set(AL.filter((x) => x.kind === 'relance').map((x) => x.b.id));
+  const cnt = (st) => B.filter((b) => b.status === st).length;
+  const F = { all: () => true, late: (b) => late.has(b.id), a_envoyer: (b) => b.status === 'a_envoyer', envoyee: (b) => b.status === 'envoyee', option: (b) => b.status === 'option', confirmee: (b) => b.status === 'confirmee' };
+  const L2 = B.filter(F[bkF] || F.all).sort((a, z) => (late.has(z.id) - late.has(a.id)) || (BSTEPS.indexOf(a.status) - BSTEPS.indexOf(z.status)));
+  const steps = [['a_envoyer', 'À envoyer', 'Mail prêt, pas encore parti'], ['envoyee', 'Envoyées', "En attente de la réponse de l'hôtel"], ['option', 'Options', "Option posée, à confirmer"], ['confirmee', 'Confirmées', 'Numéro de confirmation reçu']];
+  return `<section class="card gx-pipe">${steps.map(([k, l, d], n) => `<button type="button" class="gx-st" data-gbf="${bkF === k ? 'all' : k}" aria-pressed="${bkF === k}"><span class="gx-st-n">${n + 1}</span><b>${cnt(k)}</b><span class="gx-st-b"><strong>${l}</strong><small>${k === 'envoyee' && late.size ? `<em>${late.size} à relancer</em>` : d}</small></span></button>`).join('')}</section>
+  <div class="gx-2">
+   <section class="gx-bk-col"><div class="gx-bk-h"><div class="chips"><button class="chip" data-gbf="all" aria-pressed="${bkF === 'all'}">Toutes · ${B.length}</button>${late.size ? `<button class="chip" data-gbf="late" aria-pressed="${bkF === 'late'}">À relancer · ${late.size}</button>` : ''}</div></div>
+    <div class="gx-bk-grid">${L2.map((b) => bkCard(g, b, late.has(b.id))).join('') || `<section class="card">${empty('mail', 'Aucune demande dans cette étape.')}</section>`}</div></section>
+   <div class="gcol">
+    <section class="card gx-new"><span class="lbl">Nouvelle demande</span><h3>Réserver auprès d'un hôtel</h3><p>Le mail se prépare tout seul à partir du dossier : dates, chambres, noms des voyageurs, départs de golf, dans la langue du contact.</p><button class="btn" data-gnb>${ic('plus', 's')}Préparer une demande</button></section>
+    <section class="card gx-cl"><div class="gx-cl-h"><span class="gx-cl-i">${S.brand ? S.brand('claude') : ic('spark')}</span><div><b>Avec Claude</b><span>Les mêmes actions depuis l'app Claude, avec Outlook et SharePoint</span></div></div>
+     <ul>${['Prépare la demande du dossier Leroy pour l’hôtel et envoie-la depuis Outlook', 'Le Penina a répondu dans ma boîte mail : enregistre la confirmation', 'Quelles demandes aux hôtels faut-il relancer ?', 'Va chercher les nouveaux tarifs reçus par mail ou sur SharePoint et mets à jour les contrats'].map((x) => `<li>« ${x} »</li>`).join('')}</ul></section>
+   </div>
+  </div>`;
+}
+
 function marginSheet(g, id) {
   const t = A.trip(id); if (!t) return;
   const x = tripMargin(g, t), dueT = x.lines.reduce((a, l) => a + (l.rest > 0 ? l.rest : 0), 0);
@@ -416,26 +541,6 @@ function marginSheet(g, id) {
 /* ======================================================================
    3. PAIEMENTS FOURNISSEURS
    ====================================================================== */
-function spay(g) {
-  const D = g.costs.map((c) => ({ c, r: restOf(g, c) })).filter((x) => x.r > 0.5), t0 = T0(), w = iso(addDays(today(), 7)), m = iso(addDays(today(), 30));
-  const B = [['late', 'En retard', 'galert', (x) => x.c.due && x.c.due < t0], ['week', 'Cette semaine', 'clock', (x) => x.c.due && x.c.due >= t0 && x.c.due <= w], ['month', 'Dans les 30 jours', 'cal', (x) => x.c.due && x.c.due > w && x.c.due <= m], ['later', 'Plus tard', 'gbill', (x) => !x.c.due || x.c.due > m]];
-  const sum = (L2) => L2.reduce((a, x) => a + x.r, 0), parts = B.map((b) => ({ b, L: D.filter(b[3]).sort((a, z) => ((a.c.due || '9') < (z.c.due || '9') ? -1 : 1)) }));
-  const P = g.spays.slice().sort((a, b) => (a.at < b.at ? 1 : -1));
-  const grouped = (L2) => { const G2 = {}; L2.forEach((x) => { const k = x.c.supplierId || `x:${x.c.label}`; (G2[k] = G2[k] || []).push(x); }); return Object.values(G2); };
-  return `<section class="kpis">
-   ${kpi('gbill', 'Total à payer', money(sum(D)), `<b>${plural(D.length, 'facture')}</b> fournisseurs ouvertes`, '', true)}
-   ${kpi('galert', 'En retard', money(sum(parts[0].L)), parts[0].L.length ? `<b>${plural(parts[0].L.length, 'paiement')}</b> à régulariser` : 'Aucun retard')}
-   ${kpi('clock', 'Cette semaine', money(sum(parts[1].L)), `Échéances jusqu'au ${fds(w)}`)}
-   ${kpi('cal', 'Sous 30 jours', money(sum(parts[2].L)), `Échéances jusqu'au ${fds(m)}`)}
-  </section>
-  <div class="gg2">
-   <div class="gcol">${parts.filter((p) => p.L.length).map((p) => `<section class="card gb-${p.b[0]}"><div class="card-h"><div><span class="lbl">${plural(p.L.length, 'paiement')}</span><h3>${p.b[1]}</h3></div>${money(sum(p.L))}</div>
-     ${grouped(p.L).map((L2) => { const c0 = L2[0].c, s = c0.supplierId && supOf(g, c0.supplierId); return `<div class="gsg"><div class="gsg-h">${s ? `<button type="button" class="glk strong" data-gsupgo="${esc(s.id)}">${ic(KIC[s.kind] || 'gsup', 's')}${esc(s.name)}</button>` : `<span class="glk strong off">${ic('gbill', 's')}Sans fiche fournisseur</span>`}<span class="mute">${L2.length > 1 ? `${L2.length} lignes · ` : ''}${eur(sum(L2))}</span></div>${L2.map((x) => payRow(g, x.c, x.r, true)).join('')}</div>`; }).join('')}</section>`).join('') || `<section class="card">${empty('check', 'Tous les fournisseurs sont payés.')}</section>`}</div>
-   <section class="card"><div class="card-h"><div><span class="lbl">Historique</span><h3>Paiements faits</h3></div><span class="mute">${plural(P.length, 'paiement')}</span></div>
-    ${P.slice(0, 30).map((p) => { const c = g.costs.find((x) => x.id === p.costId) || {}, mb = member(p.who); return `<div class="task gph"><span class="ti b">${ic('check')}</span><div><b>${esc(c.id ? supName(g, c) : 'Paiement')} · ${eur(p.amount)}</b><span>${fd(p.at)} · ${esc(p.method || '')}${p.ref ? ` · ${esc(p.ref)}` : ''}${c.tripId ? ` · ${esc(c.tripId)}` : ''}</span></div>${mb ? mono(mb, 'sm') : ''}</div>`; }).join('') || empty('clock', 'Aucun paiement enregistré.')}</section>
-  </div>`;
-}
-
 /* ======================================================================
    4. GROUPES
    ====================================================================== */
@@ -558,35 +663,6 @@ function download(name, text) {
 /* ======================================================================
    DEMANDES DE RÉSERVATION AUX HÔTELS ET AUX GOLFS
    ====================================================================== */
-const BTONE = { a_envoyer: 'w', envoyee: 'b', option: 'w', confirmee: 'ok', refusee: 'r', annulee: '' };
-const bPill = (b, late) => `<span class="pill ${late ? 'r' : BTONE[b.status] || ''} n">${late ? 'À relancer' : esc(GC.BSTATUS[b.status] || b.status)}</span>`;
-function bkRow(g, b, late) {
-  const s = supOf(g, b.supplierId) || {}, t = A.trip(b.tripId), dt = b.details || {};
-  const info = b.status === 'confirmee' ? `n° ${esc(b.confRef || '—')}` : b.status === 'option' ? `option jusqu'au ${fd(b.optionUntil)} (${when(b.optionUntil)})` : b.status === 'envoyee' ? `envoyée ${b.sentAt ? when(String(b.sentAt).slice(0, 10)) : ''}` : b.status === 'a_envoyer' ? `prête, pour ${esc(b.emailTo || 'adresse manquante')}` : '';
-  return `<button type="button" class="task gbk" data-gbk="${esc(b.id)}"><span class="ti ${late ? 'r' : BTONE[b.status] || ''}">${ic(KIC[s.kind] || 'gsup')}</span><div><b>${esc(s.name || b.supplierId)}</b><span>${esc(t ? tclient(t) : b.tripId)} · ${esc(b.tripId)}${dt.arrivee ? ` · ${fds(dt.arrivee)}${dt.chambres ? `, ${plural(dt.chambres, 'chambre')}` : ''}` : ''} · ${info}</span></div>${bPill(b, late)}</button>`;
-}
-function bookings(g) {
-  const B = g.bookings.slice().sort((a, b) => ((a.createdAt || '') < (b.createdAt || '') ? 1 : -1));
-  const AL = GC.bookingAlerts(g), late = new Set(AL.filter((x) => x.kind === 'relance').map((x) => x.b.id));
-  const by = (st) => B.filter((b) => b.status === st);
-  const wait = by('envoyee').filter((b) => !late.has(b.id));
-  const SEC = [['À envoyer', by('a_envoyer'), 'Mail prêt, à envoyer depuis Outlook'], ['À relancer', B.filter((b) => late.has(b.id)), "Pas de réponse de l'hôtel"], ['En attente de réponse', wait, ''], ['Options posées', by('option'), "À confirmer avant la date limite"], ['Confirmées', by('confirmee'), ''], ['Refusées ou annulées', B.filter((b) => ['refusee', 'annulee'].includes(b.status)), '']];
-  return `<section class="kpis">
-   ${kpi('mail', 'À envoyer', `<span class="fig"><span class="nv">${by('a_envoyer').length}</span></span>`, 'Demandes prêtes', '', true)}
-   ${kpi('clock', 'En attente', `<span class="fig"><span class="nv">${by('envoyee').length}</span></span>`, late.size ? `<b>${plural(late.size, 'relance')}</b> à faire` : 'Aucune relance')}
-   ${kpi('galert', 'Options', `<span class="fig"><span class="nv">${by('option').length}</span></span>`, AL.some((x) => x.kind === 'option') ? 'Une option expire cette semaine' : 'Aucune urgence')}
-   ${kpi('check', 'Confirmées', `<span class="fig"><span class="nv">${by('confirmee').length}</span></span>`, 'Avec numéro de confirmation')}
-  </section>
-  <div class="gg2"><div class="gcol">
-   ${SEC.filter((x) => x[1].length).map(([l, L2, sub]) => `<section class="card"><div class="card-h"><div><span class="lbl">${plural(L2.length, 'demande')}</span><h3>${l}</h3></div>${sub ? `<span class="mute sm">${sub}</span>` : ''}</div>${L2.map((b) => bkRow(g, b, late.has(b.id))).join('')}</section>`).join('') || `<section class="card">${empty('mail', 'Aucune demande envoyée aux fournisseurs.')}</section>`}
-  </div><div class="gcol">
-   <section class="card"><div class="card-h"><div><span class="lbl">Nouvelle demande</span><h3>Réserver auprès de l'hôtel</h3></div></div>
-    <p class="mute" style="margin:-4px 0 14px">Le mail est préparé à partir du dossier : dates, chambres, noms des voyageurs, départs de golf, dans la langue du contact de l'hôtel.</p>
-    <button class="btn" data-gnb>${ic('plus', 's')}Préparer une demande</button></section>
-   <section class="card"><div class="card-h"><div><span class="lbl">Avec Claude</span><h3>À demander dans l'app Claude</h3></div></div>
-    <ul class="gbk-ex">${['« Prépare la demande de réservation du dossier Leroy pour l’hôtel et envoie-la depuis Outlook »', '« Le Penina a répondu dans ma boîte mail : enregistre la confirmation »', '« Quelles demandes aux hôtels faut-il relancer ? »', '« Va chercher les nouveaux tarifs reçus par mail ou sur SharePoint et mets à jour les contrats »'].map((x) => `<li>${ic('spark', 's')}<span>${x}</span></li>`).join('')}</ul></section>
-  </div></div>`;
-}
 function bkSheet(g, id) {
   const b = g.bookings.find((x) => x.id === id); if (!b) return;
   const s = supOf(g, b.supplierId) || {}, t = A.trip(b.tripId), open = !['confirmee', 'refusee', 'annulee'].includes(b.status);
@@ -646,7 +722,7 @@ S.register({ id: 'compta', label: 'Comptabilité', icon: 'gcalc', group: 'Gestio
 const onMine = () => MINE.includes(S.view());
 document.addEventListener('click', (e) => {
   if (!S.me()) return;
-  const b = e.target.closest('[data-gev],[data-gsup],[data-gsk],[data-gsupgo],[data-gtrip],[data-gpay],[data-gmt],[data-gpp],[data-gtk],[data-gtf],[data-gnt],[data-ggen],[data-gck],[data-gcp],[data-gdl],[data-gal],[data-gretry],[data-greset],[data-greset-ok],[data-gbk],[data-gnb],[data-gbcp]');
+  const b = e.target.closest('[data-gev],[data-gsup],[data-gsk],[data-gsupgo],[data-gtrip],[data-gpay],[data-gmt],[data-gpp],[data-gtk],[data-gtf],[data-gnt],[data-ggen],[data-gck],[data-gcp],[data-gdl],[data-gal],[data-gretry],[data-greset],[data-greset-ok],[data-gbk],[data-gnb],[data-gbcp],[data-gbf],[data-ggo]');
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.gtrip) { closeAll(); openTrip(d.gtrip); return; }
@@ -655,6 +731,8 @@ document.addEventListener('click', (e) => {
   const g = isLive() ? L.g : demo(); if (!g) return;
   if (d.gev) { evSheet(g, d.gev); return; }
   if (d.gbk) { bkSheet(g, d.gbk); return; }
+  if (d.gbf) { bkF = bkF === d.gbf && d.gbf !== 'all' ? 'all' : d.gbf; S.render(); return; }
+  if (d.ggo) { S.go(d.ggo); scrollTo(0, 0); return; }
   if (d.gnb !== undefined) { nbSheet(g); return; }
   if (d.gbcp) { const x = g.bookings.find((y) => y.id === d.gbcp); if (x && navigator.clipboard) navigator.clipboard.writeText(`${x.subject}\n\n${x.body}`).then(() => toast('Texte copié', 'copy'), () => toast('Copie impossible', 'x')); return; }
   if (d.gpay) { paySheet(g, d.gpay); return; }
