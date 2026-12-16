@@ -117,7 +117,19 @@ const offerOut = (o: any) => ({ ...(o.extra || {}), id: o.id, name: o.name, plac
 const OFFER_KNOWN = ["id", "name", "place", "dest", "price", "nights", "golf", "board", "img", "cat", "tag", "until", "published", "url", "description", "from", "to", "inclus"];
 const offerRow = (o: any) => ({ id: o.id, name: o.name, place: o.place ?? null, dest: o.dest, price: o.price, nights: o.nights ?? 7, golf: o.golf ?? null, board: o.board ?? null, img: o.img ?? null, cat: o.cat ?? null, tag: o.tag ?? null, until: o.until || null, published: o.published !== false, url: o.url || null, description: o.description || null, valid_from: o.from || null, valid_to: o.to || null, inclus: o.inclus || null, extra: sql.json(Object.fromEntries(Object.entries(o).filter(([k]) => !OFFER_KNOWN.includes(k)))) });
 
+// table des textes du site (migration 007), créée au besoin par la fonction elle-même
+let contentReady: Promise<unknown> | null = null;
+const ensureContent = () => (contentReady ??= sql.unsafe(`
+  create table if not exists age_content (key text primary key, value jsonb not null, who text, updated_at timestamptz not null default now());
+  alter table age_content enable row level security;
+  revoke all on age_content from anon, authenticated;
+  do $$ begin
+    if not exists (select 1 from pg_trigger where tgname = 'age_t_notify' and tgrelid = 'age_content'::regclass) then
+      create trigger age_t_notify after insert or update or delete on age_content for each statement execute function age_notify();
+    end if;
+  end $$;`).catch((e: any) => { contentReady = null; throw e; }));
 async function loadState() {
+  await ensureContent().catch(() => {});
   const [offers, clients, trips, emails, activity, seqr, content] = await Promise.all([
     sql`select * from age_offers order by id`,
     sql`select * from age_clients order by since`,
@@ -859,6 +871,7 @@ const TOOLS: Tool[] = [
     description: "Lit ou modifie les textes du site public (titres, accroches, bandeaux, sections de la page d'accueil, FAQ, coordonnées…) sans toucher au code ni au design. Sans cle : liste les textes modifiables avec leur valeur actuelle. Avec cle et valeur : remplace ce texte (valeur null ou retablir: true pour revenir au texte d'origine). Le site change aussitôt.",
     inputSchema: S({ cle: str("Clé du texte, ex. accueil.titre (voir la liste sans cle)"), valeur: { description: "Nouveau texte (ou liste / objet pour les blocs structurés)" }, retablir: { type: "boolean", description: "Revenir au texte d'origine" }, chercher: str("Filtrer la liste par mot") }),
     run: async (a) => {
+      await ensureContent();
       const rows = await sql`select key, value, who, updated_at from age_content`;
       const cur = Object.fromEntries(rows.map((r: any) => [r.key, r]));
       const DEF: Record<string, any> = (core as any).TEXTS ?? {};
@@ -1149,6 +1162,7 @@ async function siteSync(body: any) {
     const dup = await sql`select 1 from age_activity where at = ${a.at} and text = ${a.text} limit 1`;
     if (!dup.length) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
   }
+  if (up.content) await ensureContent();
   for (const [k, v] of Object.entries(up.content ?? {})) {
     if (v === null) await sql`delete from age_content where key = ${k}`;
     else await sql`insert into age_content (key, value, who) values (${k}, ${sql.json(v)}, ${up.who ?? null}) on conflict (key) do update set value = excluded.value, who = excluded.who, updated_at = now()`;
