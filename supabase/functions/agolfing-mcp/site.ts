@@ -63,7 +63,7 @@ export function makeSite(d: Dep) {
     const of = (k: string) => rows.filter((r: any) => r.kind === k).map((r: any) => ({ id: r.id, ...r.data, pos: r.pos }));
     const menus: any = {};
     for (const m of of("menu")) menus[m.id] = m.items ?? [];
-    return { destinations: of("destination"), rubriques: of("rubrique"), pages: of("page").map((p: any) => ({ slug: p.id, ...p })), menus };
+    return { destinations: of("destination"), rubriques: of("rubrique"), pages: of("page").map((p: any) => ({ slug: p.id, ...p, publie: p.publiee !== false })), menus };
   }
   // pour /api/sync (Studio) : {entities:[{kind,id,data,pos}|{kind,id,deleted:true}]}
   async function syncSite(list: any[]) {
@@ -93,10 +93,10 @@ export function makeSite(d: Dep) {
   const destOut = (id: string, x: any) => ({ id, nom: x.n, pays: x.country, region_monde: x.reg, article: x.pre, texte: x.t, image: x.img, aeroport: x.airport, gps: x.lat != null ? { lat: x.lat, lng: x.lng } : undefined, green_fee_moyen: x.gf, vols_inclus: !!x.vol, journee_libre: x.off, parcours: x.c, masquee: !!x.hidden, modifiee: !!x._db });
 
   const SECTION = S({
-    type: str("Type de bloc", { enum: ["texte", "offres", "hotels", "destinations", "galerie", "faq", "cta", "chiffres", "temoignages"] }),
+    type: str("Type de bloc", { enum: ["texte", "offres", "hotels", "destinations", "galerie", "faq", "cta"] }),
     titre: str(""), texte: str("Texte (pour texte, cta…) ; *mot* = italique"),
     filtre: S({ dest: str("Code destination"), rub: str("Rubrique"), cat: str("Catégorie d'offre"), ids: { type: "array", items: { type: "string" }, description: "Offres ou destinations choisies à la main" } }),
-    items: { type: "array", description: "Éléments du bloc : questions/réponses (faq), photos (galerie), chiffres, témoignages…", items: { type: "object", additionalProperties: true } },
+    items: { type: "array", description: "Éléments du bloc : faq = [{question, reponse}], galerie = [{image, legende}], destinations = [{id}] si pas de filtre.ids", items: { type: "object", additionalProperties: true } },
     lien: str("Lien du bouton, ex. #devis ou #destination-algarve"), bouton: str("Texte du bouton"), image: str(""),
   });
 
@@ -175,7 +175,7 @@ export function makeSite(d: Dep) {
     },
     {
       name: "pages_site", title: "Pages du site", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-      description: "Crée et gère des pages éditoriales du site, composées de blocs (texte, sélection d'offres ou d'hôtels, destinations, galerie, FAQ, chiffres, témoignages, appel à l'action), avec leur titre SEO. Le design du site s'applique tout seul. action : lister, voir, creer, modifier, publier, depublier, supprimer. Pour ajouter la page au menu : menus_site.",
+      description: "Crée et gère des pages éditoriales du site, composées de blocs (texte, sélection d'offres ou d'hôtels, destinations, galerie, FAQ, appel à l'action), avec leur titre SEO. Le design du site s'applique tout seul. action : lister, voir, creer, modifier, publier, depublier, supprimer. Pour ajouter la page au menu : menus_site.",
       inputSchema: S({
         action: str("", { enum: ["lister", "voir", "creer", "modifier", "publier", "depublier", "supprimer"] }),
         slug: str("Adresse de la page, ex. golf-en-ecosse (déduite du titre si absente)"), titre: str(""), sous_titre: str(""), image: str("Photo d'en-tête"),
@@ -213,7 +213,7 @@ export function makeSite(d: Dep) {
         menu: str("", { enum: ["principal", "pied"] }), retablir: { type: "boolean" },
         items: { type: "array", description: "Entrées du menu, dans l'ordre (remplace le menu)", items: S({
           label: str("Libellé"), lien: str("Lien direct si pas de méga-menu"),
-          colonnes: { type: "array", items: S({ titre: str(""), liens: { type: "array", items: S({ label: str(""), lien: str(""), texte: str("Petite description"), image: str("") }, ["label", "lien"]) } }, ["liens"]) },
+          tout: str("Texte du lien « Tout voir » en bas du méga-menu"), colonnes: { type: "array", items: S({ titre: str(""), liens: { type: "array", items: S({ label: str(""), lien: str(""), texte: str("Petite description"), image: str("") }, ["label", "lien"]) } }, ["liens"]) },
           mise_en_avant: S({ titre: str(""), texte: str(""), image: str(""), lien: str("") }),
         }, ["label"]) },
       }, ["menu"]),
