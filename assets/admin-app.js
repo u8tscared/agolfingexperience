@@ -532,7 +532,7 @@ VIEWS.docs=()=>{const s=A.st();
     <div class="paper">${A.doc(cur.t,cur.ty)}</div></section>`:''}</div>`};
 
 VIEWS.mail=()=>{const s=A.st(),E=s.emails.slice(0,60);if(!mailSel||!E.find(e=>e.id===mailSel))mailSel=E[0]&&E[0].id;const cur=E.find(e=>e.id===mailSel);
-  const MI={bienvenue:'user',demande:'mail',devis:'contract',signe:'check',acompte:'euro',relance:'bell',solde:'wallet',carnet:'book',avis:'star'};
+  const MI={bienvenue:'user',demande:'mail',devis:'contract',signe:'check',acompte:'euro',relance:'bell',relance_acompte:'bell',solde:'wallet',carnet:'book',avis:'star'};
   return `<div class="ml"><section class="card mlist">${E.map(e=>{const c=A.client(e.clientId);return `<button class="mi" data-mail="${e.id}" aria-current="${e.id===mailSel}"><span class="ti">${ic(MI[e.kind]||'mail','s')}</span><div><b>${esc((A.MAILS[e.kind]||['Email'])[0])}</b><span>${esc(cname(c))} · ${ago(e.at)}</span></div></button>`}).join('')||`<div class="empty">${ic('mail')}Aucun email envoyé.</div>`}</section>
   <section class="mprev">${cur?A.emailHTML(cur):''}</section></div>`};
 
@@ -851,7 +851,7 @@ function tripHTML(t){const c=A.client(t.clientId)||{first:'',last:'',email:''},D
    <section class="card dz-sum"><span class="lbl">En bref</span><div class="dz-pay">${ring(t.total?P.paid/t.total*100:0,'réglé',84)}<div><p><span>Total TTC</span><b class="tn">${eur(t.total)}</b></p><p><span>Acompte ${P.pct} %</span><b class="tn">${eur(P.deposit)}</b></p><p><span>Reste</span><b class="tn">${eur(P.rest)}</b></p></div></div></section>
    <section class="card dz-qa"><span class="lbl">Actions rapides</span><div class="qa-l">
     <button data-sendq="${t.id}">${ic('send')}<span>Envoyer le devis</span>${ic('right','s')}</button>
-    <button data-a="remind">${ic('bell')}<span>Relancer le solde</span>${ic('right','s')}</button>
+    <button data-a="remind">${ic('bell')}<span>${t.status==='signe'?'Relancer l\'acompte':'Relancer le solde'}</span>${ic('right','s')}</button>
     <button data-plink="${t.id}">${ic('link')}<span>Envoyer un lien de paiement</span>${ic('right','s')}</button>
     <a href="${docURL(t,'carnet')}" target="_blank" rel="noopener">${ic('book')}<span>Ouvrir le carnet</span>${ic('ext','s')}</a>
     <button data-dt="msg">${ic('chat')}<span>Écrire au client</span>${ic('right','s')}</button>
