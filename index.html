@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Taviraj:ital,wght@0,300;0,400;0,500;1,200;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero.webp">
-<link rel="stylesheet" href="assets/site.css?v=1612u">
-<link rel="stylesheet" href="assets/site-app.css?v=1612u">
+<link rel="stylesheet" href="assets/site.css?v=1612v">
+<link rel="stylesheet" href="assets/site-app.css?v=1612v">
 </head>
 <body class="nojs">
 <div id="ld" aria-hidden="true"><div class="sw"><div class="swm" id="ld-sw"></div><svg viewBox="0 0 600 420"><path id="swp" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path id="swt" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round"/><circle id="swb" r="6" fill="#fff"/></svg><img src="img/logo-w.png" alt=""><p>Voyages de golf sur mesure</p></div></div>
@@ -19,14 +19,13 @@
 
 <header id="nav">
   <div class="mb">
-    <nav class="nl" aria-label="Principal"><button class="mn" id="mn" type="button" aria-expanded="false" aria-controls="mnu"><span><i></i><i></i></span><small>Menu</small></button><a href="#offres">Offres</a><a href="#cat">Séjours</a><a href="#dest">Destinations</a><a href="#service">Le service</a></nav>
+    <nav class="nl" aria-label="Principal"><button class="mn" id="mn" type="button" aria-expanded="false" aria-controls="mnu"><span><i></i><i></i></span><small>Menu</small></button><a href="#sejours">Séjours</a><a href="#destinations">Destinations</a><a href="#offres">Offres</a><a href="#agence">L'agence</a></nav>
     <a class="lg" href="#top" aria-label="A Golfing Experience, accueil"><img class="lw" src="img/logo-w.png" alt=""><img class="lc" src="img/logo.png" alt=""></a>
     <div class="nr">
       <button class="nsr" id="nsr" type="button" aria-label="Rechercher un hôtel, une destination"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><span>Rechercher</span><kbd>/</kbd></button>
-      <a href="#agence">L'agence</a>
       <a class="ntel" href="tel:+33478394820" aria-label="Appeler l'agence au 04 78 39 48 20">04 78 39 48 20</a>
       <button class="acc" id="acc" type="button"><span class="av" id="acc-av"></span><span id="acc-t">Se connecter</span></button>
-      <a class="ncta" href="#mesure">Devis express</a>
+      <a class="ncta" href="#devis">Devis express</a>
     </div>
   </div>
 </header>
@@ -34,17 +33,17 @@
 <div id="mnu" aria-hidden="true">
   <button class="msr" type="button" data-sr><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>Un hôtel, une destination, une envie…</button>
   <nav aria-label="Menu mobile">
-    <a href="#offres">Offres spéciales <small>01</small></a>
-    <a href="#cat">Tous nos séjours <small>02</small></a>
-    <a href="#dest">Destinations <small>03</small></a>
-    <a href="#mesure">Devis express <small>04</small></a>
-    <a href="#agence">L'agence <small>05</small></a>
+    <a href="#sejours">Séjours <small>01</small></a>
+    <a href="#destinations">Destinations <small>02</small></a>
+    <a href="#offres">Offres spéciales <small>03</small></a>
+    <a href="#agence">L'agence <small>04</small></a>
+    <a href="#devis">Devis express <small>05</small></a>
   </nav>
   <div class="mf">
     <span>Conseillers à votre écoute, du lundi au vendredi, 9h – 18h</span>
     <a href="tel:+33478394820">04 78 39 48 20</a>
     <span class="soc"><a href="https://www.facebook.com/agolfingexperiencefrance/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24"><use href="#i-fb"/></svg></a><a href="https://twitter.com/GolfingExp" target="_blank" rel="noopener" aria-label="X (Twitter)"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></a><a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><use href="#i-ig"/></svg></a></span>
-    <a class="btn w" href="#mesure">Demander un devis <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a>
+    <a class="btn w" href="#devis">Demander un devis <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a>
   </div>
 </div>
 
@@ -86,7 +85,9 @@
   </form>
 </section>
 
-<section id="offres" class="sec-l">
+<section id="phd" class="vx" aria-labelledby="phd-t"></section>
+<section id="pgc" class="vx"></section>
+<section id="moment" class="sec-l">
   <div class="in">
     <div class="sh">
       <div><p class="eyebrow" data-tx="offres.surtitre">Offres spéciales</p><h2 data-tx="offres.titre"><span class="ln"><span>Les offres <em>du moment</em></span></span></h2></div>
@@ -100,7 +101,7 @@
   </div>
   <div id="rail"></div>
   <div class="rpg" aria-hidden="true"><div><i id="o-pg"></i></div></div>
-  <div class="in oall"><a class="lk" href="#cat" id="o-all">Voir tous nos séjours <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+  <div class="in oall"><a class="lk" href="#sejours" id="o-all">Voir tous nos séjours <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
 </section>
 
 <section id="rub" class="sec-l">
@@ -113,6 +114,7 @@
   </div>
 </section>
 
+<section id="dpv" class="sec-l" aria-labelledby="dpv-t"></section>
 <section id="cat" class="sec-l">
   <div class="in">
     <div class="sh">
@@ -148,7 +150,8 @@
       <aside class="dpn" id="dpn" aria-live="polite"></aside>
     </div>
     <ul class="dch" id="dch" aria-label="Toutes les destinations"></ul>
-    <div class="dnote"><span data-tx="destinations.note">Une autre destination en tête ? Écosse, Afrique du Sud, Thaïlande, Dubaï : nous la composons aussi.</span><a class="lk" href="#mesure"><span data-tx="destinations.lien">Nous en parler</span> <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+    <div class="dnote"><span data-tx="destinations.note">Une autre destination en tête ? Écosse, Afrique du Sud, Thaïlande, Dubaï : nous la composons aussi.</span><a class="lk" href="#devis"><span data-tx="destinations.lien">Nous en parler</span> <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+    <div id="dall"></div>
   </div>
 </section>
 <section id="say">
@@ -235,7 +238,7 @@
   </div>
 </section>
 
-<section id="agence" class="sec-l">
+<section id="agc" class="sec-l">
   <div class="in">
     <div class="ag">
       <figure class="af"><img src="img/kclub.webp" alt="Le K Club, en Irlande"><figcaption data-tx="agence.photo">Le K Club, Irlande</figcaption></figure>
@@ -265,7 +268,7 @@
     <h2 data-tx="contact.titre"><span class="ln"><span>On en</span></span><span class="ln"><span><em>parle ?</em></span></span></h2>
     <div class="row">
       <p data-tx="contact.texte">Dites-nous où vous rêvez de jouer. Nous revenons vers vous avec un projet complet, sans engagement.</p>
-      <div><a class="btn w" href="#mesure"><span data-tx="contact.bouton">Composer mon voyage</span> <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div>
+      <div><a class="btn w" href="#devis"><span data-tx="contact.bouton">Composer mon voyage</span> <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div>
     </div>
   </div>
 </section>
@@ -289,14 +292,13 @@
       </form>
     </div>
     <div class="ftc">
-      <div><h4>Destinations</h4><ul id="ft-d"></ul></div>
-      <div><h4>Nos séjours</h4><ul id="ft-o"></ul></div>
-      <div><h4>L'agence</h4><ul>
+      <div class="ftm"><h4>Destinations</h4><ul id="ft-d"></ul></div>
+      <div class="ftm"><h4>Nos séjours</h4><ul id="ft-o"></ul></div>
+      <div class="ftm"><h4>L'agence</h4><ul>
         <li><a href="#agence">Qui sommes-nous</a></li>
-        <li><a href="#service">Le service A Golfing</a></li>
-        <li><a href="#agence">Groupes et entreprises</a></li>
-        <li><a href="#agence">Témoignages</a></li>
-        <li><a href="#mesure">Devis express</a></li>
+        <li><a href="#agence/service">Le service A Golfing</a></li>
+        <li><a href="#agence/avis">Témoignages</a></li>
+        <li><a href="#devis">Devis express</a></li>
         <li><button type="button" id="ft-acc">Mon espace client</button></li>
       </ul></div>
       <div><h4>Contact</h4><ul class="fct">
@@ -320,9 +322,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="assets/store.js?v=1612u"></script>
-<script src="assets/age-supabase.js?v=1612u" onerror="this.remove()"></script>
-<script src="assets/swing.js?v=1612u" onerror="this.remove()"></script>
+<script src="assets/store.js?v=1612v"></script>
+<script src="assets/age-supabase.js?v=1612v" onerror="this.remove()"></script>
+<script src="assets/swing.js?v=1612v" onerror="this.remove()"></script>
 <script>
 (()=>{
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
@@ -361,19 +363,16 @@ paintTexts();A.on(()=>paintTexts());
 $('#yr').textContent=new Date().getFullYear();
 
 /* ---------- référentiels ---------- */
-const RUB=[['luxe','Séjour golf luxe','Golf luxe','Les plus grands resorts, des parcours de championnat et un service sans faute.','kclub'],
- ['spa','Séjour golf spa','Golf et spa','Le dernier putt, puis le hammam : des hôtels où l\'on récupère autant qu\'on joue.','termegarda'],
- ['plage','Vacances golf et plage','Golf et plage','Le départ du 1 au matin, la mer l\'après-midi. Les familles adorent.','constance'],
- ['weekend','Week-end golf','Week-end golf','Trois nuits, trois parcours, à quelques heures de chez vous.','deauville']];
-const ENV=[['','Toutes les envies'],...RUB.map(r=>[r[0],r[2]]),['special','Offres spéciales'],['vols','Vols inclus'],['tc','Tout compris']];
-const ENVL=Object.fromEntries(ENV);
+/* rubriques et destinations : A.rubs() / A.dests() fusionnent les données d'origine et ce que Claude ajoute (state.rubriques, state.destinations) */
+let RUB=[],ENV=[],ENVL={};
+const refRefs=()=>{RUB=A.rubs().map(r=>[r.id,r.titre,r.court||r.titre,r.texte||'',r.img||'']);ENV=[['','Toutes les envies'],...RUB.map(r=>[r[0],r[2]]),['special','Offres spéciales'],['vols','Vols inclus'],['tc','Tout compris']];ENVL=Object.fromEntries(ENV)};
+refRefs();
 const isWE=o=>(o.rub||[]).includes('weekend')||o.cat==='weekend'||+o.nights<=3;
 const hasEnv=(o,e)=>!e||(e==='vols'?(/vols inclus/i.test(o.board||'')||!!o.flights):e==='tc'?/all inclusive|tout compris/i.test(o.board||''):e==='special'?!!o.special:e==='weekend'?isWE(o):(o.rub||[]).includes(e)||(e==='spa'&&/spa/i.test(o.name)));
 const BUD=[['','Tous les budgets'],['0-800','Moins de 800 €'],['800-1200','De 800 à 1 200 €'],['1200-2000','De 1 200 à 2 000 €'],['2000-1e9','Plus de 2 000 €']];
 const DUR=[['','Toutes les durées'],['we','Week-end, 2 à 4 nuits'],['wk','Semaine, 5 nuits et plus']];
 const SORT=[['rec','Recommandés'],['pa','Prix croissant'],['pd','Prix décroissant'],['fin','Fin d\'offre la plus proche'],['nm','Nom de l\'hôtel']];
-const DORD0=['algarve','lisbonne','costadelsol','costaluz','andalousie','murcie','alicante','valence','costabrava','majorque','canaries','irlande','normandie','labaule','garde','toscane','sicile','grece','chypre','maroc','egypte','maurice','dominicaine'];
-const dkeys=()=>{const all=Object.keys(A.DEST);return[...DORD0.filter(k=>all.includes(k)),...all.filter(k=>!DORD0.includes(k))]};
+const dkeys=()=>A.dests().map(d=>d.id);
 const DN=k=>(A.DEST[k]||{}).n||k;
 const grp=k=>{const c=(A.DEST[k]||{}).country||'';return c==='Maurice'?'Océan Indien':c};
 const dIn=k=>{const D=A.DEST[k]||{};return `${D.pre||'à'}${(D.pre||'').endsWith('\'')?'':' '}${D.n||k}`};
@@ -457,7 +456,11 @@ const mnu=$('#mnu'),mn=$('#mn');
 const lockScroll=on=>{document.documentElement.style.overflow=on?'hidden':'';window.lenis&&(on?lenis.stop():lenis.start())};
 const menu=on=>{mnu.classList.toggle('on',on);mnu.setAttribute('aria-hidden',!on);mn.setAttribute('aria-expanded',on);nav.classList.toggle('mo',on);lockScroll(on)};
 mn.onclick=()=>menu(!mnu.classList.contains('on'));
-const goto=sel=>{const el=$(sel);if(!el)return;if(document.body.classList.contains('v-esp')){location.hash='top';setTimeout(()=>goto(sel),80);return}
+/* ancres historiques → pages : #cat → #sejours, #dest → #destinations, #mesure → #devis, #service → #agence */
+const PAGEOF={'#cat':'sejours','#dest':'destinations','#mesure':'devis','#agc':'agence','#agence':'agence','#service':'agence/service','#say':'agence','#offres':'offres','#top':''};
+const goto=sel=>{if(window.SITE&&SITE.nav&&sel in PAGEOF){if(HT.open){HT.pushed=false;HT.close(true)}SITE.nav(PAGEOF[sel],{keep:1});return}
+  const el=$(sel);if(!el)return;if(document.body.classList.contains('v-esp')){location.hash='top';setTimeout(()=>goto(sel),80);return}
+  if(window.SITE&&SITE.inView&&!SITE.inView(el)){SITE.nav('',{then:sel});return}
   if(HT.open)HT.close(true);
   /* le contenu au-dessus peut bouger pendant le défilement (rendu du catalogue, images, animations) : on vérifie à l'arrivée et on corrige */
   const id=++gotoN;let n=0;const fit=()=>{if(id!==gotoN)return;const e=$(sel);if(!e)return;const d=e.getBoundingClientRect().top-64;if(Math.abs(d)<=3||n>5)return;n++;
@@ -490,7 +493,7 @@ function sqOpen(q=''){sqLast=document.activeElement;if(mnu.classList.contains('o
 function sqClose(){sq.classList.remove('on');sq.hidden=true;if(!HT.open)lockScroll(false);sqLast&&sqLast.focus&&sqLast.focus({preventScroll:true})}
 function sqGo(el){const k=el.dataset.k,v=el.dataset.v;sqClose();
   if(k==='hotel')return openHotel(v);
-  if(k==='dest')return applyF({dest:'d:'+v},true);
+  if(k==='dest')return window.SITE?SITE.nav('destination-'+v):applyF({dest:'d:'+v},true);
   if(k==='country')return applyF({dest:'c:'+v},true);
   if(k==='env')return applyF({env:v},true);
   if(k==='all')return applyF({q:v},true);
@@ -626,26 +629,28 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 
 /* ---------- offres spéciales ---------- */
 function drawSpecial(){const L=OF.filter(o=>o.special&&!ended(o)).slice(0,5);const box=$('#spx');if(!L.length){box.innerHTML='';return}
-  box.innerHTML=L.slice(0,3).map((o,i)=>`<article class="sp sp${i}" data-id="${esc(o.id)}" tabindex="0" aria-label="Offre spéciale : ${esc(o.name)}, dès ${n0(o.price)} euros">
+  box.innerHTML=L.slice(0,3).map(spCard).join('')}
+const spCard=(o,i)=>`<article class="sp sp${i}" data-id="${esc(o.id)}" tabindex="0" aria-label="Offre spéciale : ${esc(o.name)}, dès ${n0(o.price)} euros">
    <div class="ph" data-n="${esc(o.name)}">${pic(o.img,o.name,i>0)}</div><div class="spg"></div>
    <div class="spt"><span class="spk">${esc(o.tag||'Offre spéciale')}</span><p class="loc">${esc(locOf(o))}</p><h3>${esc(o.name)}</h3>
    <p class="sps">${esc(specOf(o).join(' · '))}</p>
    <div class="spb"><div><small>Dès</small><b>${n0(o.price)} €</b><u>par personne</u></div><span>${toOf(o)?'Valable jusqu\'au '+U.fmtD(toOf(o)):''}</span></div>
    <span class="cgo">Découvrir l'offre ${AR}</span></div>
-   <button class="hrt" type="button" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter ${esc(o.name)} à mes envies">${HEART}</button></article>`).join('')}
+   <button class="hrt" type="button" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter ${esc(o.name)} à mes envies">${HEART}</button></article>`;
 
 /* ---------- rail des offres du moment ---------- */
 const rail=$('#rail');let cf='all';
-const RF=[['all','Toutes'],['special','Offres spéciales'],...RUB.map(r=>[r[0],r[2]])];
+const RF_=()=>[['all','Toutes'],['special','Offres spéciales'],...RUB.map(r=>[r[0],r[2]])];
 const inRail=(o,c)=>c==='all'||hasEnv(o,c);
 function filt(){const cards=$$('.of',rail);cards.forEach(el=>{const o=OF.find(x=>x.id===el.dataset.id);el.hidden=!(o&&inRail(o,cf))});pos()}
 function loadOF(){
+  refRefs();envSel.opts(ENV.map(e=>({v:e[0],l:e[1]})));
   OF=A.st().offers.filter(o=>o.published);
   const L=OF.filter(o=>!ended(o)).sort((a,b)=>(b.special?1:0)-(a.special?1:0));
   rail.innerHTML=L.length?L.map(card).join(''):'<p class="oemp">Nos nouvelles offres arrivent très bientôt.</p>';
-  $('#flt').innerHTML=RF.map(c=>[c[0],c[1],c[0]==='all'?OF.length:OF.filter(o=>hasEnv(o,c[0])).length]).filter(c=>c[2]||c[0]==='all').map(c=>`<button class="chip" type="button" data-c="${c[0]}" aria-pressed="${c[0]===cf}">${esc(c[1])}<sup>${c[2]}</sup></button>`).join('');
+  $('#flt').innerHTML=RF_().map(c=>[c[0],c[1],c[0]==='all'?OF.length:OF.filter(o=>hasEnv(o,c[0])).length]).filter(c=>c[2]||c[0]==='all').map(c=>`<button class="chip" type="button" data-c="${c[0]}" aria-pressed="${c[0]===cf}">${esc(c[1])}<sup>${c[2]}</sup></button>`).join('');
   $('#o-all').innerHTML=`Voir les ${pl(OF.length,'séjour')} ${AR}`;
-  $('#ft-o').innerHTML=[['','Tous nos séjours'],['special','Offres spéciales'],...RUB.map(r=>[r[0],r[1]])].map(c=>`<li><a href="#cat" data-env="${c[0]}">${esc(c[1])}</a></li>`).join('');
+  $('#ft-o')&&($('#ft-o').innerHTML=[['','Tous nos séjours'],['special','Offres spéciales'],...RUB.map(r=>[r[0],r[1]])].map(c=>`<li><a href="#cat" data-env="${c[0]}">${esc(c[1])}</a></li>`).join(''));
   filt();drawSpecial();drawRub();drawCat();drawDest();drawComposerDest();HT.open&&HT.render();}
 const vis=()=>$$('.of:not([hidden])',rail);
 const step=()=>{const v=vis();return v.length>1?v[1].offsetLeft-v[0].offsetLeft:(v[0]?v[0].offsetWidth:300)};
@@ -666,7 +671,7 @@ rail.addEventListener('click',e=>{if(e.target.closest('.hrt')||rail.classList.co
 /* ---------- rubriques ---------- */
 function drawRub(){$('#rbg').innerHTML=RUB.map((r0,i)=>{const r=[...r0];if(A.TEXTS&&A.TEXTS['rubriques.'+r[0]+'.titre']!=null){r[1]=TXT('rubriques.'+r[0]+'.titre');r[3]=TXT('rubriques.'+r[0]+'.texte')}const L=OF.filter(o=>hasEnv(o,r[0])),min=L.length?Math.min(...L.map(o=>o.price)):0;
   return `<button type="button" class="rb" data-env="${r[0]}"><span class="ph" data-n="${esc(r[1])}">${pic(r[4],'')}</span><span class="rbt"><small>${String(i+1).padStart(2,'0')} · ${pl(L.length,'séjour')}</small><b>${/\*/.test(r[1])?MDX(r[1]):esc(r[1]).replace(/(\S+)$/,'<em>$1</em>')}</b><span>${esc(r[3])}</span><i>${min?`Dès ${n0(min)} €`:'Sur mesure'} ${AR}</i></span></button>`}).join('')}
-$('#rbg').addEventListener('click',e=>{const b=e.target.closest('.rb');if(b)applyF({env:b.dataset.env},true)});
+$('#rbg').addEventListener('click',e=>{const b=e.target.closest('.rb');if(b){if(window.SITE)SITE.nav('sejours/'+b.dataset.env);else applyF({env:b.dataset.env},true)}});
 
 /* ---------- catalogue complet ---------- */
 const PG=9;let shown=PG;
@@ -701,6 +706,7 @@ function drawCat(anim){
   if(cs.dest)catSelects();
   if(ON&&anim)G.fromTo($$('.cc',gr).slice(0,9),{opacity:0,y:30},{opacity:1,y:0,duration:.8,stagger:.04,ease:'expo.out',overwrite:true})}
 function applyF(p,go){Object.assign(F,{q:'',dest:'',env:'',bud:'',dur:'',mon:''},p);shown=PG;drawCat(true);if(go)goto('#cat')}
+const catF=()=>({...F});
 cs.dest=Sel($('#c-dest'),{pre:'Destination',change(v){F.dest=v;shown=PG;drawCat(true)}});
 cs.env=Sel($('#c-env'),{pre:'Envie',change(v){F.env=v;shown=PG;drawCat(true)}});
 cs.bud=Sel($('#c-bud'),{pre:'Budget',change(v){F.bud=v;shown=PG;drawCat(true)}});
@@ -743,6 +749,12 @@ function layMarkers(){const r=$('#dmf').getBoundingClientRect(),sx=Math.max(r.wi
 /* hôtels géolocalisés (offer.geo) : un point discret, visible sur la destination active ou dès que la carte est zoomée */
 function hotelPins(r,sx,ox,oy){return OF.filter(o=>o.geo&&o.geo.lat!=null&&o.geo.lng!=null&&isFinite(+o.geo.lat)&&isFinite(+o.geo.lng)&&(VB.w<999||o.dest===dOn)).map(o=>{const [x,y]=proj(+o.geo.lat,+o.geo.lng),X=ox+(x-VB.x)*sx,Y=oy+(y-VB.y)*sx;
   if(X<-10||Y<-10||X>r.width+10||Y>r.height+10)return'';return `<a class="mkh" href="#hotel-${esc(o.id)}" data-id="${esc(o.id)}" style="left:${X.toFixed(1)}px;top:${Y.toFixed(1)}px" aria-label="Hôtel ${esc(o.name)}"><i></i><span>${esc(o.name)}</span></a>`}).join('')}
+/* mini-carte d'une destination (page destination) : même fond de carte, centré sur la destination, hôtels géolocalisés */
+function miniMap(k){const D=A.DEST[k];if(!D||D.lat==null||D.lng==null||!isFinite(+D.lat)||!isFinite(+D.lng))return'';const f=frOf(+D.lat,+D.lng),[x,y]=proj(+D.lat,+D.lng);
+  const w=f==='m'?250:FR[f].W*1.5,h=w*.62,vx=x-w/2,vy=y-h/2,r=w/250;
+  const ins=['hi','mu'].map(q=>`<g transform="translate(${FR[q].ox} ${FR[q].oy})"><path class="land" d="${FR[q].d}"/></g>`).join('');
+  const hs=OF.filter(o=>o.dest===k&&o.geo&&isFinite(+o.geo.lat)&&isFinite(+o.geo.lng)).map(o=>{const [a,b]=proj(+o.geo.lat,+o.geo.lng);return `<circle class="mmh" cx="${a.toFixed(2)}" cy="${b.toFixed(2)}" r="${(2.2*r).toFixed(2)}"><title>${esc(o.name)}</title></circle>`}).join('');
+  return `<svg class="mmap" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="img" aria-label="Carte : ${esc(D.n||k)}${D.country?', '+esc(D.country):''}"><rect x="${vx-50}" y="${vy-50}" width="${w+100}" height="${h+100}" class="sea"/><path class="land" d="${MAPD.m}"/>${ins}${hs}<circle class="mmr" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(9*r).toFixed(2)}"/><circle class="mmp" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(4*r).toFixed(2)}"/></svg>`}
 function setVB(v,anim){v.w=clamp(v.w,140,1000);v.h=v.w*742/1000;v.x=clamp(v.x,0,1000-v.w);v.y=clamp(v.y,0,742-v.h);
   const ap=()=>{msv.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);layMarkers()};
   if(ON&&anim){G.to(VB,{...v,duration:1.1,ease:'expo.inOut',onUpdate:ap,overwrite:true})}else{Object.assign(VB,v);ap()}
@@ -765,7 +777,7 @@ function drawPanel(k){const D=A.DEST[k]||{},L=OF.filter(o=>o.dest===k).sort((a,b
   <div class="dpb"><p class="eyebrow">${esc(grp(k))}</p><h3>${esc(D.n||k)}</h3><p class="dpt">${esc(D.t||'')}</p>
   <dl><div><dt>Séjours</dt><dd>${L.length||'Sur mesure'}</dd></div><div><dt>Dès</dt><dd>${min?n0(min)+' €':'—'}</dd></div><div><dt>Aéroport</dt><dd>${esc(D.airport||'En voiture')}</dd></div></dl>
   ${L.length?`<ul class="dpl">${L.slice(0,3).map(o=>`<li><a class="dpo" href="#hotel-${esc(o.id)}" data-id="${esc(o.id)}"><span class="ph" data-n="${esc(o.name)}">${pic(o.img,'')}</span><span><b>${esc(o.name)}</b><small>${esc(specOf(o).slice(0,2).join(' · '))}</small></span><em>${n0(o.price)} €</em></a></li>`).join('')}</ul>`:''}
-  <div class="dpa">${L.length?`<a class="btn w" href="#cat" data-dk="${k}">Voir ${L.length>1?'les '+L.length+' séjours':'le séjour'} <i>${AR}</i></a>`:''}<a class="lk" href="#mesure" data-d="${k}">Sur mesure ${AR}</a></div></div>`;
+  <div class="dpa"><a class="btn w" href="#destination-${esc(k)}">Découvrir ${esc(dIn(k))} <i>${AR}</i></a>${L.length?`<a class="lk" href="#cat" data-dk="${k}">${L.length>1?'Les '+L.length+' séjours':'Le séjour'} ${AR}</a>`:`<a class="lk" href="#devis" data-d="${k}">Sur mesure ${AR}</a>`}</div></div>`;
   if(ON)G.fromTo('#dpn .dpb>*,#dpn .dph img',{opacity:0,y:12},{opacity:1,y:0,duration:.6,stagger:.04,ease:'power3.out',overwrite:true});
   $$('#dch button[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===k))}
 $('#dpn').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if(a){e.preventDefault();applyF({dest:'d:'+a.dataset.dk},true)}});
@@ -776,13 +788,13 @@ function drawDest(){
     return `<li class="dco${op?' op':''}" data-c="${esc(c)}" style="order:${i}"><button type="button" class="dct" aria-expanded="${op}" aria-controls="dc-${i}"><span class="dcn">${esc(c)}</span><span class="dcm">${pl(kk.length,'destination')} · ${L.length?pl(L.length,'séjour'):'sur mesure'}</span>${mn?`<span class="dcp">dès ${n0(mn)} €</span>`:''}${CHV}</button>
     <div class="dcb" id="dc-${i}" ${op?'':'hidden'}><div class="dcg">${kk.map(k=>{const M=OF.filter(o=>o.dest===k),n=M.length,m=n?Math.min(...M.map(o=>o.price)):0;return `<button type="button" data-d="${k}" aria-pressed="${k===dOn}"><b>${esc(DN(k))}</b><small>${n?pl(n,'séjour')+' · dès '+n0(m)+' €':'Sur mesure'}</small></button>`}).join('')}</div></div></li>`};
   $('#dch').innerHTML=[0,1].map(j=>`<li class="dcol"><ul>${cs_.map((c,i)=>i%2===j?item(c,i):'').join('')}</ul></li>`).join('');
-  $('#ft-d').innerHTML=ks.filter(k=>OF.some(o=>o.dest===k)).slice(0,9).map(k=>`<li><a href="#cat" data-dk="${k}">${esc(DN(k))}</a></li>`).join('')+'<li><a href="#dest">Toutes les destinations</a></li>';
+  $('#ft-d')&&($('#ft-d').innerHTML=ks.filter(k=>OF.some(o=>o.dest===k)).slice(0,9).map(k=>`<li><a href="#cat" data-dk="${k}">${esc(DN(k))}</a></li>`).join('')+'<li><a href="#destinations">Toutes les destinations</a></li>');
   layMarkers();drawPanel(dOn)}
 const dcToggle=(li,on)=>{const c=li.dataset.c,b=$('.dct',li),bd=$('.dcb',li);on=on??!DOPEN.has(c);on?DOPEN.add(c):DOPEN.delete(c);li.classList.toggle('op',on);b.setAttribute('aria-expanded',on);
   if(on){bd.hidden=false;if(ON)G.fromTo(bd,{height:0,opacity:0},{height:'auto',opacity:1,duration:.45,ease:'power3.out',clearProps:'height',onComplete:()=>window.ScrollTrigger&&ST.refresh()})}
   else if(ON)G.to(bd,{height:0,opacity:0,duration:.3,ease:'power2.in',onComplete(){bd.hidden=true;G.set(bd,{clearProps:'height,opacity'});window.ScrollTrigger&&ST.refresh()}});else bd.hidden=true};
 $('#dch').addEventListener('click',e=>{const t=e.target.closest('.dct');if(t)return dcToggle(t.closest('.dco'));const b=e.target.closest('button[data-d]');if(b)focusDest(b.dataset.d)});
-$('#ft-d').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if(a){e.preventDefault();applyF({dest:'d:'+a.dataset.dk},true)}});
+$('#ft-d')&&$('#ft-d').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if(a){e.preventDefault();applyF({dest:'d:'+a.dataset.dk},true)}});
 
 /* ---------- carnet sur mesure ---------- */
 const hot=k=>{const L=A.st().offers.filter(o=>o.dest===k&&o.published);const o=L.filter(x=>+x.nights>=5).sort((a,b)=>a.price-b.price)[0]||L.sort((a,b)=>a.price-b.price)[0];
@@ -930,7 +942,7 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
     const cfg=cfgOf_(o,this.g,this.start),q=A.quote(cfg),end=ended(o),sim=OF.filter(x=>x.id!==o.id&&(x.dest===o.dest||(x.rub||[]).some(r=>(o.rub||[]).includes(r)))).sort((a,b)=>(a.dest===o.dest?0:1)-(b.dest===o.dest?0:1)||Math.abs(a.price-o.price)-Math.abs(b.price-o.price)).slice(0,3);
     const tags=[o.special?(o.tag||'Offre spéciale'):'',...(o.rub||[]).map(r=>(RUB.find(x=>x[0]===r)||[])[2]).filter(Boolean),D.vol||o.flights?'Vols inclus':''].filter((x,k,a)=>x&&a.indexOf(x)===k);
     const rg=rngOf(o),mn=rg.min,mx=rg.max||'';
-    ht.innerHTML=`<div class="htx"><button type="button" class="htb" data-hx>${AL}<span>Retour aux séjours</span></button><a class="htl" href="#top" data-hx aria-label="A Golfing Experience"><img src="img/logo.png" alt=""></a><div class="htr"><button type="button" class="hrt hth" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter à mes envies">${HEART}</button><button type="button" class="htc" data-hx aria-label="Fermer la fiche">${XI}</button></div></div>
+    ht.innerHTML=`<div class="htx"><button type="button" class="htb" data-hx>${AL}<span>Retour</span></button><a class="htl" href="#top" data-hx aria-label="A Golfing Experience"><img src="img/logo.png" alt=""></a><div class="htr"><button type="button" class="hrt hth" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter à mes envies">${HEART}</button><button type="button" class="htc" data-hx aria-label="Fermer la fiche">${XI}</button></div></div>
     <div class="htg"><div class="hgs${SWG?' sw':''}" data-n="${esc(o.name)}"><div class="hgr" data-sw${Gl.length?' role="button" tabindex="-1" aria-label="Voir les photos en plein écran"':''}>${Gl.map((p,k)=>`<figure class="${k===i?'on':''}" data-n="${esc(o.name)}" data-fs="${k}">${pic(p,o.name+', photo '+(k+1),k>1)}</figure>`).join('')||`<figure class="on ko" data-n="${esc(o.name)}"></figure>`}</div>
       <div class="hgo"><p class="loc">${esc(locOf(o))}</p><h1 id="ht-t">${esc(o.name)}</h1><p class="hgs2">${end?'<span class="hend">Offre terminée</span>':''}${o.stars?`<span class="st">${STAR(o.stars)} étoiles</span>`:''}${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</p></div>
       ${Gl.length>1?`<div class="hgn"><button type="button" data-g="-1" aria-label="Photo précédente">${AL}</button><output><b>${String(i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}</output><button type="button" data-g="1" aria-label="Photo suivante">${AR}</button></div><div class="hgd" aria-hidden="true">${Gl.map((p,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>`:''}</div>
@@ -971,10 +983,10 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
       setTimeout(()=>{const b=$('#ht .htb');b&&b.focus({preventScroll:true})},60)}
     else ht.scrollTo({top:0,behavior:RM?'auto':'smooth'})},
   close(quiet){if(!this.open)return;this.open=false;if(!lbx.hidden){lbx.hidden=true;lbx.classList.remove('on');lbx.innerHTML=''}const end=()=>{ht.hidden=true;ht.classList.remove('on');if(!$('#bk.on')&&!mnu.classList.contains('on'))lockScroll(false)};
-    if(/^#hotel-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+    if(/^#hotel-/.test(location.hash)){if(this.pushed&&history.length>1){this.pushed=false;history.back()}else history.replaceState(null,'',location.pathname+location.search+(window.SITE&&SITE.cur?SITE.cur():''))}
     if(ON&&!quiet)G.to(ht,{clipPath:'inset(0 0 100% 0)',duration:.7,ease:'expo.inOut',onComplete(){G.set(ht,{clearProps:'clipPath'});end()}});else end();
     const c=this.from&&document.querySelector(`[data-id="${CSS.escape(this.id)}"]`);c&&c.focus&&c.focus({preventScroll:true})}};
-function openHotel(id){if(!id)return;HT.from=document.activeElement;if(location.hash!=='#hotel-'+id)location.hash='hotel-'+id;else HT.show(id)}
+function openHotel(id){if(!id)return;HT.from=document.activeElement;if(location.hash!=='#hotel-'+id){if(!/^#hotel-/.test(location.hash))HT.pushed=true;location.hash='hotel-'+id}else HT.show(id)}
 function route(){const m=location.hash.match(/^#hotel-(.+)$/);if(m)HT.show(decodeURIComponent(m[1]));else if(HT.open)HT.close(true)}
 addEventListener('hashchange',route);
 /* galerie : sur écran tactile, les photos défilent au doigt (scroll-snap natif, inertie du système) ; à la souris, fondu au clic */
@@ -1001,7 +1013,7 @@ ht.addEventListener('keydown',e=>{if((e.key==='ArrowLeft'||e.key==='ArrowRight')
 ht.addEventListener('click',e=>{const t=e.target;
   const hh=t.closest('#ht-plan [data-hole]');if(hh)return pickHole(+hh.dataset.hole);
   const hn=t.closest('#ht-plan [data-hn]');if(hn)return pickHole((HT.hole||1)+ +hn.dataset.hn,+hn.dataset.hn);
-  if(t.closest('[data-hx]')){e.preventDefault();const a=t.closest('a[href="#cat"]');HT.close();if(a)goto('#cat');return}
+  if(t.closest('[data-hx]')){e.preventDefault();const a=t.closest('a[href="#cat"]');if(a){HT.pushed=false;HT.close(true);goto('#cat')}else HT.close();return}
   const fs=t.closest('[data-fs]');if(fs)return lbOpen(+fs.dataset.fs);
   const g=t.closest('[data-g]');if(g)return go(HT.i+ +g.dataset.g);
   const gi=t.closest('[data-gi]');if(gi)return go(+gi.dataset.gi);
@@ -1058,7 +1070,7 @@ $('#nl').addEventListener('submit',e=>{e.preventDefault();const v=$('#nl-e').val
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){m.className='ko';m.textContent='Indiquez une adresse email valide.';return}
   A.logAct(`Inscription à la lettre d'information : ${v}`,'compte');A.save();
   m.className='ok';m.innerHTML=`Merci. Vos prochaines offres arriveront à ${esc(v)}. <a href="https://newsletter.agolfingexperience.com/lp/14qzm/QJYc3o2n8My_GzSZkrGle" target="_blank" rel="noopener">Confirmer sur la page officielle</a>`;$('#nl-e').value='';toast('Inscription enregistrée.')});
-$('#ft-acc').onclick=()=>$('#acc').click();
+document.addEventListener('click',e=>{if(e.target.closest('#ft-acc,[data-acc]')){e.preventDefault();$('#acc').click()}});
 /* pied de page : la balle roule jusqu'au trou quand la signature entre à l'écran, et rejoue au survol */
 {const w=$('#ftw');if(RM){w.classList.add('done')}else if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){w.classList.add('go');io.disconnect()}})},{threshold:.6});io.observe(w);
   w.addEventListener('pointerenter',()=>{if(!w.classList.contains('go'))return;w.classList.remove('go');void w.offsetWidth;w.classList.add('go')})}else w.classList.add('done')}
@@ -1066,7 +1078,8 @@ $('#ft-acc').onclick=()=>$('#acc').click();
 /* ---------- ancres ---------- */
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const h=a.getAttribute('href');if(mnu.classList.contains('on'))menu(false);
   if(/^#hotel-/.test(h))return;
-  if(h.length>1&&h!=='#espace'&&$(h)){e.preventDefault();goto(h)}});
+  if(h in PAGEOF&&h!=='#offres'&&h!=='#top'){e.preventDefault();goto(h);return}
+  if(h.length>1&&h!=='#espace'&&!(window.SITE&&SITE.isRoute(h))&&/^#[\w-]+$/.test(h)&&$(h)){e.preventDefault();goto(h)}});
 
 /* ---------- avis ---------- */
 const AV=[['Suivi de dossier très bon, aucune mauvaise surprise, une équipe à l\'écoute.','Alain D.'],['Deux semaines au Bay Club at Anahita : deux beaux parcours, un resort magnifique, une organisation impeccable.','Marie-Laure C.'],['Deux voyages avec l\'agence, une gestion des dossiers impeccable. Je reviendrai.','Eladio T.']];
@@ -1079,6 +1092,8 @@ const AV=[['Suivi de dossier très bon, aucune mauvaise surprise, une équipe à
 /* ---------- données en direct : chaque modification du Studio se reflète ici ---------- */
 draw();loadOF();
 A.on(()=>{loadOF();draw();window.ACC&&ACC.paint()});
+/* pour assets/site-pages.js : routeur, pages et méga-menus réutilisent les cartes, la recherche et la fiche hôtel */
+window.SITE=Object.assign(window.SITE||{},{OF:()=>OF,card,ccard,spCard,applyF,catF,drawCat,openHotel,HT,focusDest,layMarkers,drawPanel,pickDest,miniMap,dIn,DN,grp,locOf,fromP,ended,specOf,hasEnv,isWE,pic,IMG,n0,pl,TXT,MDX,AR,AL,CHV,XI,lockScroll,menu,mnu,sqOpen,toast,ON,RM,G,ENV:()=>ENV,RUB:()=>RUB,setVB,VB0});
 route();
 /* catalogue complet pour les navigateurs qui avaient déjà la démo : ajoute les offres manquantes sans écraser les modifications du Studio */
 if(A.mode&&A.mode()==='demo'&&!(A.st().cat53&&A.st().cards1))fetch('assets/store.js',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(src=>{
@@ -1130,7 +1145,7 @@ tl.to('.hm',{clipPath:'inset(0% 0% 0% 0% round 28px)',duration:1.5,ease:'expo.in
  .to('#find',{opacity:1,y:0,duration:1.1},'-=1')
  .to('#nav',{autoAlpha:1,duration:1.2},'-=1.1')
  .add(()=>{const l=$('#ld');l&&l.remove();G.set('.hm',{clearProps:'clipPath'});if(SW&&SW.destroy)try{SW.destroy()}catch(e){}});
-if(location.hash==='#espace')tl.progress(1);
+if(location.hash==='#espace'||(location.hash.length>1&&!/^#(top|accueil)$/.test(location.hash)))tl.progress(1);
 if(/^#hotel-/.test(location.hash))tl.progress(1);
 
 /* hero au scroll */
@@ -1200,8 +1215,9 @@ addEventListener('load',()=>ST.refresh());
 })();
 
 </script>
-<script src="assets/site-app.js?v=1612u"></script>
-<script src="assets/motion.js?v=1612u"></script>
-<script src="assets/assistant.js?v=1612u" defer></script>
+<script src="assets/site-app.js?v=1612v"></script>
+<script src="assets/site-pages.js?v=1612v"></script>
+<script src="assets/motion.js?v=1612v"></script>
+<script src="assets/assistant.js?v=1612v" defer></script>
 </body>
 </html>

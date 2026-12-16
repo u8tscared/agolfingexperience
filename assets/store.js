@@ -999,3 +999,84 @@ A.emailHTML=(e,base='')=>{let h=em1(e,base);const t=e&&e.tripId?A.trip(e.tripId)
    <table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Demande reçue</td><td>${fmtD(iso(new Date(t.created||Date.now())))}</td></tr><tr><td><i></i>Votre devis exact, par email et dans votre espace</td><td>au plus tard le ${fmtD(A.reqDue(t.created))}</td></tr><tr><td><i></i>Signature en ligne et acompte</td><td>quand vous le souhaitez</td></tr></table>`;
   return h.replace('<p class="em-c">',rec+'<p class="em-c">')};
 })();
+/* ---------- contenus du site gérables par Claude (serveur MCP) ----------
+   Ajout : lecture fusionnée, rien d'existant n'est modifié (devis, paiements, données de départ).
+   state.destinations = [{id,n,country,reg,pre,t,img,airport,lat,lng,gf,vol,off,c,hidden,pos}] : surcharge ou ajoute à DEST (DEST[id] = {...DEST[id], ...d}).
+     A.DEST reste le même objet, mis à jour sur place : tout le code qui lit A.DEST[id] voit les ajouts. hidden retire des listes.
+   state.rubriques = [{id,titre,court,texte,img,pos,hidden}] : même logique que les quatre rubriques d'origine.
+   state.pages = [{id,slug,titre,sous_titre,img,sections:[…],seo:{titre,description},publie,pos}] : pages libres (#page-<slug>).
+   state.menus = {principal:[{label,lien,colonnes:[{titre,liens:[{label,lien,img,texte}]}],mise_en_avant:{titre,texte,img,lien}}],
+                  pied:[{titre,liens:[{label,lien}]}]} : absent ou vide → menu généré depuis les données. */
+(()=>{
+const A=window.AGE;if(!A||A.dests)return;
+const DEST=A.DEST,D0={};Object.keys(DEST).forEach(k=>D0[k]=JSON.parse(JSON.stringify(DEST[k])));
+const ORD=['algarve','lisbonne','costadelsol','costaluz','andalousie','murcie','alicante','valence','costabrava','majorque','canaries','irlande','normandie','labaule','garde','toscane','sicile','grece','chypre','maroc','egypte','maurice','dominicaine'];
+const RUB0=[{id:'luxe',titre:'Séjour golf luxe',court:'Golf luxe',texte:'Les plus grands resorts, des parcours de championnat et un service sans faute.',img:'kclub'},
+ {id:'spa',titre:'Séjour golf spa',court:'Golf et spa',texte:'Le dernier putt, puis le hammam : des hôtels où l\'on récupère autant qu\'on joue.',img:'termegarda'},
+ {id:'plage',titre:'Vacances golf et plage',court:'Golf et plage',texte:'Le départ du 1 au matin, la mer l\'après-midi. Les familles adorent.',img:'constance'},
+ {id:'weekend',titre:'Week-end golf',court:'Week-end golf',texte:'Trois nuits, trois parcours, à quelques heures de chez vous.',img:'deauville'}];
+const arr=x=>Array.isArray(x)?x:[];
+const num=(v,d)=>v===''||v==null||isNaN(+v)?d:+v;
+const slug=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'-').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const grpOf=d=>{const c=(d&&d.country)||'';return c==='Maurice'?'Océan Indien':c};
+/* l'état porte toujours les quatre collections (Claude peut y ajouter directement) */
+const ensure=s=>{if(!s)return s;['destinations','rubriques','pages'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});if(!s.menus||typeof s.menus!=='object')s.menus={};return s};
+let sig=null;
+function sync(){const s=ensure(A.st());const L=arr(s&&s.destinations),k=JSON.stringify(L);if(k===sig)return;sig=k;
+  Object.keys(DEST).forEach(id=>{if(!D0[id])delete DEST[id]});
+  Object.keys(D0).forEach(id=>{const d=DEST[id];Object.keys(d).forEach(x=>delete d[x]);Object.assign(d,JSON.parse(JSON.stringify(D0[id])))});
+  L.forEach(d=>{if(!d||d.id==null||d.id==='')return;const id=String(d.id),x={...d};delete x.id;
+    if(typeof x.c==='string')x.c=x.c.split(/\s*[,;\n]\s*/).filter(Boolean);
+    ['lat','lng','gf','pos'].forEach(f=>{if(f in x){const v=num(x[f],null);if(v==null)delete x[f];else x[f]=v}});
+    if('vol' in x)x.vol=x.vol===true||x.vol==='1'||+x.vol===1?1:0;
+    if('hidden' in x)x.hidden=!!x.hidden&&x.hidden!=='0'&&x.hidden!=='false';
+    DEST[id]=Object.assign(DEST[id]||{n:id,pre:'à',country:'',img:'',vol:0,gf:80,off:'',c:[],airport:''},x);if(!DEST[id].n)DEST[id].n=id})}
+const posOf=(id,d)=>d.pos!=null?+d.pos:ORD.includes(id)?(ORD.indexOf(id)+1)*10:1000;
+/* toutes les destinations visibles, dans l'ordre d'affichage (pos, puis ordre d'origine, puis ajouts) */
+A.dests=(all)=>{sync();const K=Object.keys(DEST);return K.map((id,i)=>({id,...DEST[id],pos:posOf(id,DEST[id]),_i:i})).filter(d=>all||!d.hidden).sort((a,b)=>a.pos-b.pos||a._i-b._i).map(d=>{delete d._i;return d})};
+A.dest=id=>{sync();const d=DEST[id];return d?{id,...d,pos:posOf(id,d)}:null};
+A.grpOf=grpOf;A.slug=slug;
+A.countries=()=>{const m=new Map();A.dests().forEach(d=>{const g=grpOf(d);if(!g)return;if(!m.has(g))m.set(g,{code:slug(g),n:g,dests:[]});m.get(g).dests.push(d)});return[...m.values()]};
+/* rubriques : les quatre d'origine (titres et textes modifiables aussi par state.content) + state.rubriques */
+A.RUB0=RUB0;
+A.rubs=(all)=>{const s=ensure(A.st()),R=RUB0.map((r,i)=>{const t=A.text&&A.text('rubriques.'+r.id+'.titre'),x=A.text&&A.text('rubriques.'+r.id+'.texte');return{...r,titre:t!=null&&t!==''?t:r.titre,texte:x!=null&&x!==''?x:r.texte,pos:(i+1)*10}});
+  arr(s&&s.rubriques).forEach(r=>{if(!r||!r.id)return;const id=String(r.id),i=R.findIndex(x=>x.id===id),x={...r,id};
+    if('pos' in x){x.pos=num(x.pos,null);if(x.pos==null)delete x.pos}
+    if(i>=0)R[i]={...R[i],...x};else R.push({titre:id,court:'',texte:'',img:'',pos:1000+R.length,...x})});
+  R.forEach(r=>{if(!r.court)r.court=r.titre});
+  return R.filter(r=>all||!r.hidden).sort((a,b)=>a.pos-b.pos)};
+/* pages libres publiées (publie: false les retire) */
+A.pages=(all)=>{const s=ensure(A.st());return arr(s&&s.pages).filter(p=>p&&(p.slug||p.id)&&(all||(p.publie!==false&&p.publie!=='false'&&!p.hidden))).map((p,i)=>({...p,slug:String(p.slug||slug(p.titre)||p.id),pos:num(p.pos,1000+i)})).sort((a,b)=>a.pos-b.pos)};
+A.page=s_=>A.pages().find(p=>p.slug===String(s_)||String(p.id)===String(s_))||null;
+/* menus : state.menus.principal / pied, sinon générés depuis les destinations, rubriques et offres */
+const pub=()=>arr((A.st()||{}).offers).filter(o=>o&&o.published);
+const isWE=o=>(o.rub||[]).includes('weekend')||o.cat==='weekend'||+o.nights<=3;
+const inRub=(o,r)=>r==='weekend'?isWE(o):(o.rub||[]).includes(r)||(r==='spa'&&/spa/i.test(o.name||''));
+const ended=o=>{const t=o.to||o.until||'';return !!t&&t<new Date().toISOString().slice(0,10)};
+const eur=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €';
+const pl=(n,s)=>n+' '+s+(n>1?'s':'');
+function menuDefault(which){const O=pub(),D=A.dests(),R=A.rubs(),C=A.countries();
+  const nDest=id=>O.filter(o=>o.dest===id),minP=L=>L.length?Math.min(...L.map(o=>+o.price||0)):0;
+  const sp=O.filter(o=>o.special&&!ended(o));
+  if(which==='pied'){return[
+    {titre:'Destinations',liens:[...D.filter(d=>nDest(d.id).length).slice(0,9).map(d=>({label:d.n,lien:'#destination-'+d.id})),{label:'Toutes les destinations',lien:'#destinations'}]},
+    {titre:'Nos séjours',liens:[{label:'Tous nos séjours',lien:'#sejours'},{label:'Offres spéciales',lien:'#offres'},...R.map(r=>({label:r.titre,lien:'#sejours/'+r.id}))]},
+    {titre:'L\'agence',liens:[{label:'Qui sommes-nous',lien:'#agence'},{label:'Le service A Golfing',lien:'#agence/service'},{label:'Témoignages',lien:'#agence/avis'},{label:'Devis express',lien:'#devis'},...A.pages().map(p=>({label:p.titre||p.slug,lien:'#page-'+p.slug})),{label:'Mon espace client',lien:'#espace'}]}]}
+  const feat=sp[0]||O[0];
+  return[
+   {label:'Séjours',lien:'#sejours',colonnes:[
+     {titre:'Par envie',liens:R.map(r=>{const L=O.filter(o=>inRub(o,r.id));return{label:r.court||r.titre,lien:'#sejours/'+r.id,img:r.img,texte:L.length?pl(L.length,'séjour')+' · dès '+eur(minP(L)):'Sur mesure'}})},
+     {titre:'Pour choisir',liens:[{label:'Tous nos séjours',lien:'#sejours',texte:pl(O.length,'séjour')+' en ligne'},{label:'Offres spéciales',lien:'#offres',texte:pl(sp.length,'offre')+' du moment'},{label:'Vols inclus',lien:'#sejours/vols',texte:'Le grand départ, sans souci'},{label:'Tout compris',lien:'#sejours/tc',texte:'Formule all inclusive'},{label:'Devis express',lien:'#devis',texte:'Votre séjour en cinq questions'}]}],
+     mise_en_avant:feat?{titre:feat.name,texte:(feat.place||'')+' · dès '+eur(feat.price),img:feat.img,lien:'#hotel-'+feat.id}:null},
+   {label:'Destinations',lien:'#destinations',colonnes:C.map(c=>({titre:c.n,lien:'#pays-'+c.code,liens:c.dests.map(d=>{const L=nDest(d.id);return{label:d.n,lien:'#destination-'+d.id,img:d.img,texte:L.length?pl(L.length,'séjour'):'Sur mesure'}})})),
+     mise_en_avant:{titre:'La carte des destinations',texte:pl(D.length,'destination')+', de l\'Algarve à l\'île Maurice.',img:'maurice',lien:'#destinations'}},
+   {label:'Offres',lien:'#offres',colonnes:[{titre:'Offres spéciales',liens:sp.slice(0,6).map(o=>({label:o.name,lien:'#hotel-'+o.id,img:o.img,texte:(o.tag?o.tag+' · ':'')+'dès '+eur(o.price)}))}],
+     mise_en_avant:sp[1]||sp[0]?(o=>({titre:o.name,texte:(o.tag||'Offre spéciale')+' · dès '+eur(o.price),img:o.img,lien:'#hotel-'+o.id}))(sp[1]||sp[0]):null},
+   {label:'L\'agence',lien:'#agence',colonnes:[{titre:'L\'agence',liens:[{label:'Qui sommes-nous',lien:'#agence',texte:'Trente ans de voyages de golf'},{label:'Le service A Golfing',lien:'#agence/service',texte:'Départs, transferts, conciergerie'},{label:'Témoignages',lien:'#agence/avis',texte:'Ils sont partis avec nous'}]},
+     {titre:'Vous accompagner',liens:[{label:'Devis express',lien:'#devis',texte:'Une estimation immédiate'},{label:'Mon espace client',lien:'#espace',texte:'Vos voyages et documents'},...A.pages().map(p=>({label:p.titre||p.slug,lien:'#page-'+p.slug,texte:p.sous_titre||''}))]}],
+     mise_en_avant:{titre:'Un conseiller vous répond',texte:'Du lundi au vendredi, 9h – 18h, au 04 78 39 48 20.',img:'couple',lien:'#devis'}}]}
+A.menuDefault=menuDefault;
+A.menu=which=>{const m=(ensure(A.st()).menus||{})[which];return Array.isArray(m)&&m.length?m:menuDefault(which)};
+/* l'ordre compte : cet abonnement passe avant ceux des pages, qui lisent A.DEST déjà à jour */
+sync();A.on(()=>sync());
+})();
