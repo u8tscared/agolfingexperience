@@ -7,6 +7,10 @@ const {esc,eur,fmtD,fmtDS,iso,parse,addDays,today,ago,uid}=A.util;
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
 const G=window.gsap,RM=matchMedia('(prefers-reduced-motion:reduce)').matches,ON=!!G&&!RM;
 const MOB=()=>matchMedia('(max-width:760px)').matches;
+/* sur téléphone, seul <main> défile : la barre du haut et les onglets restent fixes */
+const SCR=()=>MOB()?document.querySelector('main'):null;
+const scY=()=>{const m=SCR();return m?m.scrollTop:scrollY};
+const toY=y=>{const m=SCR();if(m)m.scrollTop=y;else scrollTo(0,y)};
 const T0=Date.now();setTimeout(()=>{if(typeof me!=='undefined'&&me&&A.mode()==='live')syncHTML()},9500);
 const liveKey=()=>{try{return localStorage.getItem('age.live.key')||''}catch(e){return ''}};
 A.injectDocCSS();
@@ -96,9 +100,13 @@ const toast=(t,icn='check')=>{const e=$('#toast');e.innerHTML=ic(icn,'s')+`<span
 const MC={sophie:'#1652a8',stephane:'#042662',steve:'#2b6e74',christie:'#94653f'};
 const PAL=['#5b4b8a','#2f7d6d','#8a4f5c','#3d5a80','#6d6a3b'];
 const roster=()=>{const s=A.st();if(Array.isArray(s.team))return s.team;if(!Array.isArray(s.staff))s.staff=[];return s.staff};
-const team=()=>{const base=A.TEAM.map(t=>({...t,c:MC[t.id]||t.c}));const extra=(Array.isArray(A.st().team)?A.st().team:(A.st().staff||[])).filter(x=>x&&x.id&&!base.some(b=>b.id===x.id));return base.concat(extra.map((x,k)=>({c:PAL[k%PAL.length],...x})))};
+/* photos de profil : data URL compressée, gardée dans ce navigateur */
+const PHK='age.avatars';const phs=()=>{try{return JSON.parse(localStorage.getItem(PHK)||'{}')}catch(e){return {}}};
+const setPh=(id,url)=>{const o=phs();if(url)o[id]=url;else delete o[id];try{localStorage.setItem(PHK,JSON.stringify(o));return true}catch(e){return false}};
+const team=()=>{const P=phs();const base=A.TEAM.map(t=>({...t,c:MC[t.id]||t.c}));const extra=(Array.isArray(A.st().team)?A.st().team:(A.st().staff||[])).filter(x=>x&&x.id&&!base.some(b=>b.id===x.id));return base.concat(extra.map((x,k)=>({c:PAL[k%PAL.length],...x}))).map(m=>P[m.id]?{...m,photo:P[m.id]}:m)};
 const member=id=>team().find(t=>t.id===id);
 const online=m=>me&&m.id===me.id||A.st().activity.some(a=>a.who===m.id&&Date.now()-new Date(a.at)<15*6e4);
+<<<<<<< Updated upstream
 /* visage d'un membre : sa photo (choisie dans le Studio) ou, à défaut, son parcours fétiche */
 const MIMG={sophie:'navarino',stephane:'druids',steve:'kclub',christie:'penina'},XIMG=['marbella','samanah','maurice','termegarda','anahita'],FAV={navarino:'Costa Navarino',druids:'Druids Glen',kclub:'The K Club',penina:'Penina',marbella:'Marbella',samanah:'Samanah',maurice:'Île Maurice',termegarda:'Terme di Garda',anahita:'Anahita'};
 const faceOwn=m=>{try{return localStorage.getItem('age.face.'+m.id)||m.photo||''}catch(e){return m.photo||''}};
@@ -106,6 +114,25 @@ const favOf=m=>MIMG[m.id]||XIMG[[...m.id].reduce((a,c)=>a+c.charCodeAt(0),0)%XIM
 const faceOf=m=>faceOwn(m)||new URL(`img/${favOf(m)}.webp`,location.href).href;
 const mono=(m,cls='',pres)=>m?`<span class="mg ph ${faceOwn(m)?'own':''} ${cls} ${pres?(online(m)?'on':'off'):''}" style="--c:${m.c};--img:url('${faceOf(m)}')" title="${esc(m.n)}"></span>`:'';
 const cmono=(c,cls='')=>{if(!c)return '';const i=c.group?(c.last.replace(/^des?\s+|^du\s+/i,'')[0]||'G'):(c.first[0]+(c.last[0]||''));return `<span class="mg cl ${cls}" title="${esc(cname(c))}"><b>${esc(i.toUpperCase())}</b></span>`};
+=======
+/* avatars sans lettres : dégradé doux propre à chacun et motif golf au trait */
+const MOTIF={
+ flag:'<path d="M16 31.5V8.5"/><path d="M16 9l10.5 3.8L16 16.8"/><ellipse cx="16" cy="31.5" rx="8.5" ry="2.1"/>',
+ ball:'<circle cx="20" cy="20" r="9.5"/><g class="f"><circle cx="16.6" cy="14.8" r="1"/><circle cx="20.6" cy="13.4" r="1"/><circle cx="24.4" cy="16" r="1"/><circle cx="15.2" cy="19" r="1"/><circle cx="19.4" cy="17.9" r="1"/><circle cx="23.6" cy="20.2" r="1"/><circle cx="17.4" cy="22.8" r="1"/><circle cx="21.8" cy="24.6" r="1"/><circle cx="25.4" cy="24.2" r=".8"/><circle cx="14.6" cy="23.6" r=".8"/></g>',
+ tee:'<circle cx="20" cy="12.5" r="5.6"/><path d="M13.6 20.2h12.8M15.4 20.2l3.2 2.8v8.4l1.4 1.9 1.4-1.9V23l3.2-2.8"/>',
+ club:'<path d="M12.5 6.5l10.3 22.6"/><path d="M22.8 29.1l-1 2.5c-.3.8.2 1.5 1 1.5h7.3c1 0 1.4-1.2.6-1.8l-5.4-3.9"/><circle cx="12" cy="31" r="1.7"/>',
+ green:'<path d="M7.5 25.6c2.6-3.6 8.4-5.6 13-5.2 4.8.4 10.6 2.4 11.8 5.2 1.1 2.7-5.2 5-12 5s-14.6-1.9-12.8-5z"/><path d="M20.5 24.6V9.5l6.5 2.5-6.5 2.6"/>',
+ pin:'<path d="M20 31.5s-8-7.6-8-13.4a8 8 0 0 1 16 0c0 5.8-8 13.4-8 13.4z"/><circle cx="20" cy="18" r="3"/>'};
+const AVS={sophie:['#6f97d6','#1652a8','flag','#fff'],stephane:['#3a62a8','#042662','ball','#fff'],steve:['#9db8a4','#3d6b56','tee','#fff'],christie:['#efe5d1','#cdb68e','club','#042662']};
+const AVX=[['#9fb3cf','#3d5a80','green','#fff'],['#e8dfcd','#bfa77c','flag','#042662'],['#a9bfb1','#4f7563','ball','#fff'],['#8aa6d8','#1d3c78','club','#fff'],['#dfe5ee','#aebbd0','tee','#042662']];
+const hsh=x=>[...String(x||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const avStyle=m=>AVS[m.id]||AVX[hsh(m.id)%AVX.length];
+const avSVG=k=>`<svg viewBox="0 0 40 40" aria-hidden="true">${MOTIF[k]||MOTIF.flag}</svg>`;
+const mono=(m,cls='',pres)=>{if(!m)return '';const S=avStyle(m);const st=`--c:${m.c};--a1:${S[0]};--a2:${S[1]};--fg:${S[3]}`;
+  return `<span class="mg av ${cls} ${pres?(online(m)?'on':'off'):''}${m.photo?' ph':''}" style="${st}" title="${esc(m.n)}" role="img" aria-label="${esc(m.n)}"><i class="avf">${m.photo?`<img src="${esc(m.photo)}" alt="">`:avSVG(S[2])}</i></span>`};
+const CLM=['green','ball','pin','flag','tee','club'];
+const cmono=(c,cls='')=>{if(!c)return '';const k=c.group?'green':CLM[hsh(c.id||cname(c))%CLM.length];return `<span class="mg av cl ${cls}" style="--a1:#f1f4f8;--a2:#d6deea;--fg:#5d6b88" title="${esc(cname(c))}" role="img" aria-label="${esc(cname(c))}"><i class="avf">${avSVG(k)}</i></span>`};
+>>>>>>> Stashed changes
 const whoOf=a=>{const r=A.who(a),w=(a&&a.who)||'';const m=w&&!w.startsWith('client:')?member(w):null;const cl=w.startsWith('client:')?A.client(w.slice(7)):null;
   let label=r.label;if(m)label=a.via==='claude'?`${m.n} via Claude`:m.n;return{...r,k:m?'team':r.k,m,cl,label}};
 const avOf=(a,cls='sm')=>{const w=whoOf(a);if(w.m)return mono(w.m,cls);if(w.cl)return cmono(w.cl,cls);if(w.k==='claude')return `<span class="mg ai ${cls}" style="--c:#c2643f;color:#c2643f">${ic('spark','s')}</span>`;return `<span class="mg st ${cls}" style="color:#8a96ae">${ic('globe','s')}</span>`};
@@ -142,9 +169,15 @@ function bars(vals,labels,col='#fff'){const w=240,h=46,mx=Math.max(1,...vals),bw
   return `<svg class="spark" style="height:62px" viewBox="0 0 ${w} ${h+12}" preserveAspectRatio="none" aria-hidden="true">${vals.map((v,k)=>{const bh=Math.max(2,(v/mx)*(h-6));return `<rect class="br" x="${k*bw+bw*.22}" y="${h-bh}" width="${bw*.56}" height="${bh}" rx="2" fill="${col}" opacity="${v?.85:.25}"/><text x="${k*bw+bw/2}" y="${h+11}" text-anchor="middle" font-size="8.5" font-family="Lato,Arial" fill="${col}" opacity=".6">${labels[k]}</text>`}).join('')}</svg>`}
 
 /* ---------- connexion d'un membre ---------- */
+<<<<<<< Updated upstream
 function gateHTML(){const s=A.st();
   $('#team').innerHTML=team().map(m=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id);
     return `<button data-id="${esc(m.id)}" style="--c:${m.c}"><span class="gp" style="background-image:url('${faceOf(m)}')"></span><span class="gtx"><b class="nm">${esc(m.n)}</b><span class="sub">${n?plural(n,'dossier')+' en cours':m.email?esc(m.email):'Aucun dossier'}${la?' · '+ago(la.at):''}</span>${faceOwn(m)?'':`<span class="fav">${ic('flag','s')}${esc(FAV[favOf(m)]||'')}</span>`}</span><i>${ic('arrow','s')}</i></button>`}).join('');
+=======
+function gateHTML(){const s=A.st(),td=iso(today());
+  $('#team').innerHTML=team().map(m=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id),ac=s.activity.filter(a=>a.who===m.id&&(a.at||'').slice(0,10)===td).length,on=!!la&&Date.now()-new Date(la.at)<15*6e4;
+    return `<button data-id="${esc(m.id)}" aria-label="Entrer en tant que ${esc(m.n)}">${mono(m,'gt')}<span class="g-tx"><b class="nm">${esc(m.n)}</b><span class="g-st"><span><b>${n}</b> ${n>1?'dossiers':'dossier'}</span><span><b>${ac}</b> ${ac>1?'actions':'action'} aujourd'hui</span></span><span class="g-on ${on?'on':''}"><i></i>${on?'En ligne':la?'Vu '+ago(la.at):'Pas encore connecté'}</span></span><span class="g-go">${ic('arrow','s')}</span></button>`}).join('');
+>>>>>>> Stashed changes
   $('#gft').innerHTML=A.mode()==='live'?(liveKey()?'Version réelle · données de l\'agence':'Version réelle non connectée : ouvrez le lien <code>?live=…</code> fourni, ou <button data-gm="demo">revenez à la démo</button>'):'Données de démonstration · rien n\'est envoyé aux clients'}
 gateHTML();
 let saved=null;try{saved=sessionStorage.getItem('age.team')}catch(e){}
@@ -155,7 +188,7 @@ function enter(id,first){me=member(id);if(!me)return;try{sessionStorage.setItem(
   if(ON&&!first){G.to('#gate .g-in',{opacity:0,y:-30,duration:.5,ease:'power2.in'});G.to(g,{yPercent:-100,duration:1,delay:.25,ease:'expo.inOut',onComplete:()=>{G.set(g,{clearProps:'all'});G.set('#gate .g-in',{clearProps:'all'});g.style.display='none'}})}else g.style.display='none';
   render(true)}
 function leave(){closeAll();try{sessionStorage.removeItem('age.team')}catch(e){}me=null;A.setActor(null);gateHTML();const g=$('#gate');g.style.display='';
-  if(ON){G.fromTo(g,{yPercent:-100},{yPercent:0,duration:.9,ease:'expo.inOut'});G.from('#gate .g-team button',{opacity:0,y:24,duration:.9,delay:.5,stagger:.06,ease:'expo.out'})}}
+  if(ON){G.fromTo(g,{yPercent:-100},{yPercent:0,duration:.9,ease:'expo.inOut'});G.from('#gate .g-team button',{opacity:0,y:24,duration:.9,delay:.5,stagger:.06,clearProps:'transform,opacity',ease:'expo.out'})}}
 $('#gft').onclick=e=>{if(e.target.closest('[data-gm]'))A.setMode('demo')};
 $('#team').onclick=e=>{const b=e.target.closest('button');b&&enter(b.dataset.id)};
 
@@ -192,19 +225,19 @@ function navHTML(){const C=counts(),s=A.st(),td=iso(today());
   $('#tb').innerHTML=TABS.map(k=>{const v=V.find(x=>x[0]===k);return `<button data-v="${k}" aria-current="${view===k}">${ic(v[2])}${L[k]}${k==='trips'&&C.trips?`<span class="cnt">${C.trips}</span>`:''}</button>`}).join('')+`<button data-act="more" aria-current="${!TABS.includes(view)}">${ic('more')}Plus</button>`;
   const crumb=view==='me'?(memSel&&memSel!==me.id?['Équipe',member(memSel).n]:['Équipe','Mon espace']):view==='offers'&&offSel?['Offres',(A.st().offers.find(o=>o.id===offSel)||{}).name||'Offre']:[VN[view]];
   $('#crumb').innerHTML=`<button data-v="home">Studio</button>${crumb.map((c,k)=>`${ic('right','s')}${k===crumb.length-1?`<b>${esc(c)}</b>`:`<button data-v="${view==='offers'?'offers':view==='me'?'team':view}">${esc(c)}</button>`}`).join('')}`}
-const go=(v,mem)=>{mem=v==='me'?(mem&&mem!==me.id?mem:null):null;if(v===view&&!offSel&&mem===memSel)return;view=v;memSel=mem;if(v!=='offers')offSel=null;closeAll();closePal();render(true);scrollTo(0,0)};
+const go=(v,mem)=>{mem=v==='me'?(mem&&mem!==me.id?mem:null):null;if(v===view&&!offSel&&mem===memSel)return;view=v;memSel=mem;if(v!=='offers')offSel=null;closeAll();closePal();render(true);toY(0)};
 $('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;go(b.dataset.v,b.dataset.mem)}};
 $('#crumb').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;view='';go(b.dataset.v)}};
 $('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){offSel=null;go(b.dataset.v)}else moreSheet()};
 $('#topme').onclick=()=>moreSheet();
-addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scrollY>4),{passive:true});
+addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scY()>4),{passive:true});$('main').addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scY()>4),{passive:true});
 
 /* ---------- rendu, sans perdre la saisie en cours ---------- */
 function render(anim){if(!me)return;navHTML();syncHTML();
   const T=TITLES[view];$('#kick').textContent=T[0]==='Aujourd\'hui'?longDate(new Date()):T[0];$('#ttl').innerHTML=T[1]();$('#tact').innerHTML=(TACT[view]||(()=>''))();
   const ae=document.activeElement,key=ae&&ae.dataset&&ae.dataset.k,val=ae&&'value' in ae?ae.value:null,sel=ae&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
   const sc={};['.db','.conv','.paper','.mlist','.msgs','.sh-b'].forEach(q=>{const n=$(q);if(n)sc[q]=n.scrollTop});
-  const y=scrollY;$('#view').innerHTML=VIEWS[view]();
+  const y=scY();$('#view').innerHTML=VIEWS[view]();
   if(open)drawer(true);
   if(key){const n=$(`[data-k="${CSS.escape(key)}"]`);if(n){if(val!=null&&n.type!=='checkbox'&&n.tagName!=='SELECT')n.value=val;n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
   Object.keys(sc).forEach(q=>{const n=$(q);if(n)n.scrollTop=sc[q]});
@@ -215,7 +248,7 @@ function render(anim){if(!me)return;navHTML();syncHTML();
     $$('#view .spark .ln').forEach(p=>{const L=p.getTotalLength?p.getTotalLength():0;if(L){G.fromTo(p,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,duration:1.6,ease:'expo.out',delay:.2})}});
     G.from('#view .spark .br',{scaleY:0,transformOrigin:'50% 100%',duration:1,stagger:.05,ease:'expo.out',delay:.2});
     G.from('#view .prog i',{scaleX:0,duration:1.4,ease:'expo.out',delay:.2})}
-  else if(!anim)scrollTo(0,y)}
+  else if(!anim)toY(y)}
 
 /* actions de page, à droite du titre */
 const TACT={home:()=>`<button class="btn g" data-go="docs">${ic('invoice','s')}Factures et devis</button><button class="btn" data-go="trips">${ic('trips','s')}Réservations</button>`,
@@ -237,7 +270,7 @@ function palHTML(){const q=$('#palq').value,L=palItems(q);palSel=Math.min(palSel
 function openPal(){if(!me)return;closeSheet();$('#pal').classList.add('on');$('#palq').value='';palSel=0;palHTML();setTimeout(()=>$('#palq').focus(),30)}
 function closePal(){$('#pal').classList.remove('on')}
 function palGo(k){const x=(palHTML.L||[])[k];if(!x)return;closePal();
-  if(x.go){offSel=null;view='';go(x.go)}else if(x.mem){view='';go('me',x.mem)}else if(x.open){openTrip(x.open)}else if(x.client){openClient(x.client)}else if(x.offer){offSel=x.offer;edTab='ess';view='offers';closeAll();render(true);scrollTo(0,0)}}
+  if(x.go){offSel=null;view='';go(x.go)}else if(x.mem){view='';go('me',x.mem)}else if(x.open){openTrip(x.open)}else if(x.client){openClient(x.client)}else if(x.offer){offSel=x.offer;edTab='ess';view='offers';closeAll();render(true);toY(0)}}
 $('#qk').onclick=openPal;
 $('#qkk').textContent=/mac|iphone|ipad/i.test(navigator.platform||navigator.userAgent)?'⌘K':'Ctrl K';
 $('#pal').addEventListener('click',e=>{if(e.target.id==='pal')return closePal();const b=e.target.closest('[data-pk]');if(b)palGo(+b.dataset.pk)});
@@ -274,7 +307,7 @@ const feedHTML=(a,k)=>{const w=whoOf(a);return `<li class="${k===0&&lastAct&&las
 
 VIEWS.me=()=>{const M=member(memSel)||me,self=M.id===me.id,s=A.st(),mine=s.trips.filter(t=>t.advisor===M.id),act=mine.filter(t=>t.status!=='termine'),T=todos(M.id),vol=act.reduce((a,t)=>a+t.total,0),due=act.reduce((a,t)=>a+t.total-A.paid(t),0),LA=s.activity.filter(a=>a.who===M.id),LC=LA.filter(a=>a.via==='claude').length,log=LA.slice(0,14);
   const ag=agendaItems(0,75).filter(e=>e.m&&e.m.id===M.id).slice(0,6);
-  return `<section class="mh">${mono(M,'xl dk',true)}<div><span class="lbl" style="color:#9fb8ea">${self?'Mon espace':'Espace équipe'}</span><h2>${esc(M.n)}<em>${self?', votre journée':', sa journée'}</em></h2><p>${online(M)?'En ligne':'Hors ligne'}${M.email?' · '+esc(M.email):''} · ${T.length?`${plural(T.length,'chose')} à faire sur ${self?'vos':'ses'} dossiers.`:`Rien en attente sur ${self?'vos':'ses'} dossiers.`}</p></div>
+  return `<section class="mh">${self?`<label class="av-up" title="Changer ma photo">${mono(M,'xl dk',true)}<input type="file" accept="image/*" data-avup hidden><span class="av-ed">${ic('image','s')}</span></label>`:mono(M,'xl dk',true)}<div><span class="lbl" style="color:#9fb8ea">${self?'Mon espace':'Espace équipe'}</span><h2>${esc(M.n)}<em>${self?', votre journée':', sa journée'}</em></h2><p>${online(M)?'En ligne':'Hors ligne'}${M.email?' · '+esc(M.email):''} · ${T.length?`${plural(T.length,'chose')} à faire sur ${self?'vos':'ses'} dossiers.`:`Rien en attente sur ${self?'vos':'ses'} dossiers.`}</p>${self?`<p class="av-h"><label class="lk">${M.photo?'Changer ma photo':'Ajouter ma photo'}<input type="file" accept="image/*" data-avup hidden></label>${M.photo?' · <button class="lk" data-act="avdel">Retirer</button>':''}</p>`:''}</div>
    <div class="ms"><div><small>Dossiers</small><span class="fig">${act.length}</span></div><div><small>Volume</small>${money(vol)}</div><div><small>À encaisser</small>${money(due)}</div></div></section>
   <div class="g-home"><div class="col2">
    <section class="card"><div class="card-h"><div><span class="lbl">${self?'Mes tâches':'Ses tâches'}</span><h3>À faire <em>${self?'pour moi':'pour '+esc(M.n)}</em></h3></div></div>${T.length?T.map(taskHTML).join(''):`<div class="empty">${ic('check')}Aucune tâche en attente.</div>`}</section>
@@ -834,13 +867,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.act){const a=d.act;
     if(a==='close')return closeAll();
     if(a==='leave'){closeSheet();return leave()}
+    if(a==='avdel'){setPh(me.id,null);me=member(me.id);meHTML();render();toast('Photo retirée');return}
     if(a==='more')return moreSheet();
     if(a==='pal')return openPal();
     if(a==='mode'){closeSheet();return switchMode(A.mode()==='live'?'demo':'live')}
     if(a==='lvkey')return liveSheet();
     if(a==='install'&&instEvt){instEvt.prompt();instEvt=null;closeSheet();return}
     if(a==='invite')return inviteSheet();
-    if(a==='newoffer'){const x=A.createOffer({name:'Nouvelle offre',place:'Algarve',dest:'algarve',img:'penina',tag:'Nouveauté',golf:'5 green fees',nights:7,price:0,published:false});offSel=x.id;edTab='ess';view='offers';render(true);scrollTo(0,0);toast('Offre créée en brouillon');return}
+    if(a==='newoffer'){const x=A.createOffer({name:'Nouvelle offre',place:'Algarve',dest:'algarve',img:'penina',tag:'Nouveauté',golf:'5 green fees',nights:7,price:0,published:false});offSel=x.id;edTab='ess';view='offers';render(true);toY(0);toast('Offre créée en brouillon');return}
     if(a==='offback'){offSel=null;render(true);return}
     if(a==='dupoffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;const {id,...rest}=o;const x=A.createOffer({...rest,name:o.name+' (copie)',published:false});if(!fits()){A.st().offers=A.st().offers.filter(y=>y!==x);A.save();fullSheet();return}offSel=x.id;render(true);toast('Offre dupliquée en brouillon');return}
     if(a==='deloffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;confirmSheet(`Supprimer <em>${esc(o.name)}</em> ?`,'L\'offre disparaît du site et du Studio. Les dossiers déjà créés ne changent pas.','Supprimer',()=>{photosOf(o).forEach(keepSrc);A.deleteOffer(o.id);offSel=null;render(true);toast('Offre supprimée','trash')});return}
@@ -869,7 +903,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.doc){docSel=d.doc;render();if(MOB())$('.dpv')&&$('.dpv').scrollIntoView({behavior:RM?'auto':'smooth'});return}
   if(d.docgo){closeAll();docSel=d.docgo;docTab='docs';docF='all';view='docs';render(true);return}
   if(d.mail){mailSel=d.mail;render();return}
-  if(d.offer){closeSheet();offSel=d.offer;edTab=d.et||'ess';view='offers';render(true);scrollTo(0,0);return}
+  if(d.offer){closeSheet();offSel=d.offer;edTab=d.et||'ess';view='offers';render(true);toY(0);return}
   if(d.etab){edTab=d.etab;render();return}
   if(d.phf){phF=d.phf;render();return}
   if(d.ph){phSheet(d.ph);return}
@@ -898,14 +932,32 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(b.closest('#sugg')){ask(b.textContent);return}
 });
 $('#scrim').onclick=()=>{closeSheet();closeAll()};
+/* téléphone : les feuilles du bas se ferment d'un glisser vers le bas ; pas de zoom au pincement */
+function swipeClose(el,close,inner){let y0=null,x0=0,dy=0,drag=false;
+  el.addEventListener('touchstart',e=>{y0=null;if(!MOB()||!el.classList.contains('on')||e.touches.length>1)return;const t=e.target;if(t.closest('input,textarea,select,[contenteditable],.pipe,.chips,.seg,.mini'))return;const sc=t.closest(inner);if(sc&&sc.scrollTop>2)return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;drag=false},{passive:true});
+  el.addEventListener('touchmove',e=>{if(y0==null)return;const t=e.touches[0];dy=t.clientY-y0;const dx=t.clientX-x0;
+    if(!drag){if(dy>10&&dy>Math.abs(dx)*1.2){drag=true;el.style.transition='none'}else if(dy<-4||Math.abs(dx)>12){y0=null;return}else return}
+    if(e.cancelable)e.preventDefault();el.style.transform=`translateY(${Math.max(0,dy)}px)`},{passive:false});
+  const end=()=>{if(y0==null)return;y0=null;if(!drag)return;drag=false;el.style.transition='';el.style.transform='';if(dy>Math.min(140,el.offsetHeight*.22))close()};
+  el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)}
+swipeClose($('#sheet'),()=>{closeSheet()},'.sh-b,.more');
+swipeClose($('#dr'),()=>closeAll(),'.db');
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-open]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTrip(r.dataset.open)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet();else closeAll()}});
 
+<<<<<<< Updated upstream
 /* photo de profil : recadrée en carré, gardée sur cet appareil */
 document.addEventListener('change',async e=>{const f=e.target;if(f.id!=='facef'||!me||!f.files||!f.files[0])return;
   const u=URL.createObjectURL(f.files[0]);try{const im=await loadImg(u),S=320,c=document.createElement('canvas'),k=Math.min(im.naturalWidth,im.naturalHeight);c.width=c.height=S;
     c.getContext('2d').drawImage(im,(im.naturalWidth-k)/2,(im.naturalHeight-k)/2.6,k,k,0,0,S,S);let src=c.toDataURL('image/webp',.82);if(!/^data:image\/webp/.test(src))src=c.toDataURL('image/jpeg',.85);
     localStorage.setItem('age.face.'+me.id,src);closeSheet();meHTML();render();toast('Votre photo est en place','image')}catch(x){toast('Photo illisible, essayez un JPEG ou un PNG','x')}finally{URL.revokeObjectURL(u)}});
+=======
+/* photo de profil : recadrée au carré, 256 px, JPEG compressé */
+function avUpload(f){if(!f||!/^image\//.test(f.type))return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const z=256,c=document.createElement('canvas');c.width=c.height=z;const k=Math.min(im.width,im.height),x=c.getContext('2d');x.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,z,z);
+  const u=c.toDataURL('image/jpeg',.8);if(!setPh(me.id,u)){toast('Photo trop lourde pour ce navigateur','x');return}me=member(me.id);meHTML();render();toast('Photo enregistrée')};im.src=r.result};r.readAsDataURL(f)}
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-avup]')&&me)avUpload(e.target.files[0])});
+>>>>>>> Stashed changes
 document.addEventListener('change',e=>{const i=e.target;if(!me)return;
   if(i.dataset.limp!==undefined||i.dataset.gimp!==undefined){const fs=[...i.files];i.value='';importFiles(fs,i.dataset.gimp||null);return}
   if(i.dataset.tagf){const o=curOffer();if(o&&i.value.trim()){const v=i.value;i.value='';addTag(o,i.dataset.tagf,v)}return}
@@ -1055,5 +1107,5 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
 /* ---------- synchronisation en direct ---------- */
 A.on(()=>{if(!me){gateHTML();return}const a=A.st().activity[0];render();meHTML();lastAct=a&&a.at});
 lastAct=(A.st().activity[0]||{}).at;
-if(saved&&member(saved))enter(saved,true);else if(ON){G.from('.g-ph img',{scale:1.15,duration:2.4,ease:'expo.out'});G.from('.g-lg,.g-k,#gate h1,.g-p',{opacity:0,y:26,duration:1.1,stagger:.08,ease:'expo.out'});G.from('#gate .g-team button',{opacity:0,y:30,duration:1,delay:.35,stagger:.07,ease:'expo.out'})}
+if(saved&&member(saved))enter(saved,true);else if(ON){G.from('.g-ph img',{scale:1.15,duration:2.4,ease:'expo.out'});G.from('.g-lg,.g-k,#gate h1,.g-p',{opacity:0,y:26,duration:1.1,stagger:.08,ease:'expo.out'});G.from('#gate .g-team button',{opacity:0,y:30,duration:1,delay:.35,stagger:.07,ease:'expo.out',clearProps:'transform,opacity'})}
 })();
