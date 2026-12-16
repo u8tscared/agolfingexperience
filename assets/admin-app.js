@@ -104,7 +104,7 @@ const MIMG={sophie:'navarino',stephane:'druids',steve:'kclub',christie:'penina'}
 const faceOwn=m=>{try{return localStorage.getItem('age.face.'+m.id)||m.photo||''}catch(e){return m.photo||''}};
 const favOf=m=>MIMG[m.id]||XIMG[[...m.id].reduce((a,c)=>a+c.charCodeAt(0),0)%XIMG.length];
 const faceOf=m=>faceOwn(m)||new URL(`img/${favOf(m)}.webp`,location.href).href;
-const mono=(m,cls='',pres)=>m?`<span class="mg ph ${faceOwn(m)?'own':''} ${cls} ${pres?(online(m)?'on':'off'):''}" style="--c:${m.c};--img:url('${faceOf(m)}')" title="${esc(m.n)}"></span>`:'';
+const mono=(m,cls='',pres)=>m?`<span class="mg nmp ${cls} ${pres?(online(m)?'on':'off'):''}" style="--c:${m.c}" title="${esc(m.n)}">${esc(m.n)}</span>`:'';
 const cmono=(c,cls='')=>{if(!c)return '';const i=c.group?(c.last.replace(/^des?\s+|^du\s+/i,'')[0]||'G'):(c.first[0]+(c.last[0]||''));return `<span class="mg cl ${cls}" title="${esc(cname(c))}"><b>${esc(i.toUpperCase())}</b></span>`};
 const whoOf=a=>{const r=A.who(a),w=(a&&a.who)||'';const m=w&&!w.startsWith('client:')?member(w):null;const cl=w.startsWith('client:')?A.client(w.slice(7)):null;
   let label=r.label;if(m)label=a.via==='claude'?`${m.n} via Claude`:m.n;return{...r,k:m?'team':r.k,m,cl,label}};
@@ -157,8 +157,8 @@ function areaChart(vals,labels,cur,full){const n=vals.length,sm=vals.map((v,k)=>
 function dRing(pct){return `<svg class="drg" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="vl" pathLength="100" style="--p:${100-pct}"/></svg>`}
 /* ---------- connexion d'un membre ---------- */
 function gateHTML(){const s=A.st();
-  $('#team').innerHTML=team().map(m=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id);
-    return `<button data-id="${esc(m.id)}" style="--c:${m.c}"><span class="gp" style="background-image:url('${faceOf(m)}')"></span><span class="gtx"><b class="nm">${esc(m.n)}</b><span class="sub">${n?plural(n,'dossier')+' en cours':m.email?esc(m.email):'Aucun dossier'}${la?' · '+ago(la.at):''}</span>${faceOwn(m)?'':`<span class="fav">${ic('flag','s')}${esc(FAV[favOf(m)]||'')}</span>`}</span><i>${ic('arrow','s')}</i></button>`}).join('');
+  $('#team').innerHTML=team().map((m,k)=>{const n=s.trips.filter(t=>t.advisor===m.id&&t.status!=='termine').length,la=s.activity.find(a=>a.who===m.id);
+    return `<button data-id="${esc(m.id)}" style="--c:${m.c}"><span class="gn">${String(k+1).padStart(2,'0')}</span><b class="nm">${esc(m.n)}</b><span class="sub">${n?plural(n,'dossier')+' en cours':m.email?esc(m.email):'Aucun dossier'}${la?' · '+ago(la.at):''}</span><i>${ic('arrow','s')}</i></button>`}).join('');
   $('#gft').innerHTML=A.mode()==='live'?(liveKey()?'Version réelle · données de l\'agence':'Version réelle non connectée : ouvrez le lien <code>?live=…</code> fourni, ou <button data-gm="demo">revenez à la démo</button>'):'Données de démonstration · rien n\'est envoyé aux clients'}
 gateHTML();
 let saved=null;try{saved=sessionStorage.getItem('age.team')}catch(e){}
@@ -889,7 +889,6 @@ function moreSheet(){const ios=/iphone|ipad/i.test(navigator.userAgent),st=match
   ${Object.keys(XG).map(g=>`<p class="more-g">${esc(g)}</p><div class="more">${V.filter(x=>XV[x[0]]===g).map(x=>`<button data-go="${x[0]}" aria-current="${view===x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}</div>`).join('')}
   <p class="more-g">Équipe</p><div class="more-t">${team().map(m=>`<button data-go="me" data-gm="${esc(m.id)}">${mono(m,'sm dk',true)}<span>${esc(m.n)}${m.id===me.id?'<small>vous</small>':''}</span></button>`).join('')}<button data-go="team" data-tt="journal">${ic('clock')}<span>Journal</span></button><button data-act="invite">${ic('plus')}<span>Inviter</span></button></div>
   <p class="more-g">Données</p><div class="mode-m"><div class="mode" role="group" aria-label="Données affichées"><button data-act="mode" aria-pressed="${A.mode()==='demo'}" ${A.mode()==='demo'?'disabled':''}>Démo</button><button data-act="mode" aria-pressed="${A.mode()==='live'}" ${A.mode()==='live'?'disabled':''}>Réel</button></div><span class="mute sm">${A.mode()==='live'?(A.live&&A.live.on?'Version réelle, en direct':'Version réelle'):'Démonstration : rien n\'est envoyé aux clients'}</span></div>
-  <label class="more-x more-f">${ic('image','s')}${faceOwn(me)?'Changer ma photo':'Mettre ma photo'}<input type="file" accept="image/*" id="facef" hidden></label>
   <button class="more-x" data-act="leave">${ic('logout','s')}Changer de membre</button>
   ${st?'':`<div class="callout" style="margin-top:16px"><span style="color:var(--royal)">${ic('install')}</span><div style="flex:1"><b>Installer AGE Studio</b><p>${instEvt?'Ajoutez le Studio à votre écran d\'accueil, comme une application.':ios?'Dans Safari : bouton Partager, puis « Sur l\'écran d\'accueil ».':'Dans le menu du navigateur : « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».'}</p></div>${instEvt?`<button class="btn s" data-act="install">Installer</button>`:''}</div>`}
   </div>`)}
