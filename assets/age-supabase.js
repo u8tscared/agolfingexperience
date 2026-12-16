@@ -56,6 +56,9 @@
       const ch = (s[k] || []).filter((x) => snap[k][x.id] !== JSON.stringify(strip(x)));
       if (ch.length) { out[k] = ch; n += ch.length; for (const x of ch) snap[k][x.id] = JSON.stringify(strip(x)) }
     }
+    const ids = new Set((s.offers || []).map((o) => o.id));
+    const del = Object.keys(snap.offers || {}).filter((id) => !ids.has(id));
+    if (del.length) { out.deleteOffers = del; n += del.length; del.forEach((id) => delete snap.offers[id]) }
     const na = (s.activity || []).filter((a) => !acts.has(keyAct(a)));
     if (na.length) { out.activity = na.slice().reverse(); n += na.length; na.forEach((a) => acts.add(keyAct(a))) }
     if (!n) return;
