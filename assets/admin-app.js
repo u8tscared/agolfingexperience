@@ -1064,9 +1064,9 @@ function payPage(t){const c=A.client(t.clientId)||{},P=A.payPlan(t),LK=P.link&&!
    <label>Email<input class="inp" name="em" type="email" value="${esc(c.email||'')}" autocomplete="off"></label><label>Numéro de carte<input class="inp tn" name="cn" inputmode="numeric" value="4242 4242 4242 4242" autocomplete="off"></label><div class="spay-2"><label>Expiration<input class="inp tn" name="ex" value="12 / 29" autocomplete="off"></label><label>CVC<input class="inp tn" name="cv" value="123" inputmode="numeric" autocomplete="off"></label></div><label>Titulaire<input class="inp" name="nm" value="${esc(cname(c))}" autocomplete="off"></label>
    <button class="btn spay-b" type="submit"><span>Payer ${eur(amt)}</span></button><p class="spay-s">${ic('lock','s')}Carte de test · aucun débit réel</p></form>`
    :`<div class="spay-ok">${ic('check')}<h4>Rien à régler</h4><p>Ce dossier est entièrement réglé.</p></div>`}</div></div>`}
-function payDemo(f){const t=A.trip(f.dataset.t);if(!t)return;const cn=(f.cn.value||'').replace(/\D/g,'');
+function payDemo(f){const t=A.trip(f.dataset.t);if(!t||f.dataset.busy)return;const cn=(f.cn.value||'').replace(/\D/g,'');
   if(cn.length<15){f.cn.focus();toast('Numéro de carte incomplet','x');return}
-  const b=$('.spay-b',f);b.disabled=true;b.classList.add('ld');b.innerHTML=`<i class="spin"></i><span>Paiement en cours…</span>`;
+  f.dataset.busy='1';$$('[data-spw]',f).forEach(x=>x.disabled=true);const b=$('.spay-b',f);b.disabled=true;b.classList.add('ld');b.innerHTML=`<i class="spin"></i><span>Paiement en cours…</span>`;
   setTimeout(()=>{const k=f.dataset.k,amt=+f.dataset.a,c=A.client(t.clientId)||{},prev=A.actor(),ref='DEMO-'+Math.random().toString(36).slice(2,8).toUpperCase();
     A.setActor({who:'client:'+t.clientId,via:'site'});
     try{if(!t.signed)t.signed={at:nowISO(),name:cname(c)};if(t.pay&&t.pay.link&&!t.pay.link.paidAt)t.pay.link.paidAt=nowISO();A.pay(t.id,k,'Lien de paiement (démo)',amt)}finally{A.setActor(prev)}
