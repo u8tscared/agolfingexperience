@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A Golfing Experience — voyages de golf sur mesure</title>
-<meta name="description" content="Agence de voyages 100 % golf depuis 30 ans, à Lyon et dans le Buckinghamshire. Algarve, Île Maurice, Irlande, Costa Navarino, Marrakech, Lac de Garde : des séjours de golf sur mesure.">
-<meta name="claude:search" content="Plateforme de démonstration d'une agence de voyages de golf : site animé bleu marine et blanc, réservation en ligne avec devis, signature et acompte, création de compte et espace client pour suivre son voyage, ses documents et ses paiements. Un espace équipe séparé suit tout en direct.">
+<meta name="description" content="Agence de voyages 100 % golf depuis 30 ans, à Lyon et dans le Buckinghamshire. Plus de cinquante séjours de golf : Algarve, Costa del Sol, Île Maurice, Irlande, Costa Navarino, Marrakech, Lac de Garde, week-ends golf en France.">
+<meta name="claude:search" content="Plateforme de démonstration d'une agence de voyages de golf : catalogue complet des offres avec recherche et filtres, fiches hôtel, carte interactive des destinations, réservation en ligne avec devis, signature et acompte, création de compte et espace client. Un espace équipe séparé modifie le catalogue en direct.">
 <meta name="theme-color" content="#042662">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Taviraj:ital,wght@0,300;0,400;0,500;1,200;1,300;1,400&display=swap" rel="stylesheet">
@@ -14,41 +14,56 @@
 <link rel="stylesheet" href="assets/site-app.css">
 </head>
 <body class="nojs">
-<div id="ld" aria-hidden="true"><div class="sw"><svg viewBox="0 0 600 420"><path id="swp" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path id="swt" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round"/><circle id="swb" r="6" fill="#fff"/></svg><img src="img/logo-w.png" alt=""><p>Voyages de golf sur mesure</p></div></div>
+<div id="ld" aria-hidden="true"><div class="sw"><div class="swm" id="ld-sw"></div><svg viewBox="0 0 600 420"><path id="swp" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path id="swt" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round"/><circle id="swb" r="6" fill="#fff"/></svg><img src="img/logo-w.png" alt=""><p>Voyages de golf sur mesure</p></div></div>
 <div id="toast" role="status"></div>
 
 <header id="nav">
   <div class="ut"><div>
     <span class="dt"><i></i>Conseillers à votre écoute, du lundi au vendredi, 9h – 18h</span>
     <span class="sp">Lyon · Buckinghamshire</span>
-    <a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener">Instagram</a>
+    <span class="soc" aria-label="Réseaux sociaux"><a href="https://www.facebook.com/agolfingexperiencefrance/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24"><use href="#i-fb"/></svg></a><a href="https://twitter.com/GolfingExp" target="_blank" rel="noopener" aria-label="X (Twitter)"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></a><a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><use href="#i-ig"/></svg></a></span>
     <a href="tel:+33478394820"><b>04 78 39 48 20</b></a>
   </div></div>
   <div class="mb">
-    <nav class="nl" aria-label="Principal"><button class="mn" id="mn" type="button" aria-expanded="false" aria-controls="mnu"><span><i></i><i></i></span><small>Menu</small></button><a href="#offres">Offres</a><a href="#dest">Destinations</a><a href="#service">Le service</a></nav>
+    <nav class="nl" aria-label="Principal"><button class="mn" id="mn" type="button" aria-expanded="false" aria-controls="mnu"><span><i></i><i></i></span><small>Menu</small></button><a href="#offres">Offres</a><a href="#cat">Séjours</a><a href="#dest">Destinations</a><a href="#service">Le service</a></nav>
     <a class="lg" href="#top" aria-label="A Golfing Experience, accueil"><img class="lw" src="img/logo-w.png" alt=""><img class="lc" src="img/logo.png" alt=""></a>
     <div class="nr">
+      <button class="nsr" id="nsr" type="button" aria-label="Rechercher un hôtel, une destination"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><span>Rechercher</span><kbd>/</kbd></button>
       <a href="#agence">L'agence</a>
       <button class="acc" id="acc" type="button"><span class="av" id="acc-av"></span><span id="acc-t">Se connecter</span></button>
-      <a class="ncta" href="#mesure">Demander un devis</a>
+      <a class="ncta" href="#mesure">Devis express</a>
     </div>
   </div>
 </header>
 
 <div id="mnu" aria-hidden="true">
+  <button class="msr" type="button" data-sr><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>Un hôtel, une destination, une envie…</button>
   <nav aria-label="Menu mobile">
-    <a href="#offres">Offres <small>01</small></a>
-    <a href="#dest">Destinations <small>02</small></a>
-    <a href="#service">Le service <small>03</small></a>
-    <a href="#mesure">Sur mesure <small>04</small></a>
+    <a href="#offres">Offres spéciales <small>01</small></a>
+    <a href="#cat">Tous nos séjours <small>02</small></a>
+    <a href="#dest">Destinations <small>03</small></a>
+    <a href="#mesure">Devis express <small>04</small></a>
     <a href="#agence">L'agence <small>05</small></a>
   </nav>
   <div class="mf">
     <span>Conseillers à votre écoute, du lundi au vendredi, 9h – 18h</span>
     <a href="tel:+33478394820">04 78 39 48 20</a>
-    <span>Lyon · Buckinghamshire</span>
-    <a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener">Instagram · a_golfing_experience_fr</a>
+    <span class="soc"><a href="https://www.facebook.com/agolfingexperiencefrance/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24"><use href="#i-fb"/></svg></a><a href="https://twitter.com/GolfingExp" target="_blank" rel="noopener" aria-label="X (Twitter)"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></a><a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><use href="#i-ig"/></svg></a></span>
     <a class="btn w" href="#mesure">Demander un devis <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a>
+  </div>
+</div>
+
+<div id="sq" role="dialog" aria-modal="true" aria-label="Rechercher" hidden>
+  <div class="sqb" data-x></div>
+  <div class="sqp">
+    <div class="sqh">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
+      <input id="sq-i" type="search" autocomplete="off" spellcheck="false" placeholder="Un hôtel, une destination, une envie…" role="combobox" aria-expanded="true" aria-controls="sq-r" aria-autocomplete="list">
+      <button type="button" class="sqx" data-x aria-label="Fermer la recherche"><span>Échap</span><svg viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.4"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+    </div>
+    <div class="sqq" id="sq-q"></div>
+    <div class="sqr" id="sq-r" role="listbox" aria-label="Suggestions"></div>
+    <div class="sqf"><span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span><span><kbd>↵</kbd> ouvrir</span><span id="sq-n"></span></div>
   </div>
 </div>
 
@@ -60,16 +75,17 @@
       <p class="eyebrow">Agence 100 % golf · depuis 30 ans</p>
       <h1><span class="ln"><span>Votre voyage <span style="white-space:nowrap">de golf,</span></span></span><span class="ln"><span><em>dessiné pour vous.</em></span></span></h1>
     </div>
-    <div class="hsub">Les plus beaux parcours, aux meilleures heures, dans des hôtels que nous connaissons vraiment.<br><a class="lk" href="#offres">Les offres du moment <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+    <div class="hsub">Plus de cinquante séjours, les plus beaux parcours aux meilleures heures, dans des hôtels que nous connaissons vraiment.<br><a class="lk" href="#offres">Les offres spéciales <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
   </div></div>
   <div class="scue" aria-hidden="true">Découvrir <i></i></div>
-  <form id="find" aria-label="Préparer un voyage">
+  <form id="find" aria-label="Trouver un séjour" autocomplete="off">
     <div class="fb"><div class="fr">
-      <label class="ff"><span>Destination</span><select id="f-dest"></select></label>
+      <div class="ff fq"><label for="f-q">Où rêvez-vous de jouer ?</label><div class="cbx"><input id="f-q" type="text" placeholder="Destination, hôtel…" role="combobox" aria-expanded="false" aria-controls="f-ql" aria-autocomplete="list"><button type="button" class="cbc" id="f-qc" aria-label="Effacer" hidden><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div><small id="f-qs">Toutes destinations</small><div class="pop" id="f-ql" role="listbox" hidden></div></div>
+      <div class="ff"><span id="f-el">Votre envie</span><div class="sel" id="f-env" data-lab="f-el"></div><small id="f-es">Golf, spa, plage…</small></div>
       <label class="ff"><span>Départ</span><span class="fv"><span id="f-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="1"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></span><small id="f-dy"></small><input class="dti" type="date" id="f-date" aria-label="Date de départ"></label>
       <div class="ff"><span>Durée</span><div class="fv ms"><button type="button" data-h="nuits" data-d="-1" aria-label="Une nuit de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="f-n"></output><button type="button" data-h="nuits" data-d="1" aria-label="Une nuit de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div><small id="f-ret"></small></div>
-      <div class="ff"><span>Golfeurs</span><div class="fv ms"><button type="button" data-h="g" data-d="-1" aria-label="Un golfeur de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="f-g"></output><button type="button" data-h="g" data-d="1" aria-label="Un golfeur de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div><small>Non-golfeurs à l'étape suivante</small></div>
-      <button class="fgo" type="submit">Composer mon voyage <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></button>
+      <div class="ff"><span>Golfeurs</span><div class="fv ms"><button type="button" data-h="g" data-d="-1" aria-label="Un golfeur de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="f-g"></output><button type="button" data-h="g" data-d="1" aria-label="Un golfeur de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div><small>Non-golfeurs ensuite</small></div>
+      <button class="fgo" type="submit"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><span>Rechercher</span></button>
     </div></div>
   </form>
 </section>
@@ -77,9 +93,10 @@
 <section id="offres" class="sec-l">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">A Golfing sélection</p><h2><span class="ln"><span>Les offres <em>du moment</em></span></span></h2></div>
+      <div><p class="eyebrow">Offres spéciales</p><h2><span class="ln"><span>Les offres <em>du moment</em></span></span></h2></div>
       <p class="si">Des séjours que nous avons choisis et négociés pour vous. Prix par personne, en chambre double. Tout reste modifiable : dates, nuits, parcours.</p>
     </div>
+    <div class="spx" id="spx"></div>
     <div class="obar">
       <div id="flt" role="group" aria-label="Filtrer les offres"></div>
       <div class="octl"><output id="o-ct" aria-live="polite"></output><button id="pv" type="button" aria-label="Offres précédentes"><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 7H1M6 2L1 7l5 5"/></svg></button><button id="nx" type="button" aria-label="Offres suivantes"><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></button></div>
@@ -87,22 +104,57 @@
   </div>
   <div id="rail"></div>
   <div class="rpg" aria-hidden="true"><div><i id="o-pg"></i></div></div>
+  <div class="in oall"><a class="lk" href="#cat" id="o-all">Voir tous nos séjours <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+</section>
+
+<section id="rub" class="sec-l">
+  <div class="in">
+    <div class="sh">
+      <div><p class="eyebrow">A Golfing sélection</p><h2><span class="ln"><span>Quatre façons</span></span><span class="ln"><span><em>de partir jouer.</em></span></span></h2></div>
+      <p class="si">Le grand luxe, le spa après le dernier trou, la plage à deux pas du départ, ou trois jours pour s'évader : choisissez l'humeur, nous trouvons le parcours.</p>
+    </div>
+    <div class="rbg" id="rbg"></div>
+  </div>
+</section>
+
+<section id="cat" class="sec-l">
+  <div class="in">
+    <div class="sh">
+      <div><p class="eyebrow">Tous nos séjours</p><h2><span class="ln"><span>Trouvez <em>le vôtre.</em></span></span></h2></div>
+      <p class="si">Cherchez par hôtel, destination ou envie, affinez par budget, durée et dates. Les prix s'entendent par personne, à partir de.</p>
+    </div>
+    <div class="ctb" id="ctb">
+      <label class="csr"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="c-q" type="search" placeholder="Rechercher un hôtel, un lieu…" aria-label="Rechercher dans les séjours" autocomplete="off"></label>
+      <div class="cf"><span class="sr" id="c-dl">Destination</span><div class="sel" id="c-dest" data-lab="c-dl"></div></div>
+      <div class="cf"><span class="sr" id="c-el">Envie</span><div class="sel" id="c-env" data-lab="c-el"></div></div>
+      <div class="cf"><span class="sr" id="c-bl">Budget</span><div class="sel" id="c-bud" data-lab="c-bl"></div></div>
+      <div class="cf"><span class="sr" id="c-ul">Durée</span><div class="sel" id="c-dur" data-lab="c-ul"></div></div>
+      <div class="cf"><span class="sr" id="c-ml">Période</span><div class="sel" id="c-mon" data-lab="c-ml"></div></div>
+    </div>
+    <div class="cst">
+      <p class="cct" aria-live="polite"><b id="c-n">0</b> <span id="c-nl">séjours</span></p>
+      <div class="cpi" id="c-pi"></div>
+      <div class="cso"><span id="c-sl">Trier</span><div class="sel sm" id="c-sort" data-lab="c-sl"></div></div>
+    </div>
+    <div class="cgr" id="c-gr"></div>
+    <div class="cmo"><button class="btn" id="c-more" type="button">Afficher plus de séjours <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 1v12M2 8l5 5 5-5"/></svg></i></button></div>
+  </div>
 </section>
 
 <section id="dest">
   <div class="in">
     <div class="sh">
       <div><p class="eyebrow">Destinations</p><h2><span class="ln"><span>Nos terrains <em>de jeu</em></span></span></h2></div>
-      <p class="si">Des pays que nous parcourons chaque saison, club à la main. Nous vous disons où jouer, et surtout quand.</p>
+      <p class="si">Des pays que nous parcourons chaque saison, club à la main. Survolez la carte : chaque point est une destination, chaque chiffre un séjour prêt à partir.</p>
     </div>
-    <div class="dg">
-      <ul class="dli" id="dli"></ul>
-      <figure class="dfig" id="dfig" aria-hidden="true"><figcaption><p id="dfc"></p><b id="dfn"></b></figcaption></figure>
+    <div class="dmx">
+      <div class="dmap" id="dmap" aria-label="Carte des destinations"><div class="dmf" id="dmf"></div><div class="dml" id="dml"></div></div>
+      <aside class="dpn" id="dpn" aria-live="polite"></aside>
     </div>
-    <div class="dnote"><span>Une autre destination en tête ? Écosse, Andalousie, Thaïlande : nous la composons aussi.</span><a class="lk" href="#mesure">Nous en parler <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+    <ul class="dch" id="dch" aria-label="Toutes les destinations"></ul>
+    <div class="dnote"><span>Une autre destination en tête ? Écosse, Afrique du Sud, Thaïlande, Dubaï : nous la composons aussi.</span><a class="lk" href="#mesure">Nous en parler <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
   </div>
 </section>
-
 <section id="say">
   <div class="in">
     <p class="eyebrow">Notre métier</p>
@@ -149,7 +201,7 @@
     </div>
     <div class="cfg">
       <div id="qs">
-        <div class="q"><h4><i>01</i>Où souhaitez-vous jouer ?</h4><div class="chips" data-k="dest"></div></div>
+        <div class="q"><h4 id="m-dq"><i>01</i>Où souhaitez-vous jouer ?</h4><div class="sel lg" id="m-dest" data-lab="m-dq"></div><p class="hint" id="m-dh"></p></div>
         <div class="q"><h4><i>02</i>Quand partez-vous ?</h4>
           <div class="qr">
             <label class="qb"><span>Départ</span><span class="fv"><span id="m-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="1"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></span><input class="dti" type="date" id="m-date" aria-label="Date de départ"></label>
@@ -224,43 +276,57 @@
 </main>
 
 <footer id="ft">
+  <div class="fts" id="fts">
+    <div class="ftsw" id="ft-sw" aria-hidden="true"><svg class="ftarc" viewBox="0 0 1200 360" fill="none" preserveAspectRatio="xMidYMax meet"><path id="ft-arc" stroke="rgba(255,255,255,.28)" stroke-width="1"/><path id="ft-tr" stroke="rgba(255,255,255,.4)" stroke-width="1" stroke-dasharray="2 8" stroke-linecap="round"/><circle id="ft-b" r="5" fill="#fff"/><path d="M0 330H1200" stroke="rgba(255,255,255,.12)"/><g id="ft-fl" opacity="0"><path d="M1060 330V268" stroke="#fff" stroke-width="1.4"/><path d="M1060 268l26 8-26 8z" fill="#fff"/><ellipse cx="1060" cy="330" rx="9" ry="2.5" fill="rgba(255,255,255,.5)"/></g></svg></div>
+    <div class="in ftq"><p class="eyebrow">Le dernier trou</p><p class="ftbig"><span class="ln"><span>Le prochain départ,</span></span><span class="ln"><span><em>c'est vous qui le choisissez.</em></span></span></p><div class="ftca"><a class="btn w" href="#mesure">Demander un devis express <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div></div>
+  </div>
   <div class="in">
     <div class="ftt">
-      <div class="ftl"><img src="img/logo-w.png" alt="A Golfing Experience"><p>Voyages de golf sur mesure, depuis trente ans.</p></div>
+      <div class="ftl"><img src="img/logo-w.png" alt="A Golfing Experience"><p>Voyages de golf sur mesure, depuis trente ans.</p>
+        <div class="fso"><a href="https://www.facebook.com/agolfingexperiencefrance/" target="_blank" rel="noopener" aria-label="A Golfing Experience sur Facebook"><svg viewBox="0 0 24 24"><use href="#i-fb"/></svg><span>Facebook</span></a><a href="https://twitter.com/GolfingExp" target="_blank" rel="noopener" aria-label="A Golfing Experience sur X"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg><span>X</span></a><a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener" aria-label="A Golfing Experience sur Instagram"><svg viewBox="0 0 24 24"><use href="#i-ig"/></svg><span>Instagram</span></a></div>
+      </div>
       <form id="nl" novalidate>
         <label for="nl-e">Lettre d'information</label>
-        <h3>Nos offres, en avant-première.</h3>
+        <h3>Nos offres, <em>en avant-première.</em></h3>
         <div class="nlr"><input id="nl-e" type="email" placeholder="Votre adresse email" autocomplete="email"><button type="submit">S'inscrire <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></button></div>
-        <small id="nl-m">Une lettre par mois, au plus. Désinscription en un clic.</small>
+        <small id="nl-m">Une lettre par mois, au plus. Désinscription en un clic. <a href="https://newsletter.agolfingexperience.com/lp/14qzm/QJYc3o2n8My_GzSZkrGle" target="_blank" rel="noopener">Page d'inscription officielle</a></small>
       </form>
     </div>
     <div class="ftc">
       <div><h4>Destinations</h4><ul id="ft-d"></ul></div>
-      <div><h4>Offres</h4><ul id="ft-o"></ul></div>
+      <div><h4>Nos séjours</h4><ul id="ft-o"></ul></div>
       <div><h4>L'agence</h4><ul>
+        <li><a href="#agence">Qui sommes-nous</a></li>
         <li><a href="#service">Le service A Golfing</a></li>
-        <li><a href="#say">Notre métier</a></li>
         <li><a href="#agence">Groupes et entreprises</a></li>
-        <li><a href="#agence">Avis clients</a></li>
+        <li><a href="#agence">Témoignages</a></li>
+        <li><a href="#mesure">Devis express</a></li>
         <li><button type="button" id="ft-acc">Mon espace client</button></li>
       </ul></div>
-      <div><h4>Contact</h4><ul>
-        <li><a href="tel:+33478394820">04 78 39 48 20</a></li>
+      <div><h4>Contact</h4><ul class="fct">
+        <li><a href="tel:+33478394820">+33 (0)4 78 39 48 20</a></li>
         <li>Du lundi au vendredi, 9h – 18h</li>
-        <li>Lyon · Buckinghamshire</li>
-        <li><a class="ig" href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>a_golfing_experience_fr</a></li>
+        <li><address>68 ter rue Chazière<br>69004 Lyon</address></li>
+        <li>Bureau au Royaume-Uni, Buckinghamshire</li>
       </ul></div>
     </div>
-    <div class="ftw" aria-hidden="true">A Golfing Experience</div>
-    <div class="ftb"><span><span>© <span id="yr">2026</span> A Golfing Experience</span><span>Agence de voyages immatriculée</span></span><span><span>Mentions légales</span><span>Conditions de vente</span><span>Confidentialité</span><span>Version de démonstration</span></span></div>
+    <div class="ftw" aria-hidden="true"><span>A Golfing</span> <em>Experience</em></div>
+    <div class="ftb"><span><span>© <span id="yr">2026</span> A Golfing Experience</span><span>Immatriculation Atout France IM069100107</span></span><span class="ftlg"><button type="button" data-legal="ml">Mentions légales</button><button type="button" data-legal="cgv">Conditions de vente</button><button type="button" data-legal="pc">Confidentialité</button><button type="button" data-legal="ck">Cookies et données</button><span>Version de démonstration</span></span></div>
   </div>
 </footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-fb" viewBox="0 0 24 24"><path fill="currentColor" d="M13.4 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.7v3h2.6V21h3.1z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="currentColor" d="M17.2 3.5h2.9l-6.4 7.3 7.5 9.7h-5.9l-4.6-6-5.3 6H2.5l6.8-7.8L2.1 3.5h6l4.2 5.5 4.9-5.5zm-1 15.3h1.6L7.8 5.1H6.1l10.1 13.7z"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.9"/></g><circle cx="17.2" cy="6.8" r="1.05" fill="currentColor"/></symbol>
+</svg>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
 <script src="assets/store.js"></script>
 <script src="assets/age-supabase.js" onerror="this.remove()"></script>
+<script src="assets/swing.js" onerror="this.remove()"></script>
 <script>
 (()=>{
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
@@ -269,195 +335,578 @@ const ON=!!(G&&ST)&&!RM;
 document.body.classList.remove('nojs');if(!ON)document.body.classList.add('rm');
 const A=window.AGE,U=A.util,esc=U.esc;
 const AR='<svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg>';
+const AL='<svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 7H1M6 2L1 7l5 5"/></svg>';
 const AX='<svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2h8v8M12 2L2 12"/></svg>';
-const n0=n=>Math.round(n).toLocaleString('fr-FR');
+const CHV='<svg class="chv" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 1.5l5 5 5-5"/></svg>';
+const XI='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 2l10 10M12 2L2 12"/></svg>';
+const n0=n=>Math.round(+n||0).toLocaleString('fr-FR');
 const pl=(n,s,p)=>n+' '+(n>1?(p||s+'s'):s);
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3400)};
 const DOWL=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MOL=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const longD=s=>DOWL[U.parse(s).getDay()]+' '+U.fmtDL(s);
+const nz=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const IMG=x=>A.img?A.img(x):(!x?'img/hero.webp':/^(https?:|data:|img\/|blob:)/.test(x)?x:`img/${x}.webp`);
+/* image avec repli élégant si la photo distante ne charge pas */
+const KO=`onerror="this.parentNode.classList.add('ko');this.remove()"`;
+const pic=(src,alt,lazy=true)=>src?`<img src="${esc(IMG(src))}" alt="${esc(alt||'')}" ${lazy?'loading="lazy" decoding="async"':''} draggable="false" ${KO}>`:'';
+const stars=n=>+n>0?`<span class="stz" aria-label="${+n} étoiles">${'<i></i>'.repeat(Math.min(5,+n))}</span>`:'';
+const STAR=n=>+n>0?`${+n}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6l1.3 2.9 3.1.3-2.4 2 .8 3.1L5 7.3 2.2 8.9 3 5.8.6 3.8l3.1-.3z" fill="currentColor"/></svg>`:'';
+$('#yr').textContent=new Date().getFullYear();
 
-/* ---------- données ---------- */
-const CAT={soleil:'Soleil d\'hiver',monde:'Bout du monde',links:'Links & légendes',douceur:'Douceur de vivre',weekend:'Week-end'};
-const DORD=['algarve','maurice','irlande','grece','maroc','garde','normandie'];
-const DX={algarve:['monterei','Algarve et côte de Lisbonne. Le soleil d\'hiver le plus fiable d\'Europe.'],maurice:['maurice','Lagon, golf illimité et vols inclus. Le grand départ.'],irlande:['kclub','Links de légende et parcours de Ryder Cup.'],grece:['navarino','Costa Navarino, quatre parcours face à la mer Ionienne.'],maroc:['samanah','Marrakech, des fairways au pied de l\'Atlas enneigé.'],garde:['termegarda','Entre vignes et oliviers, au bord du plus grand lac d\'Italie.'],normandie:['deauville','Le week-end golf par excellence, à deux heures de Paris.']};
-const HOT={algarve:['o1','Penina Resort','penina',890],maurice:['o2','The Bay Club at Anahita','anahita',2230],irlande:['o3','The K Club','kclub',1650],grece:['o4','W Costa Navarino','wnavarino',1825],maroc:['o5','PickAlbatros Hôtel du Golf','albatros',1370],garde:['o7','QC Termegarda','termegarda',1125],normandie:['o6','Barrière L\'Hôtel du Golf','deauville',1090]};
-const hot=k=>{const h=HOT[k],o=A.st().offers.find(x=>x.id===h[0]);return{id:h[0],name:o&&o.name||h[1],img:h[2],base:h[3],board:o&&o.board||'Logement et petit-déjeuner'}};
-const imgSrc=v=>/[/.]/.test(v||'')?v:`img/${v}.webp`;
-const AV=[['Suivi de dossier très bon, aucune mauvaise surprise, une équipe à l\'écoute.','Alain D.'],['Deux semaines au Bay Club at Anahita : deux beaux parcours, un resort magnifique, une organisation impeccable.','Marie-Laure C.'],['Deux voyages avec l\'agence, une gestion des dossiers impeccable. Je reviendrai.','Eladio T.']];
+/* ---------- référentiels ---------- */
+const RUB=[['luxe','Séjour golf luxe','Golf luxe','Les plus grands resorts, des parcours de championnat et un service sans faute.','kclub'],
+ ['spa','Séjour golf spa','Golf et spa','Le dernier putt, puis le hammam : des hôtels où l\'on récupère autant qu\'on joue.','termegarda'],
+ ['plage','Vacances golf et plage','Golf et plage','Le départ du 1 au matin, la mer l\'après-midi. Les familles adorent.','constance'],
+ ['weekend','Week-end golf','Week-end golf','Trois nuits, trois parcours, à quelques heures de chez vous.','deauville']];
+const ENV=[['','Toutes les envies'],...RUB.map(r=>[r[0],r[2]]),['special','Offres spéciales'],['vols','Vols inclus'],['tc','Tout compris']];
+const ENVL=Object.fromEntries(ENV);
+const isWE=o=>(o.rub||[]).includes('weekend')||o.cat==='weekend'||+o.nights<=3;
+const hasEnv=(o,e)=>!e||(e==='vols'?(/vols inclus/i.test(o.board||'')||!!o.flights):e==='tc'?/all inclusive|tout compris/i.test(o.board||''):e==='special'?!!o.special:e==='weekend'?isWE(o):(o.rub||[]).includes(e)||(e==='spa'&&/spa/i.test(o.name)));
+const BUD=[['','Tous les budgets'],['0-800','Moins de 800 €'],['800-1200','De 800 à 1 200 €'],['1200-2000','De 1 200 à 2 000 €'],['2000-1e9','Plus de 2 000 €']];
+const DUR=[['','Toutes les durées'],['we','Week-end, 2 à 4 nuits'],['wk','Semaine, 5 nuits et plus']];
+const SORT=[['rec','Recommandés'],['pa','Prix croissant'],['pd','Prix décroissant'],['fin','Fin d\'offre la plus proche'],['nm','Nom de l\'hôtel']];
+const DORD0=['algarve','lisbonne','costadelsol','costaluz','andalousie','murcie','alicante','valence','costabrava','majorque','canaries','irlande','normandie','labaule','garde','toscane','sicile','grece','chypre','maroc','egypte','maurice','dominicaine'];
+const dkeys=()=>{const all=Object.keys(A.DEST);return[...DORD0.filter(k=>all.includes(k)),...all.filter(k=>!DORD0.includes(k))]};
+const DN=k=>(A.DEST[k]||{}).n||k;
+const grp=k=>{const c=(A.DEST[k]||{}).country||'';return c==='Maurice'?'Océan Indien':c};
+const dIn=k=>{const D=A.DEST[k]||{};return `${D.pre||'à'}${(D.pre||'').endsWith('\'')?'':' '}${D.n||k}`};
 const minStart=()=>U.iso(U.addDays(U.today(),10));
 const startDef=()=>{let d=U.addDays(U.today(),45);while(d.getDay()!==6)d=U.addDays(d,1);return U.iso(d)};
 const endOf=(s,n)=>U.iso(U.addDays(U.parse(s),n));
-$('#yr').textContent=new Date().getFullYear();
+const toOf=o=>o.to||o.until||'';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const locOf=o=>{const c=(A.DEST[o.dest]||{}).country||'',p=(o.place||'').trim();if(!p)return DN(o.dest)+(c&&c!==DN(o.dest)?' · '+c:'');return p.includes(c)||!c||c==='Maurice'||c==='Caraïbes'?p.replace(/,\s*/g,' · '):`${p.split(',')[0]} · ${c}`};
+const gallery=o=>{const L=[o.img,...(Array.isArray(o.photos)?o.photos:[])].filter(Boolean);return[...new Set(L)]};
+const basePP=o=>+o.nights<=3?o.price*7/3*.62:o.price;
+const cfgOf_=(o,g=2)=>({dest:o.dest,hotel:o.name,img:o.img,offerId:o.id,nights:+o.nights||7,tours:Math.min(+o.nights||7,parseInt(o.golf)||5),std:'5',basePP:basePP(o),board:o.board,pax:{g,n:0},opts:{transfer:1}});
+const validStart=(o,want)=>{const ms=minStart(),f=o.from&&o.from>ms?o.from:ms,t=toOf(o);let s=want&&want>=f?want:f;if(t&&s>t)s=t>=ms?f:ms;if(t&&s>t)s=ms;return s};
 
 /* ---------- état ---------- */
 const S={dest:'algarve',start:startDef(),nuits:7,tours:5,g:2,n:0,std:'5'};
-const H={dest:'algarve',start:S.start,nuits:7,g:2};
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const H={where:null,env:'',start:S.start,nuits:7,g:2};
+const F={q:'',dest:'',env:'',bud:'',dur:'',mon:'',sort:'rec'};
+let OF=[];/* offres publiées */
+
+/* ---------- liste déroulante sur mesure (accessible au clavier) ---------- */
+const SELS=[];
+function Sel(el,o){
+  const id=el.id,lab=el.dataset.lab;let opts=o.opts||[],val=o.value??'',open=false,act=0,buf='',bt;
+  el.classList.add('sel');
+  el.innerHTML=`<button type="button" class="sb" aria-haspopup="listbox" aria-expanded="false" ${lab?`aria-labelledby="${lab} ${id}-v"`:''}><span class="sv" id="${id}-v"></span>${CHV}</button><div class="pop" role="listbox" tabindex="-1" id="${id}-l" ${lab?`aria-labelledby="${lab}"`:''} hidden></div>`;
+  const b=$('.sb',el),L=$('.pop',el);
+  const cur=()=>opts.find(x=>String(x.v)===String(val))||opts[0]||{l:''};
+  const paint=()=>{const c=cur();$('.sv',el).innerHTML=(o.pre?`<small>${esc(o.pre)}</small>`:'')+esc(c.short||c.l);el.classList.toggle('set',!!val&&val!==(opts[0]||{}).v)};
+  const items=()=>$$('[role=option]',L);
+  const draw=()=>{let g=null;L.innerHTML=opts.map((x,i)=>{const h=x.g&&x.g!==g?`<div class="pg" role="presentation">${esc(x.g)}</div>`:'';g=x.g||g;return h+`<div role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${String(x.v)===String(val)}" class="${x.dis?'dis':''}"><span><b>${esc(x.l)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}</span>${x.n!=null?`<em>${x.n}</em>`:''}<i aria-hidden="true"></i></div>`}).join('')};
+  const hi=i=>{const it=items();if(!it.length)return;act=clamp(i,0,it.length-1);it.forEach((x,k)=>x.classList.toggle('on',k===act));L.setAttribute('aria-activedescendant',it[act].id);const r=it[act];const top=r.offsetTop,bot=top+r.offsetHeight;if(top<L.scrollTop+8)L.scrollTop=top-8;else if(bot>L.scrollTop+L.clientHeight-8)L.scrollTop=bot-L.clientHeight+8};
+  const show=on=>{if(on===open)return;open=on;if(on){SELS.forEach(s=>s!==api&&s.close());draw();L.hidden=false;el.classList.add('op');b.setAttribute('aria-expanded','true');
+      const r=el.getBoundingClientRect();el.classList.toggle('up',innerHeight-r.bottom<300&&r.top>innerHeight-r.bottom);
+      hi(Math.max(0,opts.findIndex(x=>String(x.v)===String(val))));L.focus({preventScroll:true});if(ON)G.fromTo(L,{opacity:0,y:el.classList.contains('up')?8:-8},{opacity:1,y:0,duration:.35,ease:'power3.out'})}
+    else{L.hidden=true;el.classList.remove('op');b.setAttribute('aria-expanded','false')}};
+  const pick=i=>{const x=opts[i];if(!x||x.dis)return;val=x.v;paint();show(false);b.focus({preventScroll:true});o.change&&o.change(val,x)};
+  b.addEventListener('click',()=>show(!open));
+  b.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','Enter',' '].includes(e.key)){e.preventDefault();show(true)}});
+  L.addEventListener('keydown',e=>{const n=items().length;
+    if(e.key==='ArrowDown'){e.preventDefault();hi(act+1)}else if(e.key==='ArrowUp'){e.preventDefault();hi(act-1)}
+    else if(e.key==='Home'){e.preventDefault();hi(0)}else if(e.key==='End'){e.preventDefault();hi(n-1)}
+    else if(e.key==='PageDown'){e.preventDefault();hi(act+6)}else if(e.key==='PageUp'){e.preventDefault();hi(act-6)}
+    else if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(act)}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);b.focus()}
+    else if(e.key==='Tab'){show(false)}
+    else if(e.key.length===1&&/\S/.test(e.key)){clearTimeout(bt);buf+=nz(e.key);bt=setTimeout(()=>buf='',700);const k=opts.findIndex(x=>nz(x.l).startsWith(buf));if(k>=0)hi(k)}});
+  L.addEventListener('click',e=>{const r=e.target.closest('[role=option]');if(r)pick(+r.dataset.i)});
+  L.addEventListener('pointermove',e=>{const r=e.target.closest('[role=option]');if(r&&+r.dataset.i!==act)hi(+r.dataset.i)});
+  const api={el,close:()=>show(false),get:()=>val,set(v,quiet){val=v;paint();if(open)draw()},opts(x){opts=x;if(!opts.some(y=>String(y.v)===String(val)))val=(opts[0]||{}).v??'';paint();if(open){draw();hi(act)}}};
+  SELS.push(api);paint();return api}
+document.addEventListener('pointerdown',e=>{SELS.forEach(s=>{if(!s.el.contains(e.target))s.close()})});
+
+/* ---------- recherche : index plein texte ---------- */
+const hay=o=>nz([o.name,o.place,DN(o.dest),grp(o.dest),(A.DEST[o.dest]||{}).country,(o.rub||[]).map(r=>(RUB.find(x=>x[0]===r)||[])[2]).join(' '),o.board,o.golf,o.tag,o.stars?o.stars+' etoiles':'',isWE(o)?'week-end weekend':'',o.special?'offre speciale promo':''].join(' '));
+const toks=q=>nz(q).split(/[\s,·'’-]+/).filter(t=>t.length>0);
+const match=(o,q)=>{const T=toks(q);if(!T.length)return true;const h=hay(o);return T.every(t=>h.includes(t))};
+const score=(o,q)=>{const n=nz(o.name),qq=nz(q).trim();return(n.startsWith(qq)?0:n.includes(qq)?1:nz(DN(o.dest)).startsWith(qq)?2:3)*1e5+o.price};
+function suggest(q,lim={h:6,d:4,e:3}){
+  const qq=nz(q).trim(),T=toks(q);
+  const H_=OF.filter(o=>match(o,q)).sort((a,b)=>score(a,q)-score(b,q)).slice(0,lim.h);
+  const D_=dkeys().filter(k=>{const D=A.DEST[k],h=nz([D.n,D.country,grp(k),D.airport,D.reg].join(' '));return T.every(t=>h.includes(t))}).map(k=>({k,n:OF.filter(o=>o.dest===k).length})).sort((a,b)=>(nz(DN(a.k)).startsWith(qq)?0:1)-(nz(DN(b.k)).startsWith(qq)?0:1)||b.n-a.n).slice(0,lim.d);
+  const C_=[...new Set(dkeys().map(grp))].filter(c=>c&&T.length&&T.every(t=>nz(c).includes(t))&&dkeys().filter(k=>grp(k)===c).length>1).slice(0,2);
+  const E_=ENV.slice(1).filter(e=>T.length&&T.every(t=>nz(e[1]+' '+(RUB.find(r=>r[0]===e[0])||['','',''])[1]).includes(t))).slice(0,lim.e);
+  return{H:H_,D:D_,C:C_,E:E_,total:OF.filter(o=>match(o,q)).length}}
+
+const MAPD={"m": "M718 -14L720 -14L723 -14L729 -11L726 -10L725 -9L722 -7L720 -6L715 -5L713 -5L712 -4L711 -1L710 1L707 2L710 -3L707 -5L705 -6L706 -8L705 -12L707 -12L710 -12L713 -13L715 -14L718 -14ZM739 521L742 521L743 520L745 521L746 524L747 525L751 525L754 524L759 524L760 526L764 526L767 527L771 526L771 529L773 531L776 529L781 526L781 530L780 533L777 533L773 533L769 533L762 535L755 535L754 533L751 531L749 530L741 528L736 528L734 527L734 524L734 521L736 521L737 518L738 521ZM731 442L732 444L735 446L739 448L743 448L744 450L745 452L745 456L746 459L748 460L751 461L751 464L750 464L748 464L745 461L744 458L742 456L739 455L735 454L735 451L733 450L730 447L728 445L727 444L725 444L722 444L724 443L727 441L730 440L731 442ZM922 520L913 527L912 529L914 532L913 534L910 534L905 538L904 539L902 540L899 541L897 542L896 543L894 541L891 542L888 540L886 539L885 535L885 532L887 532L889 530L892 530L894 529L895 527L896 525L899 525L902 526L904 526L907 525L915 523L917 521L921 519L923 518L922 520ZM656 4L654 6L652 7L652 12L654 14L651 15L650 18L647 19L645 21L644 24L642 25L643 21L641 18L641 15L640 13L640 10L643 8L645 6L647 4L650 3L652 2L656 4ZM544 51L544 54L542 55L539 57L539 60L542 63L540 64L536 65L536 68L536 72L532 75L530 72L529 69L529 65L525 65L523 65L520 62L521 59L519 57L518 55L517 53L521 53L525 49L528 47L529 50L531 53L532 52L533 49L532 47L535 45L538 44L542 44L544 45L544 47L544 51ZM511 55L513 59L514 62L514 65L511 68L508 68L504 68L500 66L498 61L498 58L500 57L505 55L507 57L511 55ZM382 422L385 423L387 425L385 428L384 430L384 432L382 433L378 432L375 431L375 429L373 428L371 430L369 428L376 421L378 420L382 418L383 421ZM494 397L496 405L496 407L494 411L494 414L495 417L493 433L493 435L491 438L487 436L485 436L483 440L482 442L479 443L477 443L475 440L474 438L473 436L472 430L473 428L473 424L475 421L473 420L473 417L474 415L474 411L472 407L471 405L469 403L469 400L469 397L472 398L475 398L478 397L480 396L483 392L486 390L487 388L489 390L491 391L492 393L492 396ZM491 353L491 356L492 358L492 367L490 372L490 377L488 380L487 384L486 385L483 383L481 382L479 381L481 379L479 377L479 374L477 373L478 370L477 368L475 366L477 365L476 363L477 361L478 358L480 357L483 356L484 355L487 355L489 353L488 349L490 347L491 351ZM596 459L595 462L590 469L589 472L588 475L588 479L590 481L590 484L591 486L589 489L588 491L588 494L584 494L580 493L578 492L575 488L573 486L571 485L567 485L566 484L562 481L558 479L556 478L555 476L552 475L550 474L548 474L544 472L542 469L543 465L544 463L546 462L547 460L549 463L553 462L554 460L558 460L559 461L563 464L568 463L574 464L576 463L580 462L582 461L586 460L588 460L590 459L595 457L597 458ZM274 -12L273 -9L272 -7L269 -6L263 -1L259 1L258 3L261 4L257 7L256 10L259 10L265 8L269 7L274 8L277 7L289 7L292 7L295 9L297 12L296 13L294 15L293 17L292 20L289 26L286 29L284 32L283 33L280 35L275 36L272 37L278 37L282 39L280 42L276 42L273 45L270 46L264 45L275 48L279 46L283 46L291 49L293 51L296 54L298 55L300 58L301 64L303 69L305 75L306 76L315 80L319 84L321 86L324 88L326 90L324 92L326 96L328 99L330 102L327 101L325 100L323 99L320 99L316 99L319 100L323 100L330 105L332 108L334 112L333 114L331 115L330 117L328 118L332 120L335 119L336 117L340 117L344 117L350 118L356 122L357 123L358 126L357 131L356 133L355 135L354 137L352 139L350 140L350 143L347 144L344 144L341 145L343 146L343 149L340 150L336 151L339 153L343 154L349 154L352 154L352 158L346 161L344 163L341 164L337 166L335 167L333 168L324 167L320 167L314 168L310 167L308 166L305 166L303 165L305 167L301 168L299 169L295 169L293 169L294 171L287 171L284 171L282 170L280 169L276 169L269 171L267 173L267 176L266 178L264 180L260 179L257 178L255 176L252 177L246 179L241 182L239 185L236 184L232 184L230 183L232 181L236 180L239 177L241 175L242 173L244 172L249 168L249 165L254 162L255 158L261 157L265 157L269 158L273 158L275 157L278 153L279 151L281 150L283 148L286 145L284 146L282 148L276 150L274 151L271 153L266 153L263 150L261 149L257 149L257 147L254 147L252 145L249 145L246 147L243 148L239 146L238 144L237 142L238 140L240 139L243 138L249 136L252 135L255 133L257 130L258 128L259 127L257 125L258 123L257 120L255 118L250 119L249 120L248 119L250 117L252 116L253 114L257 111L262 109L265 109L268 108L274 110L273 107L277 109L280 109L277 108L275 104L276 101L277 99L275 98L275 95L278 94L279 90L276 89L274 90L270 87L269 86L266 82L266 80L268 75L271 72L275 71L268 70L264 72L262 73L260 74L257 75L255 73L252 75L247 74L245 73L243 75L241 75L239 73L238 70L242 66L245 61L247 58L246 56L243 53L244 49L245 48L249 48L244 45L245 43L243 46L240 47L238 48L238 45L241 41L236 44L235 46L235 50L232 61L230 62L228 61L230 55L231 53L233 51L231 45L232 43L232 41L233 38L234 37L235 34L236 32L237 30L232 33L228 34L225 32L223 30L226 28L229 27L227 25L229 24L231 21L232 18L230 16L228 14L228 12L231 11L229 9L229 5L231 3L235 3L239 3L235 -1L235 -3L237 -6L240 -6L240 -9L240 -11L241 -13L245 -13L246 -12L249 -13L251 -12L255 -13L261 -13L264 -14L268 -14L271 -15L275 -15L274 -12ZM204 68L206 68L208 65L212 65L216 64L220 65L224 66L224 69L226 72L229 74L228 76L226 77L229 77L231 77L233 80L233 83L232 81L230 80L230 84L231 86L227 87L226 89L224 92L220 91L221 92L219 93L219 96L220 99L221 101L222 104L222 107L223 112L224 118L222 120L221 124L220 127L218 130L216 131L219 133L217 135L212 134L209 135L208 133L207 135L203 136L199 136L197 138L196 139L192 140L190 142L189 143L186 143L183 142L184 144L183 146L180 147L177 148L167 151L164 150L160 151L160 148L163 147L157 147L155 148L156 145L159 144L162 142L154 144L151 144L149 142L151 140L154 138L157 136L151 136L148 136L152 133L154 133L156 134L159 133L158 130L159 128L162 126L167 126L171 125L176 123L174 123L171 124L166 125L163 124L159 126L157 126L160 124L164 121L166 118L167 114L170 113L172 112L170 110L164 111L162 110L160 108L157 108L159 107L155 107L154 106L153 103L157 102L160 102L158 101L157 99L160 98L162 97L160 95L157 96L158 93L156 91L156 88L154 89L154 87L158 87L160 86L163 86L167 86L170 88L172 86L177 87L180 87L179 85L182 83L185 82L186 79L182 79L176 77L178 75L181 74L183 72L183 69L184 67L187 66L190 65L193 65L195 64L197 66L196 68L199 68L198 66L198 64L202 63L204 63L208 64L206 65L204 66ZM-15 -15L1015 -15L1015 -10L1015 -6L1015 -2L1015 2L1015 5L1015 2L1015 5L1015 8L1015 12L1015 15L1015 18L1015 21L1015 26L1015 29L1015 33L1015 36L1015 41L1015 45L1015 41L1015 37L1015 34L1015 37L1015 40L1015 43L1015 50L1015 54L1015 58L1015 61L1015 65L1015 70L1015 75L1015 80L1015 86L1015 90L1015 93L1015 98L1015 102L1015 106L1015 110L1015 113L1015 118L1015 115L1015 118L1015 123L1015 129L1015 132L1015 137L1015 144L1015 148L1015 151L1015 157L1015 162L1015 160L1015 155L1015 151L1015 141L1015 131L1015 127L1015 125L1015 122L1015 119L1015 116L1015 99L1015 94L1015 81L1015 73L1015 65L1015 62L1015 51L1015 45L1015 30L1015 23L1015 20L1015 16L1015 12L1015 9L1015 6L1015 0L1015 -4L1015 -7L1015 -10L1015 -14L1015 -10L1015 -7L1015 3L1015 7L1015 10L1015 15L1015 21L1015 24L1015 32L1015 35L1015 43L1015 47L1015 51L1015 56L1015 61L1015 66L1015 71L1015 76L1015 79L1015 82L1015 91L1015 94L1015 97L1015 92L1015 89L1015 92L1015 95L1015 100L1015 103L1015 99L1015 95L1015 100L1015 104L1015 99L1015 96L1015 92L1015 88L1015 92L1015 97L1015 102L1015 105L1015 108L1015 112L1015 116L1015 118L1015 124L1015 129L1015 133L1015 138L1015 141L1015 146L1015 153L1015 157L1015 161L1015 167L1015 173L1015 183L1015 188L1015 191L1015 195L1015 201L1015 205L1015 209L1015 214L1015 220L1015 224L1015 228L1015 233L1015 240L1015 246L1015 254L1015 258L1015 261L1015 266L1015 273L1015 280L1015 287L1015 292L1015 298L1015 302L1015 306L1015 309L1015 313L1015 316L1015 325L1015 329L1015 332L1015 336L1015 341L1015 347L1015 352L1015 355L1015 351L1015 342L1015 345L1015 342L1015 348L1015 352L1015 355L1015 359L1015 364L1015 366L1015 369L1015 374L1015 378L1015 381L1015 385L1015 392L1015 396L1015 401L1015 406L1015 409L1015 413L1015 417L1015 420L1015 423L1015 428L1015 432L1015 436L1015 439L1015 443L1015 447L1015 450L1015 460L1015 467L1015 472L1015 481L1015 486L1015 489L1015 493L1015 499L1015 503L1015 506L1015 509L1015 518L1015 522L1015 526L1015 529L1015 532L1015 535L1015 539L1015 542L1015 545L1015 541L1015 547L1015 549L1015 545L1015 541L1015 538L1015 533L1015 529L1015 523L1015 520L1015 517L1015 513L1015 510L1015 507L1015 503L1015 499L1015 494L1015 490L1015 487L1015 491L1015 488L1015 485L1015 480L1015 478L1015 474L1015 471L1015 467L1015 469L1015 464L1015 468L1015 466L1015 463L1015 459L1015 453L1015 449L1015 445L1015 434L1015 431L1015 427L1015 425L1015 421L1015 418L1015 421L1015 424L1015 427L1015 432L1015 437L1015 440L1015 443L1015 446L1015 443L1015 438L1015 435L1015 432L1015 429L1015 426L1015 423L1015 419L1015 414L1015 409L1015 406L1015 402L1015 398L1015 395L1015 398L1015 402L1015 412L1015 418L1015 423L1015 428L1015 431L1015 436L1015 439L1015 436L1015 444L1015 448L1015 454L1015 460L1015 463L1015 466L1015 469L1015 472L1015 476L1015 480L1015 483L1015 479L1015 476L1015 473L1015 468L1015 473L1015 477L1015 480L1015 483L1015 486L1015 488L1015 491L1015 488L1015 491L1015 495L1015 498L1015 501L1015 507L1015 509L1015 506L1015 510L1015 514L1015 516L1015 519L1015 523L1015 525L1015 531L1015 537L1015 540L1015 543L1015 546L1015 549L1015 553L1015 560L1015 563L1015 569L1015 575L1015 580L1015 584L1015 588L1015 593L1015 598L1015 602L1015 606L1015 610L1015 607L1015 602L1015 605L1015 603L1015 607L1015 612L1015 615L1015 619L1015 623L1015 628L1015 631L1015 637L1015 641L1015 644L1015 650L1015 655L1015 659L1015 670L1015 667L1015 670L1015 673L1015 676L1015 679L1015 684L1015 688L1015 691L1015 688L1015 692L1015 695L1015 699L1015 702L1015 706L1015 710L1015 713L1015 717L1015 722L1015 727L1015 724L1015 727L1015 730L1015 733L1015 735L1015 739L1015 743L1015 747L1015 749L1015 755L1015 752L1015 755L1015 752L1015 749L1015 744L1015 742L1015 739L1015 734L1015 727L1015 724L1015 719L1015 716L1015 720L1015 723L1015 730L1015 726L1015 723L1015 719L1015 716L1015 712L1015 708L1015 705L1015 700L1015 693L1015 686L1015 679L1015 676L1015 673L1015 670L1015 665L1015 660L1015 657L1015 653L1015 649L1015 645L1015 649L1015 642L1015 639L1015 642L1015 647L1015 650L1015 653L1015 656L1015 660L1015 663L1015 666L1015 673L1015 678L1015 681L1015 686L1015 693L1015 697L1015 701L1015 705L1015 708L1015 712L1015 715L1015 720L1015 723L1015 727L1015 730L1015 733L1015 740L1015 743L1015 746L1015 751L1015 756L1015 751L1015 749L1015 743L1015 739L1015 742L1015 748L1015 753L1015 757L1015 747L1015 744L1015 741L1015 738L1015 734L1015 738L1015 747L1015 751L1015 757L1011 757L1005 757L1002 757L999 757L996 757L992 757L988 757L984 757L981 757L978 757L975 757L971 757L969 757L964 751L961 748L960 745L960 742L957 740L953 729L950 725L949 722L946 718L944 713L941 709L938 702L934 695L932 694L928 694L925 695L926 690L927 684L928 679L930 665L931 662L928 663L926 667L924 678L921 688L921 694L919 699L918 701L915 700L910 695L907 690L904 687L901 683L900 680L899 673L898 671L894 666L893 664L892 661L890 654L889 650L887 651L886 655L885 658L886 660L889 664L890 669L890 673L893 678L894 680L895 683L897 686L900 691L903 695L905 697L906 698L906 703L908 709L909 711L910 713L911 715L912 718L913 727L915 730L919 742L924 750L926 755L929 757L934 757L938 757L942 757L945 757L942 757L945 757L952 757L955 757L963 757L967 757L970 757L974 757L978 757L981 757L984 757L987 757L993 757L998 757L1002 757L1005 757L1009 757L1012 757L1008 757L1005 757L1002 757L998 757L1001 757L1004 757L1008 757L1005 757L1008 757L1011 757L1015 757L1011 757L1004 757L1001 757L998 757L995 757L989 757L985 757L980 757L974 757L970 757L966 757L964 757L958 757L954 757L950 757L946 757L942 757L937 757L930 757L926 757L929 757L933 757L936 757L938 757L941 757L938 757L940 757L935 757L931 757L924 757L911 757L906 757L903 757L896 757L893 757L889 757L893 757L896 757L891 757L889 757L886 757L880 757L876 757L868 757L865 757L860 757L856 757L853 757L850 757L844 757L840 757L836 757L830 757L825 757L818 757L814 757L808 757L799 757L794 757L786 757L783 757L776 757L773 757L770 757L767 757L762 757L759 757L756 757L752 757L745 757L736 757L730 757L723 757L720 757L716 757L711 757L703 757L699 757L696 757L691 757L688 757L682 757L673 757L670 757L666 757L662 757L658 757L654 757L651 757L647 757L644 757L641 757L638 757L642 757L637 757L632 757L627 757L624 757L620 757L616 757L612 757L604 757L599 757L592 757L588 757L586 757L582 757L578 757L575 757L569 757L560 757L557 757L552 757L542 757L536 757L531 757L534 757L539 757L543 757L550 757L555 757L559 757L562 757L565 757L563 757L557 757L554 757L552 757L558 757L553 757L549 757L543 757L540 757L544 757L548 757L552 757L548 757L543 757L540 757L537 757L535 757L531 757L529 757L524 757L519 757L516 757L511 757L506 757L500 757L496 757L500 757L496 757L493 757L490 757L487 757L484 757L488 757L492 757L488 757L484 757L481 757L478 757L482 757L485 757L488 757L491 757L496 757L500 757L496 757L492 757L488 757L491 757L494 757L497 757L494 757L491 757L488 757L485 757L482 757L479 757L475 757L472 757L470 757L466 757L462 757L459 757L456 757L453 757L450 757L447 757L444 757L441 757L436 757L432 757L429 757L424 757L420 757L423 757L420 757L418 757L421 757L417 757L411 757L408 757L404 757L399 757L388 757L392 757L388 757L385 757L375 757L367 757L359 757L356 757L350 757L347 757L344 757L341 757L332 757L325 757L322 757L316 757L309 757L302 757L297 757L293 757L289 757L281 757L276 757L272 757L274 757L272 757L261 757L257 757L252 757L249 757L257 757L247 757L243 757L236 757L240 757L232 757L226 757L215 757L210 757L206 757L203 757L200 757L196 757L190 757L185 757L170 757L166 757L161 757L150 757L145 757L142 757L138 757L133 757L129 757L125 757L122 757L115 757L112 757L109 757L106 757L103 757L100 757L104 757L100 757L97 757L94 757L90 757L87 757L83 757L79 757L76 757L73 757L69 757L66 757L62 757L66 757L64 757L60 757L65 757L61 757L58 757L55 757L49 757L46 757L39 757L42 757L39 757L42 757L47 757L52 757L55 757L58 757L62 757L54 757L49 757L46 757L43 757L39 757L35 757L32 757L29 757L25 757L32 757L37 757L42 757L46 757L50 757L46 757L44 757L46 757L43 757L39 757L36 757L33 757L36 757L40 757L43 757L46 757L48 757L52 757L55 757L52 757L56 757L59 757L66 757L68 757L71 757L74 753L76 747L77 744L78 739L79 737L81 736L83 733L87 731L91 727L93 725L95 722L96 716L99 709L100 704L103 701L104 698L107 697L113 696L121 693L128 689L130 687L133 684L137 679L144 674L147 671L152 664L155 658L158 654L160 651L161 647L162 641L161 639L159 636L157 633L158 630L158 625L158 617L161 610L166 601L167 598L168 592L175 582L179 576L181 574L184 571L197 565L204 561L209 558L211 554L218 539L225 518L225 515L228 515L232 514L235 512L237 513L236 516L237 519L240 523L244 527L248 529L253 530L259 528L262 528L266 528L269 529L272 528L275 526L276 524L277 527L278 530L281 530L286 531L289 531L293 532L299 529L302 527L305 525L307 522L309 520L312 518L320 514L324 515L327 514L328 513L330 509L333 507L336 504L341 502L344 500L349 498L362 497L368 496L372 496L377 493L379 492L388 492L393 490L410 490L412 490L414 492L417 495L421 495L426 492L432 490L435 489L437 486L439 485L441 487L447 489L451 489L452 485L456 486L459 487L462 490L464 491L468 489L475 489L480 487L484 484L495 479L497 480L496 482L498 483L500 481L503 482L503 486L506 490L505 492L507 493L509 492L510 490L513 489L516 486L519 488L519 490L517 493L514 499L511 501L509 503L508 506L509 510L510 513L512 515L517 519L518 523L518 526L519 528L516 533L515 536L512 541L509 544L503 549L502 550L501 554L503 560L505 563L508 565L512 564L512 568L516 568L516 565L519 567L520 571L522 573L523 575L526 576L529 577L531 578L539 583L542 584L547 585L554 582L557 582L561 584L566 585L572 587L576 590L589 594L591 596L592 600L592 604L593 607L595 611L597 614L598 617L601 618L606 620L611 621L617 621L627 625L635 628L637 630L641 632L650 640L654 643L657 643L660 643L665 640L667 638L673 631L674 627L675 625L675 622L674 619L673 617L672 614L671 607L672 603L673 601L675 598L679 593L683 590L691 585L695 585L701 581L704 582L710 582L713 583L716 585L720 586L723 587L726 589L726 593L726 596L729 598L738 600L742 602L750 603L753 603L757 604L759 606L761 610L763 614L765 615L774 612L784 615L789 615L797 618L802 621L807 622L810 624L819 625L824 628L827 630L830 630L832 630L835 628L838 626L844 621L846 620L849 620L850 618L852 616L855 615L861 613L855 617L857 617L859 616L862 616L863 613L871 616L877 614L879 615L882 619L877 615L875 620L878 621L880 623L883 624L884 622L883 620L885 620L888 624L891 625L894 624L899 622L900 624L903 623L908 623L912 622L917 619L920 615L922 613L925 606L928 599L930 589L931 584L932 581L933 578L935 574L935 571L937 568L940 560L942 556L942 551L945 547L947 545L948 542L947 537L946 532L947 528L947 525L944 520L946 514L948 510L946 507L945 503L946 501L949 498L952 495L951 492L949 489L947 491L945 492L942 494L940 497L938 497L934 496L930 494L928 492L924 492L919 496L914 503L909 506L906 507L898 508L895 508L893 510L889 508L886 506L884 504L882 500L880 498L876 496L868 492L861 491L856 490L855 492L854 498L854 500L853 503L851 505L849 503L846 505L841 507L834 504L831 503L830 501L830 498L829 496L827 494L824 495L819 492L816 492L814 495L811 496L812 493L807 493L804 495L801 494L803 493L809 492L812 489L814 487L805 487L799 487L797 485L799 484L802 483L800 480L798 479L797 476L796 473L794 472L797 470L797 467L797 464L792 463L790 461L788 459L786 461L783 459L781 458L782 455L783 454L782 451L783 449L786 451L786 454L787 456L788 454L791 455L795 454L793 454L790 451L789 449L792 446L793 443L792 442L790 440L791 438L788 435L790 431L792 429L784 429L782 430L778 430L779 426L778 421L779 418L781 417L784 413L789 408L793 408L795 407L798 407L799 409L801 410L806 410L808 409L806 406L808 406L810 407L809 409L815 408L821 409L828 409L826 406L824 405L827 403L836 401L842 400L834 399L832 398L830 396L828 394L829 390L833 389L843 391L851 390L859 392L866 392L868 391L870 387L881 381L885 377L889 376L896 374L901 371L917 372L927 372L931 370L934 371L933 374L935 376L936 377L941 380L947 378L949 379L951 385L953 387L955 388L958 387L962 386L965 388L967 390L973 392L979 393L981 394L989 396L992 396L997 394L1007 392L1014 395L1015 392L1015 388L1015 385L1015 378L1015 375L1015 372L1015 368L1015 362L1015 356L1015 352L1015 347L1015 341L1015 337L1009 331L1006 327L995 318L988 316L986 315L980 309L978 309L974 309L972 307L970 304L969 302L965 300L959 299L963 296L962 294L963 292L965 293L967 295L969 295L977 293L977 290L976 288L977 286L980 283L982 278L984 278L986 276L990 277L988 273L984 269L981 269L979 266L979 264L982 264L985 262L989 263L991 263L990 260L994 258L997 257L1002 255L1005 254L1004 251L1000 249L999 251L994 252L995 250L993 250L991 251L986 253L980 253L975 253L971 257L966 258L964 259L962 262L960 261L956 261L953 263L949 263L945 264L938 270L935 274L933 275L935 273L936 271L935 268L932 272L928 274L928 277L929 281L931 285L936 291L937 293L941 294L944 293L948 293L951 291L956 292L958 292L957 295L956 296L955 300L952 301L949 301L946 301L944 300L941 299L937 302L934 304L933 306L929 306L926 306L922 308L919 312L915 315L912 316L910 316L904 312L906 309L907 304L906 299L903 297L900 297L895 294L893 293L890 294L888 292L894 288L899 284L901 284L905 282L908 280L907 276L904 277L901 275L896 276L893 275L888 276L885 275L880 272L876 272L878 270L879 268L877 268L874 267L872 266L874 266L877 266L882 267L886 267L889 265L885 265L882 265L879 262L879 259L878 256L877 253L875 250L876 253L878 257L878 262L876 264L871 263L872 260L869 264L864 264L859 266L857 270L856 272L854 276L849 281L845 283L843 284L839 284L838 286L839 289L840 294L839 297L839 302L837 305L828 307L829 305L829 302L826 302L826 306L825 308L824 311L825 313L822 316L821 318L822 325L821 329L820 336L818 339L816 338L813 339L811 342L809 344L809 348L808 354L806 355L801 360L804 362L807 366L810 370L810 375L811 377L814 382L816 384L827 389L828 391L827 394L824 395L815 393L812 393L809 395L806 394L802 395L801 398L798 402L793 405L789 406L784 412L782 415L779 416L780 413L780 410L782 409L784 407L788 405L790 403L786 403L782 404L780 403L777 402L776 400L773 398L767 397L764 396L760 395L755 398L751 396L748 396L745 399L743 401L740 400L737 400L738 403L739 405L739 408L742 408L745 410L746 412L747 414L745 413L744 411L740 409L737 410L738 413L740 414L741 417L739 417L736 412L732 411L732 415L736 419L731 418L730 416L730 413L726 411L722 408L722 406L723 404L720 405L718 406L718 409L717 411L717 415L721 422L723 426L726 429L728 432L730 437L728 438L727 436L724 433L721 435L722 437L724 440L721 443L717 443L720 445L724 447L727 449L731 452L734 453L736 456L739 456L741 458L742 461L742 465L742 468L742 471L739 469L737 467L734 464L731 464L727 465L726 466L727 469L728 473L730 473L732 476L728 478L726 479L724 476L722 475L720 478L722 480L724 487L725 491L725 495L726 498L727 500L725 499L721 494L720 492L717 492L715 497L715 500L713 498L713 495L711 490L709 488L707 487L706 490L705 493L702 490L700 485L700 483L702 480L699 475L697 472L695 469L693 468L692 467L695 463L697 459L699 460L703 458L706 457L711 460L716 461L719 463L721 464L722 463L726 462L727 460L724 459L721 459L720 457L717 456L714 454L712 456L706 454L704 456L701 456L698 457L696 455L695 453L695 455L693 456L691 452L690 449L687 446L686 444L688 442L691 443L692 441L690 440L686 441L684 439L682 437L680 435L678 433L676 428L674 426L672 424L672 421L670 417L664 413L662 411L661 408L663 409L661 403L662 399L663 396L663 392L663 389L663 385L664 381L665 380L665 376L663 375L658 372L657 370L653 365L649 362L647 361L644 359L641 357L635 353L631 352L625 349L621 348L624 347L633 351L631 349L626 345L623 343L619 339L614 337L610 335L606 336L603 336L603 334L600 331L597 329L595 327L589 321L588 319L591 318L594 318L593 317L591 316L586 311L584 308L584 306L585 302L584 300L580 296L578 295L576 294L574 295L573 298L571 302L568 305L565 302L563 299L562 296L561 290L563 289L564 288L563 284L560 285L555 284L554 285L552 287L550 287L548 289L545 290L543 291L544 289L541 290L539 293L538 296L541 301L543 302L543 305L540 305L539 308L540 315L541 320L543 322L546 325L550 327L557 332L561 334L564 339L566 344L568 351L569 355L572 359L578 366L584 370L589 373L593 373L603 373L606 374L606 377L604 378L602 380L602 383L604 384L613 389L622 393L625 395L629 398L637 402L639 405L644 409L646 412L646 415L645 418L644 422L642 421L639 419L636 411L629 410L625 408L624 406L621 406L619 407L617 410L615 414L613 421L612 423L614 426L618 427L621 430L623 432L623 438L624 441L622 443L620 442L616 443L614 445L613 447L613 453L608 458L606 462L604 465L599 465L597 463L597 460L598 458L600 457L602 453L601 450L603 447L607 446L607 442L605 440L605 438L604 433L601 426L599 421L598 418L596 416L593 416L585 412L586 409L585 407L585 405L583 403L579 403L577 403L575 404L577 401L574 399L571 399L570 397L567 391L564 389L561 389L558 388L555 388L552 388L549 385L545 383L538 376L536 373L531 369L528 365L526 363L522 361L520 362L520 359L516 354L514 353L513 350L511 349L509 346L509 343L508 339L506 336L504 328L503 326L501 324L495 322L488 317L482 315L479 315L475 317L471 322L467 327L461 329L457 330L453 332L446 338L443 339L442 342L441 343L436 345L433 346L428 346L425 344L421 343L419 340L416 340L415 338L412 338L410 339L407 339L404 338L400 337L399 335L395 335L393 337L384 344L382 346L380 350L381 357L383 361L383 363L385 364L382 365L382 368L384 373L382 374L379 377L367 384L365 387L355 390L348 392L345 393L342 397L340 399L343 401L340 403L334 410L330 415L328 417L326 420L322 429L324 439L325 442L327 443L330 445L330 448L327 450L321 454L319 457L318 459L316 461L316 464L315 467L314 469L315 473L313 474L305 474L299 478L297 482L294 488L291 492L288 491L285 491L283 492L280 494L278 493L273 493L268 494L266 493L262 493L252 494L250 496L247 499L243 499L238 501L236 505L235 507L233 509L231 510L227 508L225 506L221 503L220 501L220 498L218 496L217 493L218 491L220 489L217 491L216 488L209 483L204 482L200 483L192 487L187 485L181 485L177 485L173 487L174 483L176 477L176 473L176 470L175 467L174 465L176 460L176 457L174 454L178 454L176 452L171 453L169 452L168 449L171 448L173 445L172 443L173 441L176 439L173 440L171 445L170 447L168 447L165 448L164 445L165 442L165 438L166 435L167 432L170 428L172 422L175 415L175 412L176 404L178 400L178 396L178 394L178 391L177 388L176 381L177 378L174 377L176 373L174 369L176 366L178 365L176 363L177 362L176 360L176 357L173 358L172 356L173 353L172 352L170 351L168 349L169 344L172 342L175 340L178 341L180 340L182 339L185 338L185 335L187 333L190 332L192 332L195 330L197 331L200 332L202 334L206 335L209 334L213 334L216 335L220 334L223 334L227 333L230 334L236 335L240 336L250 338L253 338L258 337L261 336L265 336L269 338L275 339L277 338L283 338L287 340L293 340L296 339L299 338L302 335L304 324L306 312L307 309L308 307L307 309L307 298L308 294L309 289L311 291L313 293L314 294L316 299L318 302L317 300L315 293L314 291L312 289L307 286L307 284L310 284L309 280L308 274L308 271L305 271L297 266L294 263L292 260L292 257L293 254L292 253L290 251L291 249L294 249L298 250L294 248L287 249L284 248L285 246L284 243L280 243L280 241L276 241L273 239L270 239L267 238L260 236L257 236L255 236L252 235L251 233L247 231L250 230L252 229L251 227L249 226L252 225L254 225L252 224L250 223L246 224L245 222L246 219L249 218L258 216L261 216L264 216L266 214L272 212L276 214L279 218L281 220L285 217L292 217L293 218L295 216L296 217L303 217L301 213L300 204L298 202L296 197L295 195L298 193L304 192L306 195L306 197L308 200L311 200L314 200L319 201L325 202L327 201L330 199L335 198L332 198L330 197L331 193L338 189L344 188L349 186L352 184L354 181L354 179L355 168L356 165L358 164L361 163L370 161L379 156L383 154L385 154L390 153L392 154L395 154L397 153L400 153L397 152L393 153L391 152L388 151L389 149L392 149L395 149L399 152L401 151L400 150L397 149L400 148L396 144L397 141L399 139L403 135L405 132L406 129L408 120L410 117L412 118L415 117L420 114L421 111L423 110L429 107L432 107L437 106L441 106L445 106L447 107L449 109L452 109L449 107L450 105L452 101L459 100L466 100L468 103L467 105L470 106L471 102L473 103L474 107L475 103L474 100L475 98L476 96L481 97L486 96L488 97L493 102L496 103L494 102L488 96L484 95L481 94L481 87L479 86L477 86L480 83L482 82L481 79L479 77L477 74L477 70L475 66L477 62L476 60L471 58L468 56L469 49L468 43L468 39L468 32L474 33L476 34L478 34L481 29L483 28L485 29L487 23L485 22L483 23L481 26L479 30L476 30L474 31L471 30L470 27L473 24L476 21L480 21L482 20L488 20L490 19L492 18L497 12L499 10L504 9L509 6L508 8L509 13L509 18L508 19L506 23L505 27L505 32L507 34L508 34L515 34L516 36L515 40L513 41L511 42L507 40L506 41L504 46L503 50L500 49L498 50L500 52L498 53L497 54L494 57L493 58L494 62L494 65L491 67L491 69L494 69L495 70L496 74L498 75L500 77L499 81L502 81L504 83L506 83L513 85L516 84L518 86L517 89L514 91L516 93L519 93L524 94L529 90L536 89L540 86L541 85L544 82L548 82L552 83L554 86L559 90L564 89L566 92L567 96L568 97L573 99L577 100L579 99L575 96L572 96L568 96L568 93L566 91L570 92L573 94L576 95L581 92L591 90L602 87L604 87L607 86L608 84L610 83L613 80L619 79L621 78L625 76L635 74L639 73L643 73L647 75L651 77L647 76L648 81L649 83L652 84L655 85L662 84L665 83L668 80L670 78L671 75L672 71L674 71L679 71L681 70L684 67L687 64L690 60L691 56L690 61L687 65L683 70L686 71L688 72L693 71L694 67L694 63L694 59L693 55L691 51L691 46L690 40L690 32L691 27L694 25L696 23L697 20L697 18L702 10L706 9L711 8L716 6L718 8L725 14L726 16L729 21L735 24L740 23L742 22L746 19L748 17L748 8L747 5L747 2L749 -2L750 -6L750 -8L748 -9L746 -8L743 -6L742 -7L737 -8L736 -10L734 -13L735 -15L733 -15L738 -15L743 -15L748 -15L751 -15L757 -15L766 -15L769 -15L772 -15L784 -15L787 -15L791 -15L799 -15L808 -15L811 -15L816 -15L819 -15L823 -15L827 -15L830 -15L839 -15L847 -15L843 -15L840 -15L837 -15L834 -15L829 -15L824 -15L821 -15L819 -15L822 -15L813 -15L807 -15L802 -15L797 -15L794 -15L788 -15L785 -15L782 -15L779 -15L777 -15L773 -15L770 -15L766 -15L763 -15L758 -15L752 -15L749 -15L742 -15L737 -15L732 -15L727 -15L724 -15L727 -15L724 -15L721 -15L718 -15L715 -15L711 -15L706 -15L702 -15L699 -15L696 -15L698 -15L694 -15L691 -15L698 -15L701 -15L705 -15L709 -15L712 -15L716 -15L720 -15L724 -15L728 -15L733 -15L735 -15L739 -15L742 -15L746 -15L749 -15L753 -15L758 -15L761 -15L764 -15L756 -15L753 -15L748 -15L745 -15L740 -15L736 -15L731 -15L728 -15L723 -15L720 -15L716 -15L713 -15L708 -15L705 -15L701 -15L699 -15L695 -15L692 -15L695 -15L699 -15L694 -15L690 -15L686 -15L680 -15L676 -15L671 -15L668 -15L664 -15L660 -15L656 -15L652 -15L648 -15L645 -15L642 -15L639 -15L636 -15L633 -15L629 -15L626 -15L623 -15L627 -15L630 -15L633 -15L637 -15L641 -15L645 -15L648 -15L651 -15L655 -15L650 -15L645 -15L642 -15L637 -15L640 -15L644 -15L647 -15L643 -15L640 -15L635 -15L632 -15L629 -15L622 -15L614 -15L609 -15L612 -14L615 -14L619 -11L615 -10L616 -7L617 -5L615 2L613 4L614 8L615 12L612 17L612 20L611 25L610 28L609 30L607 33L606 35L603 41L600 43L599 43L595 42L592 43L587 42L582 43L582 46L579 45L576 47L573 49L572 53L574 55L575 57L572 60L566 60L557 62L550 60L551 57L551 54L551 51L549 49L545 43L543 41L547 41L547 38L546 36L549 36L550 32L547 31L544 27L542 25L537 18L535 13L533 11L533 9L530 7L529 1L527 0L525 -3L525 -8L523 -9L522 -11L521 -15L524 -15L520 -15L516 -15L513 -15L509 -15L504 -15L501 -15L497 -15L494 -15L488 -15L482 -13L475 -7L471 -5L468 -3L463 -2L456 0L452 -1L448 -1L447 -2L445 -4L444 -2L441 -2L443 -5L440 -6L432 -9L431 -10L426 -12L424 -14L429 -15L433 -15L437 -15L433 -15L429 -15L432 -15L436 -15L431 -15L428 -15L425 -15L422 -15L417 -15L421 -15L424 -15L427 -15L431 -15L435 -15L432 -15L428 -15L431 -15L437 -15L440 -15L443 -15L447 -15L437 -15L434 -15L430 -15L428 -15L423 -15L420 -15L417 -15L420 -15L426 -15L421 -15L417 -15L423 -15L418 -15L415 -15L419 -15L423 -15L431 -15L436 -15L442 -15L444 -15L448 -15L458 -15L454 -15L451 -15L447 -15L442 -15L440 -15L432 -15L425 -15L422 -15L416 -15L418 -15L416 -15L413 -15L416 -15L422 -15L427 -15L431 -15L439 -15L444 -15L438 -15L433 -15L425 -15L422 -15L418 -15L415 -15L419 -15L422 -15L426 -15L429 -15L432 -15L441 -15L436 -15L439 -15L442 -15L448 -15L453 -15L457 -15L460 -15L462 -15L467 -15L455 -15L452 -15L449 -15L444 -15L447 -15L455 -15L458 -15L461 -15L467 -15L471 -15L476 -15L471 -15L468 -15L476 -15L472 -15L475 -15L480 -15L485 -15L488 -15L492 -15L495 -15L498 -15L501 -15L506 -15L510 -15L513 -15L516 -15L519 -15L524 -15L521 -15L525 -15L523 -15L519 -15L516 -15L506 -15L501 -15L498 -15L494 -15L498 -15L504 -15L510 -15L514 -15L519 -15L523 -15L526 -15L522 -15L526 -15L537 -15L543 -15L547 -15L550 -15L547 -15L543 -15L540 -15L537 -15L540 -15L545 -15L549 -15L551 -15L548 -15L558 -15L563 -15L568 -15L563 -15L560 -15L554 -15L557 -15L561 -15L565 -15L568 -15L564 -15L567 -15L571 -15L575 -15L579 -15L582 -15L593 -15L583 -15L579 -15L582 -15L586 -15L588 -15L591 -15L594 -15L598 -15L595 -15L590 -15L587 -15L584 -15L587 -15L591 -15L595 -15L592 -15L598 -15L601 -15L604 -15L608 -15L614 -15L618 -15L622 -15L626 -15L630 -15L624 -15L614 -15L619 -15L623 -15L627 -15L630 -15L633 -15L640 -15L642 -15L646 -15L649 -15L653 -15L649 -15L653 -15L656 -15L659 -15L667 -15L670 -15L674 -15L676 -15L679 -15L673 -15L676 -15L681 -15L685 -15L682 -15L687 -15L690 -15L694 -15L697 -15L700 -15L703 -15L706 -15L700 -15L697 -15L703 -15L707 -15L711 -15L714 -15L719 -15L722 -15L725 -15L729 -15L736 -15L740 -15L746 -15L749 -15L753 -15L756 -15L759 -15L763 -15L766 -15L770 -15L767 -15L763 -15L759 -15L762 -15L766 -15L776 -15L780 -15L785 -15L787 -15L793 -15L796 -15L798 -15L803 -15L798 -15L803 -15L807 -15L813 -15L817 -15L810 -15L814 -15L818 -15L821 -15L825 -15L829 -15L833 -15L839 -15L841 -15L844 -15L849 -15L852 -15L855 -15L861 -15L853 -15L849 -15L844 -15L824 -15L838 -15L841 -15L845 -15L848 -15L851 -15L855 -15L860 -15L863 -15L870 -15L874 -15L877 -15L880 -15L886 -15L889 -15L896 -15L892 -15L882 -15L885 -15L890 -15L895 -15L901 -15L904 -15L900 -15L904 -15L907 -15L918 -15L929 -15L934 -15L946 -15L959 -15L978 -15L989 -15L994 -15L997 -15L1010 -15L1014 -15L1005 -15L994 -15L990 -15L981 -15L976 -15L971 -15L965 -15L962 -15L955 -15L940 -15L928 -15L924 -15L921 -15L916 -15L912 -15L907 -15L899 -15L894 -15L886 -15L877 -15L883 -15L888 -15L891 -15L894 -15L900 -15L904 -15L908 -15L905 -15L916 -15L921 -15L926 -15L921 -15L925 -15L928 -15L932 -15L936 -15L942 -15L945 -15L951 -15L953 -15L961 -15L965 -15L972 -15L976 -15L982 -15L978 -15L973 -15L969 -15L962 -15L958 -15L962 -15L966 -15L975 -15L983 -15L987 -15L990 -15L993 -15L1001 -15L1010 -15L1013 -15L-15 -15ZM624 345L615 345L613 345L610 343L612 343L615 343L622 345L624 345ZM617 342L614 342L612 341L611 339L614 339L618 340L617 342ZM880 274L882 275L879 275L874 273L872 272L871 270L872 271L880 274ZM808 512L805 511L806 509L805 506L807 504L809 502L813 501L813 506L812 507L810 509L808 512ZM768 488L765 488L765 486L768 483L769 486ZM790 468L792 469L794 471L790 472L788 471L786 470L789 468ZM759 470L755 468L754 466L755 464L756 466L758 467L759 470ZM777 459L776 460L774 458L776 456L773 452L776 450L778 451L779 457L777 459ZM783 433L785 437L786 440L784 441L779 440L780 437L777 439L774 438L774 434L777 434L779 432L782 432ZM766 418L765 420L764 422L763 420L762 422L760 421L759 418L763 417L765 417ZM755 403L753 404L750 403L751 400L754 399L755 401ZM31 583L34 584L36 584L38 585L37 588L34 588L32 586L30 584ZM46 687L45 692L43 695L40 696L38 693L37 689L39 687L42 687L46 683L50 683L46 687ZM91 675L90 676L89 673L92 670L95 668L95 673L91 675ZM83 692L80 695L78 694L80 693L82 691L84 687L86 682L87 679L89 680L89 687L87 690L83 692ZM62 693L62 696L62 699L59 702L57 701L55 699L57 695L57 692L61 693ZM20 685L17 678L18 676L22 678L22 682L20 685ZM516 563L514 563L513 560L516 559L518 561L516 563ZM252 89L248 91L245 91L247 88L250 84L252 84L253 87L252 89ZM240 59L237 59L235 55L236 53L238 54L240 56L240 59ZM228 38L221 40L218 39L221 38L222 35L219 34L221 31L224 32L225 34L228 35L228 38ZM222 48L223 51L223 53L220 56L219 53L216 53L216 51L218 49L220 49ZM255 109L258 109L255 111L252 113L250 112L249 110L249 107L253 106L255 109ZM221 -8L218 -4L217 -3L215 -2L217 -2L214 1L210 4L208 5L205 4L208 3L209 2L207 1L206 -2L205 -4L208 -5L210 -5L211 -7L215 -9L219 -11L221 -10ZM222 11L221 14L222 16L226 17L229 17L228 20L226 22L224 19L221 19L219 19L217 16L212 15L211 13L213 12L218 9L219 8L221 10ZM203 7L205 9L204 11L198 9L200 8L203 7ZM203 21L200 20L200 18L200 14L202 15L203 20ZM613 40L611 41L610 35L614 26L618 21L620 17L621 15L622 18L619 24L618 27L613 40ZM588 69L584 69L581 67L581 64L588 66L588 69ZM564 84L562 85L559 87L555 85L555 81L556 78L558 77L560 78L563 79L562 81L564 84ZM523 72L527 74L530 74L530 77L527 77L525 78L518 75L518 72L522 71L523 72ZM513 75L511 74L512 72L515 68L516 66L513 74ZM309 170L307 171L305 172L301 170L304 169L308 169ZM402 421L396 419L394 418L398 416L400 417L402 420ZM353 443L349 444L350 441L351 439L355 438L356 440L353 442ZM583 302L580 302L578 301L577 299L578 298L579 296L581 300L583 302ZM589 317L587 316L585 314L582 309L584 310L586 312L588 315L590 317ZM577 310L576 307L574 304L575 301L574 298L575 300L577 302L577 308ZM683 455L683 458L686 461L683 461L681 460L678 460L679 456L682 455ZM688 469L690 471L687 472L685 470L683 468L684 466L686 467L688 469ZM684 450L682 450L683 446L684 444L685 449ZM674 431L670 430L669 427L666 424L667 422L670 422L671 423L670 425L671 429L673 431Z", "mu": "M80.6 113.9L54.6 120.2L26.6 118.0L15.8 106.5L13.6 101.7L23.0 97.3L22.2 82.8L27.3 59.5L33.0 49.9L47.4 41.4L53.2 22.5L65.4 9.9L81.3 8.4L97.1 31.7L108.6 56.2L106.5 80.2L95.0 89.5L91.4 103.6L80.6 113.9Z", "hi": "M62.0 9.4L64.8 10.0L66.1 9.5L67.1 9.0L67.8 7.6L68.7 6.2L69.9 5.5L71.3 5.1L74.0 5.1L77.8 6.3L78.9 6.2L82.5 5.2L85.4 4.6L88.3 5.3L89.4 6.2L91.8 7.6L92.9 8.0L96.6 8.0L97.6 8.1L100.7 10.5L103.2 11.4L104.8 11.5L107.5 10.6L108.8 10.6L110.3 12.6L110.7 15.5L111.9 18.2L114.0 19.8L123.7 19.1L125.8 20.5L125.1 21.7L123.7 22.3L119.1 22.0L117.1 22.2L116.7 23.3L116.7 24.4L119.4 24.6L122.0 25.1L124.7 26.0L127.5 26.5L130.5 26.9L133.5 27.5L138.7 29.6L144.2 34.3L145.8 35.4L146.8 36.9L146.3 38.7L144.2 41.7L143.1 42.6L141.5 43.2L140.4 44.5L139.3 46.6L138.6 46.7L137.8 46.6L136.5 45.4L135.5 43.6L132.8 42.0L129.6 42.2L124.8 41.1L122.0 41.7L119.1 41.7L116.1 41.2L113.2 41.1L110.2 41.7L107.4 42.8L106.4 43.5L104.5 45.2L103.5 45.8L96.6 46.7L94.5 45.4L92.7 43.7L90.0 43.5L86.1 44.8L83.7 45.3L82.7 45.9L82.5 46.5L82.5 48.9L81.9 50.3L78.1 55.8L76.0 59.6L75.1 60.8L74.1 61.1L72.2 58.9L71.0 58.0L69.6 57.7L69.0 56.5L69.0 54.8L68.6 53.2L67.7 51.9L66.4 51.1L64.4 49.1L62.2 47.5L60.9 46.8L59.5 46.4L49.2 46.6L48.0 46.9L47.0 47.4L46.1 47.7L43.2 48.2L40.4 48.3L33.7 46.9L31.1 46.3L28.5 45.8L25.4 46.0L22.4 46.4L20.0 47.3L18.2 49.1L17.8 50.6L16.7 51.0L14.3 48.5L12.0 46.7L9.5 45.4L4.3 43.5L3.2 42.3L2.8 40.9L5.0 36.6L7.4 35.8L8.7 35.6L11.7 36.1L14.6 37.1L17.3 37.8L21.4 38.0L23.7 39.1L39.4 40.7L42.4 41.3L43.6 41.1L44.6 40.4L45.4 39.3L46.5 38.4L51.2 38.2L52.1 37.8L52.8 36.6L52.8 35.3L50.0 33.6L45.7 29.9L41.9 25.5L43.6 24.0L42.9 21.3L43.6 18.8L44.4 16.4L40.7 14.2L36.2 12.1L30.1 11.5L28.2 10.9L27.2 9.4L28.1 7.3L30.1 6.1L32.4 5.4L34.7 4.9L40.4 4.3L46.0 4.9L50.8 7.1L55.8 8.8L62.0 9.4ZM42.1 32.8L41.6 34.5L35.7 32.4L30.8 29.8L31.0 28.4L33.5 28.1L35.9 29.0L39.4 30.7L42.1 32.8ZM45.4 1.5L46.4 2.1L45.9 2.8L43.6 2.4L41.1 1.6L40.4 1.8L38.4 0.9L39.7 0.3L41.0 0.2L42.4 0.2L45.4 1.5Z"};
+
 
 /* ---------- en-tête ---------- */
 const nav=$('#nav');
 const hdr=()=>nav.classList.toggle('solid',scrollY>40);
 addEventListener('scroll',hdr,{passive:true});hdr();
 const mnu=$('#mnu'),mn=$('#mn');
-const menu=on=>{mnu.classList.toggle('on',on);mnu.setAttribute('aria-hidden',!on);mn.setAttribute('aria-expanded',on);nav.classList.toggle('mo',on);document.documentElement.style.overflow=on?'hidden':'';window.lenis&&(on?lenis.stop():lenis.start())};
+const lockScroll=on=>{document.documentElement.style.overflow=on?'hidden':'';window.lenis&&(on?lenis.stop():lenis.start())};
+const menu=on=>{mnu.classList.toggle('on',on);mnu.setAttribute('aria-hidden',!on);mn.setAttribute('aria-expanded',on);nav.classList.toggle('mo',on);lockScroll(on)};
 mn.onclick=()=>menu(!mnu.classList.contains('on'));
 const goto=sel=>{const el=$(sel);if(!el)return;if(document.body.classList.contains('v-esp')){location.hash='top';setTimeout(()=>goto(sel),80);return}
+  if(HT.open)HT.close(true);
   window.lenis?window.lenis.scrollTo(el,{offset:-64,duration:1.5}):el.scrollIntoView({behavior:RM?'auto':'smooth'})};
 
+/* ---------- recherche globale (en-tête) ---------- */
+const sq=$('#sq'),sqi=$('#sq-i'),sqr=$('#sq-r');let sqAct=-1,sqLast=null;
+const sqRow=(k,ico,t,s,r,data)=>`<a role="option" class="sqo" href="${data.href||'#'}" data-k="${k}" ${Object.entries(data).filter(([a])=>a!=='href').map(([a,v])=>`data-${a}="${esc(v)}"`).join(' ')}>${ico}<span><b>${t}</b><small>${s}</small></span>${r?`<em>${r}</em>`:''}</a>`;
+const hiTxt=(t,q)=>{const T=toks(q);if(!T.length)return esc(t);let s=esc(t);const n=nz(t);/* surligne le premier jeton */const i=n.indexOf(T[0]);return i<0?s:esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+T[0].length))+'</mark>'+esc(t.slice(i+T[0].length))};
+function sqDraw(){const q=sqi.value;let h='';
+  if(!q.trim()){
+    h+=`<p class="sqg">Envies</p><div class="sqe">${ENV.slice(1).map(e=>`<button type="button" class="sqo chip" role="option" data-k="env" data-v="${e[0]}">${esc(e[1])}<sup>${OF.filter(o=>hasEnv(o,e[0])).length}</sup></button>`).join('')}</div>`;
+    h+=`<p class="sqg">Destinations</p>`+dkeys().filter(k=>OF.some(o=>o.dest===k)).slice(0,6).map(k=>sqRow('dest',`<span class="sqt">${pic((A.DEST[k]||{}).img,'')}</span>`,esc(DN(k)),esc(grp(k)),pl(OF.filter(o=>o.dest===k).length,'séjour'),{v:k})).join('');
+    h+=`<p class="sqg">Offres spéciales</p>`+OF.filter(o=>o.special).slice(0,4).map(o=>sqRow('hotel',`<span class="sqt">${pic(o.img,'')}</span>`,esc(o.name),esc(locOf(o)),`dès ${n0(o.price)} €`,{v:o.id,href:'#hotel-'+o.id})).join('');
+    $('#sq-n').textContent=pl(OF.length,'séjour')+' en ligne';
+  }else{const R=suggest(q);
+    if(R.H.length)h+=`<p class="sqg">Hôtels</p>`+R.H.map(o=>sqRow('hotel',`<span class="sqt">${pic(o.img,'')}</span>`,hiTxt(o.name,q),esc(locOf(o))+' · '+pl(+o.nights,'nuit'),`dès ${n0(o.price)} €`,{v:o.id,href:'#hotel-'+o.id})).join('');
+    if(R.D.length||R.C.length)h+=`<p class="sqg">Destinations</p>`+R.C.map(c=>sqRow('country',`<span class="sqt ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.2 2.2 12.8 0 15M10 2.5c-2.2 2.2-2.2 12.8 0 15"/></svg></span>`,hiTxt(c,q),'Toutes les destinations',pl(OF.filter(o=>grp(o.dest)===c).length,'séjour'),{v:c})).join('')+R.D.map(d=>sqRow('dest',`<span class="sqt">${pic((A.DEST[d.k]||{}).img,'')}</span>`,hiTxt(DN(d.k),q),esc(grp(d.k)),d.n?pl(d.n,'séjour'):'Sur mesure',{v:d.k})).join('');
+    if(R.E.length)h+=`<p class="sqg">Envies</p>`+R.E.map(e=>sqRow('env',`<span class="sqt ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M10 17s-6-3.7-7.5-7.3C1.4 7 3 4 5.8 4c1.6 0 2.9.8 4.2 2.4C11.3 4.8 12.6 4 14.2 4 17 4 18.6 7 17.5 9.7 16 13.3 10 17 10 17z"/></svg></span>`,hiTxt(e[1],q),'Envie',pl(OF.filter(o=>hasEnv(o,e[0])).length,'séjour'),{v:e[0]})).join('');
+    h+=R.total?sqRow('all',`<span class="sqt ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg></span>`,`Voir les ${pl(R.total,'séjour')} pour « ${esc(q.trim())} »`,'Dans le catalogue complet','',{v:q}):`<div class="sq0"><b>Aucun séjour pour « ${esc(q.trim())} »</b><p>Essayez un pays, une région ou un nom d'hôtel. Ou confiez-nous l'idée : nous composons aussi sur mesure.</p><a class="lk" href="#mesure" data-k="mesure">Demander un devis express ${AR}</a></div>`;
+    $('#sq-n').textContent=pl(R.total,'résultat');}
+  sqr.innerHTML=h;sqAct=-1;$('#sq-q').innerHTML='';}
+const sqOpts=()=>$$('.sqo',sqr);
+const sqHi=i=>{const L=sqOpts();if(!L.length)return;sqAct=(i+L.length)%L.length;L.forEach((x,k)=>{x.classList.toggle('on',k===sqAct);x.id='sq-o'+k});sqi.setAttribute('aria-activedescendant','sq-o'+sqAct);L[sqAct].scrollIntoView({block:'nearest'})};
+function sqOpen(q=''){sqLast=document.activeElement;if(mnu.classList.contains('on'))menu(false);sq.hidden=false;sqi.value=q;sqDraw();lockScroll(true);requestAnimationFrame(()=>{sq.classList.add('on');sqi.focus()});
+  if(ON){G.fromTo('#sq .sqp',{y:-30,opacity:0},{y:0,opacity:1,duration:.6,ease:'expo.out'});G.fromTo('#sq .sqr>*',{opacity:0,y:10},{opacity:1,y:0,duration:.5,stagger:.02,delay:.1,ease:'power3.out'})}}
+function sqClose(){sq.classList.remove('on');sq.hidden=true;if(!HT.open)lockScroll(false);sqLast&&sqLast.focus&&sqLast.focus({preventScroll:true})}
+function sqGo(el){const k=el.dataset.k,v=el.dataset.v;sqClose();
+  if(k==='hotel')return openHotel(v);
+  if(k==='dest')return applyF({dest:'d:'+v},true);
+  if(k==='country')return applyF({dest:'c:'+v},true);
+  if(k==='env')return applyF({env:v},true);
+  if(k==='all')return applyF({q:v},true);
+  if(k==='mesure')return goto('#mesure')}
+$('#nsr').onclick=()=>sqOpen();$$('[data-sr]').forEach(b=>b.onclick=()=>sqOpen());
+sqi.addEventListener('input',()=>{sqDraw()});
+sqi.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();sqHi(sqAct+1)}else if(e.key==='ArrowUp'){e.preventDefault();sqHi(sqAct-1)}
+  else if(e.key==='Enter'){e.preventDefault();const L=sqOpts();if(sqAct>=0&&L[sqAct])sqGo(L[sqAct]);else if(sqi.value.trim()){sqClose();applyF({q:sqi.value.trim()},true)}}
+  else if(e.key==='Escape'){e.preventDefault();sqClose()}});
+sq.addEventListener('click',e=>{if(e.target.closest('[data-x]'))return sqClose();const o=e.target.closest('.sqo,[data-k=mesure]');if(o){e.preventDefault();sqGo(o)}});
+sq.addEventListener('keydown',e=>{if(e.key==='Escape')sqClose()});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.activeElement.isContentEditable&&sq.hidden&&!document.querySelector('.ov.on')){e.preventDefault();sqOpen()}});
+
 /* ---------- recherche du hero ---------- */
-$('#f-dest').innerHTML=DORD.map(k=>{const D=A.DEST[k];return `<option value="${k}">${esc(D.n)}${D.country&&D.country!==D.n&&D.country!=='Maurice'?', '+esc(D.country):''}</option>`}).join('');
+const fq=$('#f-q'),fql=$('#f-ql');let fqAct=-1;
+const envSel=Sel($('#f-env'),{opts:ENV.map(e=>({v:e[0],l:e[1]})),value:'',change(v){H.env=v;$('#f-es').textContent=v?pl(OF.filter(o=>hasEnv(o,v)).length,'séjour'):'Golf, spa, plage…'}});
+function fqDraw(){const q=fq.value,R=q.trim()?suggest(q,{h:4,d:6,e:0}):{H:[],D:dkeys().map(k=>({k,n:OF.filter(o=>o.dest===k).length})).filter(d=>d.n),C:[]};
+  let h='',g=null;
+  if(!q.trim()){h+='<div class="pg">Toutes nos destinations</div>'+R.D.map(d=>{const c=grp(d.k),hd=c!==g?`<div class="pc">${esc(c)}</div>`:'';g=c;return hd+`<div role="option" class="po" data-t="d" data-v="${d.k}"><span><b>${esc(DN(d.k))}</b></span><em>${d.n}</em></div>`}).join('')}
+  else{if(R.C.length||R.D.length)h+='<div class="pg">Destinations</div>'+R.C.map(c=>`<div role="option" class="po" data-t="c" data-v="${esc(c)}"><span><b>${hiTxt(c,q)}</b><small>Toutes les régions</small></span><em>${OF.filter(o=>grp(o.dest)===c).length}</em></div>`).join('')+R.D.map(d=>`<div role="option" class="po" data-t="d" data-v="${d.k}"><span><b>${hiTxt(DN(d.k),q)}</b><small>${esc(grp(d.k))}</small></span><em>${d.n}</em></div>`).join('');
+    if(R.H.length)h+='<div class="pg">Hôtels</div>'+R.H.map(o=>`<div role="option" class="po ph" data-t="h" data-v="${o.id}"><span class="pt">${pic(o.img,'')}</span><span><b>${hiTxt(o.name,q)}</b><small>${esc(locOf(o))}</small></span><em>${n0(o.price)} €</em></div>`).join('');
+    if(!h)h=`<div class="pz0">Aucune destination pour « ${esc(q)} ». Lancez la recherche : nous chercherons dans tous les séjours.</div>`}
+  fql.innerHTML=h;fqAct=-1;$$('.po',fql).forEach((x,i)=>x.id='f-qo'+i)}
+const fqShow=on=>{fql.hidden=!on;fq.setAttribute('aria-expanded',on);fq.closest('.ff').classList.toggle('op',on);if(on){SELS.forEach(s=>s.close());fqDraw();if(ON)G.fromTo(fql,{opacity:0,y:-8},{opacity:1,y:0,duration:.35,ease:'power3.out'})}};
+const fqHi=i=>{const L=$$('.po',fql);if(!L.length)return;fqAct=(i+L.length)%L.length;L.forEach((x,k)=>x.classList.toggle('on',k===fqAct));fq.setAttribute('aria-activedescendant',L[fqAct].id);L[fqAct].scrollIntoView({block:'nearest'})};
+function fqPick(el){const t=el.dataset.t,v=el.dataset.v;fqShow(false);
+  if(t==='h'){openHotel(v);return}
+  H.where={t,v};fq.value=t==='d'?DN(v):v;$('#f-qc').hidden=false;
+  const n=OF.filter(o=>t==='d'?o.dest===v:grp(o.dest)===v).length;$('#f-qs').textContent=n?pl(n,'séjour')+' disponible'+(n>1?'s':''):'Composé sur mesure';
+  if(t==='d'){S.dest=v;H.dest=v}}
+fq.addEventListener('focus',()=>fqShow(true));
+fq.addEventListener('input',()=>{H.where=null;$('#f-qc').hidden=!fq.value;$('#f-qs').textContent=fq.value?'Appuyez sur Entrée pour chercher':'Toutes destinations';if(fql.hidden)fqShow(true);else fqDraw()});
+fq.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(fql.hidden)fqShow(true);fqHi(fqAct+1)}else if(e.key==='ArrowUp'){e.preventDefault();fqHi(fqAct-1)}
+  else if(e.key==='Enter'&&!fql.hidden&&fqAct>=0){e.preventDefault();fqPick($$('.po',fql)[fqAct])}else if(e.key==='Escape'){fqShow(false)}else if(e.key==='Tab')fqShow(false)});
+fql.addEventListener('pointerdown',e=>{const o=e.target.closest('.po');if(o){e.preventDefault();fqPick(o)}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.fq'))fqShow(false)});
+$('#f-qc').onclick=()=>{fq.value='';H.where=null;$('#f-qc').hidden=true;$('#f-qs').textContent='Toutes destinations';fq.focus()};
 const fd=$('#f-date');fd.min=minStart();
 function drawFind(){
-  $('#f-dest').value=H.dest;fd.value=H.start;
-  $('#f-dl').textContent=U.fmtDS(H.start);$('#f-dy').textContent=U.parse(H.start).getFullYear();
+  fd.value=H.start;$('#f-dl').textContent=U.fmtDS(H.start);$('#f-dy').textContent=U.parse(H.start).getFullYear();
   $('#f-n').textContent=pl(H.nuits,'nuit');$('#f-g').textContent=pl(H.g,'golfeur');
   $('#f-ret').textContent='Retour le '+U.fmtDS(endOf(H.start,H.nuits));
-  $$('#find [data-h]').forEach(b=>{const k=b.dataset.h,d=+b.dataset.d;b.disabled=k==='nuits'?(d<0?H.nuits<=2:H.nuits>=14):(d<0?H.g<=1:H.g>=40)});
-}
+  $$('#find [data-h]').forEach(b=>{const k=b.dataset.h,d=+b.dataset.d;b.disabled=k==='nuits'?(d<0?H.nuits<=2:H.nuits>=14):(d<0?H.g<=1:H.g>=40)});}
 drawFind();
 const picker=i=>{try{i.showPicker&&i.showPicker()}catch(e){}};
 fd.addEventListener('click',()=>picker(fd));
 fd.addEventListener('change',()=>{if(fd.value){H.start=fd.value<minStart()?minStart():fd.value}drawFind()});
-$('#f-dest').addEventListener('change',e=>{H.dest=e.target.value});
 $('#find').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h,d=+b.dataset.d;
   if(k==='nuits')H.nuits=clamp(H.nuits+d,2,14);else H.g=clamp(H.g+d,1,40);drawFind()});
-$('#find').addEventListener('submit',e=>{e.preventDefault();
-  Object.assign(S,{dest:H.dest,start:H.start,nuits:H.nuits,g:H.g});S.tours=Math.min(S.nuits,S.nuits>=7?5:S.nuits);
-  draw();goto('#mesure')});
+$('#find').addEventListener('submit',e=>{e.preventDefault();fqShow(false);
+  const w=H.where,q=!w&&fq.value.trim()?fq.value.trim():'';
+  Object.assign(S,{start:H.start,nuits:H.nuits,g:H.g});if(w&&w.t==='d')S.dest=w.v;S.tours=Math.min(S.nuits,S.nuits>=7?5:S.nuits);draw();
+  const b0={q,dest:w?(w.t==='d'?'d:':'c:')+w.v:'',env:H.env,dur:H.nuits<=4?'we':'',mon:H.start.slice(0,7)},T=[b0,{...b0,mon:''},{...b0,mon:'',dur:''},{...b0,mon:'',dur:'',env:''}];
+  let pk=b0;for(const t of T){Object.assign(F,{q:'',dest:'',env:'',bud:'',dur:'',mon:''},t);if(catList().length){pk=t;break}}
+  if(pk!==b0)setTimeout(()=>toast('Aucun séjour pour ces critères exacts : voici les plus proches.'),700);applyF(pk,true)});
 
-/* ---------- offres ---------- */
-const rail=$('#rail');let OF=[],cf='all';
-const locOf=o=>{const c=(A.DEST[o.dest]||{}).country||'',p=(o.place||'').trim();return p.includes(c)||!c?p.replace(/,\s*/g,' · '):`${p.split(',')[0]} · ${c}`};
-const card=o=>{const D=A.DEST[o.dest]||{};const spec=[pl(+o.nights||0,'nuit'),o.golf,o.board].filter(Boolean);
+/* ---------- cartes d'offre ---------- */
+const HEART='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20.5s-7.5-4.6-9.4-9.2C1.2 7.9 3.3 4.5 6.8 4.5c2 0 3.7 1 5.2 3 1.5-2 3.2-3 5.2-3 3.5 0 5.6 3.4 4.2 6.8C19.5 15.9 12 20.5 12 20.5z"/></svg>';
+const WISH=new Set((()=>{try{return JSON.parse(localStorage.getItem('age.wish')||'[]')}catch(e){return[]}})());
+const saveWish=()=>{try{localStorage.setItem('age.wish',JSON.stringify([...WISH]))}catch(e){}};
+const specOf=o=>[pl(+o.nights||0,'nuit'),o.golf,o.board].filter(Boolean);
+const card=o=>{const D=A.DEST[o.dest]||{};
   return `<article class="of" data-c="${esc(o.cat||'')}" data-id="${esc(o.id)}" tabindex="0" aria-label="${esc(o.name)}, ${esc(locOf(o))}, dès ${n0(o.price)} euros par personne">
-  <div class="ph"><img src="${esc(imgSrc(o.img))}" alt="${esc(o.name)}" draggable="false" loading="lazy">${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}
-  <button class="hrt" type="button" aria-pressed="false" aria-label="Ajouter ${esc(o.name)} à mes envies"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20.5s-7.5-4.6-9.4-9.2C1.2 7.9 3.300 4.500 6.800 4.500c2 0 3.700 1 5.200 3 1.500-2 3.200-3 5.200-3 3.500 0 5.600 3.400 4.200 6.800C19.500 15.900 12 20.500 12 20.500z"/></svg></button>
-  <span class="vw">Personnaliser et réserver ${AR}</span></div>
-  <div class="ob"><p class="loc">${esc(locOf(o))}</p><h3>${esc(o.name)}</h3><ul class="spec">${spec.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
-  ${o.description?`<p class="ds">${esc(o.description)}</p>`:''}
-  ${o.url?`<a class="hl" href="${esc(o.url)}" target="_blank" rel="noopener">Site de l'hôtel ${AX}</a>`:''}
-  <div class="pz"><div><small>Dès</small><b>${n0(o.price)} €<u>/ pers.</u></b></div><span>${o.to?'Jusqu\'au '+U.fmtD(o.to):''}${D.vol||o.flights?`<br>Vols inclus`:''}</span></div></div></article>`};
-function filt(){const cards=$$('.of',rail);cards.forEach(el=>el.hidden=!(cf==='all'||el.dataset.c===cf));pos()}
+  <div class="ph" data-n="${esc(o.name)}">${pic(o.img,o.name)}${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}
+  <button class="hrt" type="button" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter ${esc(o.name)} à mes envies">${HEART}</button>
+  <span class="vw">Voir l'offre ${AR}</span></div>
+  <div class="ob"><p class="loc">${esc(locOf(o))}${o.stars?`<span class="st">${STAR(o.stars)}</span>`:''}</p><h3>${esc(o.name)}</h3><ul class="spec">${specOf(o).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+  <div class="pz"><div><small>Dès</small><b>${n0(o.price)} €<u>/ pers.</u></b></div><span>${toOf(o)?'Jusqu\'au '+U.fmtD(toOf(o)):''}${D.vol||o.flights?`<br>Vols inclus`:''}</span></div></div></article>`};
+const ccard=o=>{const D=A.DEST[o.dest]||{};
+  return `<article class="cc" data-id="${esc(o.id)}" tabindex="0" aria-label="${esc(o.name)}, ${esc(locOf(o))}, dès ${n0(o.price)} euros par personne">
+  <div class="ph" data-n="${esc(o.name)}">${pic(o.img,o.name)}${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}<button class="hrt" type="button" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter ${esc(o.name)} à mes envies">${HEART}</button></div>
+  <div class="cb"><p class="loc">${esc(locOf(o))}${o.stars?`<span class="st">${STAR(o.stars)}</span>`:''}</p><h3>${esc(o.name)}</h3>
+  <ul class="spec">${specOf(o).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+  <div class="pz"><div><small>Dès</small><b>${n0(o.price)} €<u>/ pers.</u></b></div><span class="cv">${toOf(o)?`Jusqu'au ${U.fmtD(toOf(o))}`:''}${D.vol||o.flights?'<br>Vols inclus':''}</span></div>
+  <span class="cgo">Voir l'offre ${AR}</span></div></article>`};
+function wishClick(h){const id=h.closest('[data-id]').dataset.id,on=!WISH.has(id);on?WISH.add(id):WISH.delete(id);saveWish();$$(`[data-id="${id}"] .hrt`).forEach(x=>x.setAttribute('aria-pressed',on));toast(on?'Ajouté à vos envies.':'Retiré de vos envies.');if(ON)G.fromTo(h,{scale:.7},{scale:1,duration:.6,ease:'back.out(3)'})}
+document.addEventListener('click',e=>{const h=e.target.closest('.of .hrt,.cc .hrt,.sp .hrt');if(h){e.preventDefault();e.stopPropagation();wishClick(h);return}
+  const c=e.target.closest('.cc,.sp,.dpo,.hso');if(c&&c.dataset.id&&!e.target.closest('a[href]:not([href^="#hotel-"])')){e.preventDefault();openHotel(c.dataset.id)}},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.cc,.sp,.of')){e.preventDefault();openHotel(e.target.dataset.id)}});
+
+/* ---------- offres spéciales ---------- */
+function drawSpecial(){const L=OF.filter(o=>o.special).slice(0,5);const box=$('#spx');if(!L.length){box.innerHTML='';return}
+  box.innerHTML=L.slice(0,3).map((o,i)=>`<article class="sp sp${i}" data-id="${esc(o.id)}" tabindex="0" aria-label="Offre spéciale : ${esc(o.name)}, dès ${n0(o.price)} euros">
+   <div class="ph" data-n="${esc(o.name)}">${pic(o.img,o.name,i>0)}</div><div class="spg"></div>
+   <div class="spt"><span class="spk">${esc(o.tag||'Offre spéciale')}</span><p class="loc">${esc(locOf(o))}</p><h3>${esc(o.name)}</h3>
+   <p class="sps">${esc(specOf(o).join(' · '))}</p>
+   <div class="spb"><div><small>Dès</small><b>${n0(o.price)} €</b><u>par personne</u></div><span>${toOf(o)?'Valable jusqu\'au '+U.fmtD(toOf(o)):''}</span></div>
+   <span class="cgo">Découvrir l'offre ${AR}</span></div>
+   <button class="hrt" type="button" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter ${esc(o.name)} à mes envies">${HEART}</button></article>`).join('')}
+
+/* ---------- rail des offres du moment ---------- */
+const rail=$('#rail');let cf='all';
+const RF=[['all','Toutes'],['special','Offres spéciales'],...RUB.map(r=>[r[0],r[2]])];
+const inRail=(o,c)=>c==='all'||hasEnv(o,c);
+function filt(){const cards=$$('.of',rail);cards.forEach(el=>{const o=OF.find(x=>x.id===el.dataset.id);el.hidden=!(o&&inRail(o,cf))});pos()}
 function loadOF(){
   OF=A.st().offers.filter(o=>o.published);
-  rail.innerHTML=OF.length?OF.map(card).join(''):'<p class="oemp">Nos nouvelles offres arrivent très bientôt.</p>';
-  const cats=[...new Set(OF.map(o=>o.cat).filter(c=>CAT[c]))];if(cf!=='all'&&!cats.includes(cf))cf='all';
-  $('#flt').innerHTML=[['all','Toutes',OF.length],...cats.map(c=>[c,CAT[c],OF.filter(o=>o.cat===c).length])].map(c=>`<button class="chip" type="button" data-c="${c[0]}" aria-pressed="${c[0]===cf}">${esc(c[1])}<sup>${c[2]}</sup></button>`).join('');
-  $('#ft-o').innerHTML=[['all','Toutes les offres'],...cats.map(c=>[c,CAT[c]])].map(c=>`<li><a href="#offres" data-f="${c[0]}">${esc(c[1])}</a></li>`).join('');
-  filt();drawDest();
-}
+  const L=[...OF].sort((a,b)=>(b.special?1:0)-(a.special?1:0));
+  rail.innerHTML=L.length?L.map(card).join(''):'<p class="oemp">Nos nouvelles offres arrivent très bientôt.</p>';
+  $('#flt').innerHTML=RF.map(c=>[c[0],c[1],c[0]==='all'?OF.length:OF.filter(o=>hasEnv(o,c[0])).length]).filter(c=>c[2]||c[0]==='all').map(c=>`<button class="chip" type="button" data-c="${c[0]}" aria-pressed="${c[0]===cf}">${esc(c[1])}<sup>${c[2]}</sup></button>`).join('');
+  $('#o-all').innerHTML=`Voir les ${pl(OF.length,'séjour')} ${AR}`;
+  $('#ft-o').innerHTML=[['','Tous nos séjours'],['special','Offres spéciales'],...RUB.map(r=>[r[0],r[1]])].map(c=>`<li><a href="#cat" data-env="${c[0]}">${esc(c[1])}</a></li>`).join('');
+  filt();drawSpecial();drawRub();drawCat();drawDest();drawComposerDest();HT.open&&HT.render();}
 const vis=()=>$$('.of:not([hidden])',rail);
 const step=()=>{const v=vis();return v.length>1?v[1].offsetLeft-v[0].offsetLeft:(v[0]?v[0].offsetWidth:300)};
-function pos(){const v=vis(),max=rail.scrollWidth-rail.clientWidth,p=max>0?rail.scrollLeft/max:1;
+function pos(){const v=vis(),max=rail.scrollWidth-rail.clientWidth;
   const i=v.length?Math.min(v.length,Math.round(rail.scrollLeft/step())+1):0;
   $('#o-ct').innerHTML=`<b>${String(i).padStart(2,'0')}</b> / ${String(v.length).padStart(2,'0')}`;
-  $('#o-pg').style.transform=`scaleX(${v.length?Math.max(.08,Math.min(1,(i)/v.length)):0})`;if(max<=0)$('#o-pg').style.transform='scaleX(1)';}
+  $('#o-pg').style.transform=`scaleX(${v.length?Math.max(.08,Math.min(1,i/v.length)):0})`;if(max<=0)$('#o-pg').style.transform='scaleX(1)';}
 rail.addEventListener('scroll',()=>requestAnimationFrame(pos),{passive:true});addEventListener('resize',pos);
 $('#flt').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cf=b.dataset.c;$$('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));rail.scrollTo({left:0});filt();
-  if(ON)G.fromTo(vis(),{opacity:0,y:30},{opacity:1,y:0,duration:.8,stagger:.06,ease:'expo.out',overwrite:true})});
+  if(ON)G.fromTo(vis().slice(0,6),{opacity:0,y:30},{opacity:1,y:0,duration:.8,stagger:.06,ease:'expo.out',overwrite:true})});
 $('#nx').onclick=()=>rail.scrollBy({left:step(),behavior:'smooth'});$('#pv').onclick=()=>rail.scrollBy({left:-step(),behavior:'smooth'});
-const openOffer=id=>{const o=A.st().offers.find(x=>x.id===id);if(o)window.BK.open({dest:o.dest,hotel:o.name,img:o.img,offerId:o.id,nights:o.nights,tours:Math.min(o.nights,parseInt(o.golf)||5),std:'5',basePP:o.nights===3?o.price*7/3*.62:o.price,board:o.board,pax:{g:2,n:0},opts:{transfer:1}})};
-rail.addEventListener('click',e=>{const h=e.target.closest('.hrt');
-  if(h){const on=h.getAttribute('aria-pressed')!=='true';h.setAttribute('aria-pressed',on);toast(on?'Ajouté à vos envies.':'Retiré de vos envies.');if(ON)G.fromTo(h,{scale:.7},{scale:1,duration:.6,ease:'back.out(3)'});return}
-  if(e.target.closest('a.hl')||rail.classList.contains('drag'))return;const a=e.target.closest('.of');if(a)openOffer(a.dataset.id)});
-rail.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('of')){e.preventDefault();openOffer(e.target.dataset.id)}});
+rail.addEventListener('click',e=>{if(e.target.closest('.hrt')||rail.classList.contains('drag'))return;const a=e.target.closest('.of');if(a)openHotel(a.dataset.id)});
 {let down=false,sx=0,sl=0,vx=0,lx=0,raf;
  rail.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.target.closest('button,a'))return;down=true;sx=lx=e.clientX;sl=rail.scrollLeft;cancelAnimationFrame(raf)});
  addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(Math.abs(dx)>5)rail.classList.add('drag');rail.scrollLeft=sl-dx;vx=e.clientX-lx;lx=e.clientX});
  addEventListener('pointerup',()=>{if(!down)return;down=false;const glide=()=>{vx*=.93;rail.scrollLeft-=vx;if(Math.abs(vx)>.5)raf=requestAnimationFrame(glide);else setTimeout(()=>rail.classList.remove('drag'),0)};glide()})}
 
-/* ---------- destinations ---------- */
-const dli=$('#dli'),dfig=$('#dfig');let dOn='algarve';
-dfig.insertAdjacentHTML('afterbegin',DORD.map(k=>`<img src="img/${DX[k][0]}.webp" alt="" data-d="${k}" loading="lazy">`).join(''));
+/* ---------- rubriques ---------- */
+function drawRub(){$('#rbg').innerHTML=RUB.map((r,i)=>{const L=OF.filter(o=>hasEnv(o,r[0])),min=L.length?Math.min(...L.map(o=>o.price)):0;
+  return `<button type="button" class="rb" data-env="${r[0]}"><span class="ph" data-n="${esc(r[1])}">${pic(r[4],'')}</span><span class="rbt"><small>${String(i+1).padStart(2,'0')} · ${pl(L.length,'séjour')}</small><b>${esc(r[1]).replace(/(\S+)$/,'<em>$1</em>')}</b><span>${esc(r[3])}</span><i>${min?`Dès ${n0(min)} €`:'Sur mesure'} ${AR}</i></span></button>`}).join('')}
+$('#rbg').addEventListener('click',e=>{const b=e.target.closest('.rb');if(b)applyF({env:b.dataset.env},true)});
+
+/* ---------- catalogue complet ---------- */
+const PG=9;let shown=PG;
+const months=()=>{const t=U.today(),L=[['','Toutes les dates']];for(let i=0;i<14;i++){const d=new Date(t.getFullYear(),t.getMonth()+i,1);L.push([`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,`${MOL[d.getMonth()].replace(/^./,c=>c.toUpperCase())} ${d.getFullYear()}`])}return L};
+const validIn=(o,m)=>{if(!m)return true;const [y,mo]=m.split('-').map(Number),a=`${m}-01`,b=U.iso(new Date(y,mo,0,12));return(!o.from||o.from<=b)&&(!toOf(o)||toOf(o)>=a)};
+const budIn=(o,b)=>{if(!b)return true;const [x,y]=b.split('-').map(Number);return o.price>=x&&o.price<y};
+const durIn=(o,d)=>!d||(d==='we'?+o.nights<=4:+o.nights>4);
+const destIn=(o,d)=>!d||(d.startsWith('c:')?grp(o.dest)===d.slice(2):o.dest===d.slice(2));
+const catList=(ex)=>OF.filter(o=>(ex==='q'||match(o,F.q))&&(ex==='dest'||destIn(o,F.dest))&&(ex==='env'||hasEnv(o,F.env))&&(ex==='bud'||budIn(o,F.bud))&&(ex==='dur'||durIn(o,F.dur))&&(ex==='mon'||validIn(o,F.mon)));
+const sorters={rec:(a,b)=>(b.special?1:0)-(a.special?1:0)||(F.q?score(a,F.q)-score(b,F.q):0),pa:(a,b)=>a.price-b.price,pd:(a,b)=>b.price-a.price,fin:(a,b)=>(toOf(a)||'9').localeCompare(toOf(b)||'9'),nm:(a,b)=>a.name.localeCompare(b.name,'fr')};
+const cs={};
+function catSelects(){
+  const base=catList('dest'),cnt=f=>base.filter(f).length,L=[{v:'',l:'Toutes les destinations',n:base.length}];
+  const cs_=[...new Set(dkeys().map(grp))];
+  cs_.forEach(c=>{const ks=dkeys().filter(k=>grp(k)===c&&OF.some(o=>o.dest===k));if(!ks.length)return;if(ks.length>1)L.push({v:'c:'+c,l:c==='Océan Indien'?'Océan Indien':'Tout '+(/^[AEIOUÉ]/.test(c)?'l\'':'le ')+c.replace(/^(.)/,m=>m),short:c,g:c,n:cnt(o=>grp(o.dest)===c),s:'Toutes les régions'});ks.forEach(k=>L.push({v:'d:'+k,l:DN(k),g:c,n:cnt(o=>o.dest===k)}))});
+  /* libellés pays : « Tout le Portugal » etc. */
+  L.forEach(x=>{if(x.v.startsWith('c:')){const c=x.v.slice(2);x.l=({Espagne:'Toute l\'Espagne',Italie:'Toute l\'Italie',France:'Toute la France',Portugal:'Tout le Portugal',Irlande:'Toute l\'Irlande',Grèce:'Toute la Grèce'})[c]||c}});
+  cs.dest.opts(L);cs.dest.set(F.dest);
+  const be=catList('env');cs.env.opts(ENV.map(e=>({v:e[0],l:e[1],n:e[0]?be.filter(o=>hasEnv(o,e[0])).length:be.length})));cs.env.set(F.env);
+  const bb=catList('bud');cs.bud.opts(BUD.map(b=>({v:b[0],l:b[1],n:b[0]?bb.filter(o=>budIn(o,b[0])).length:bb.length})));cs.bud.set(F.bud);
+  const bd=catList('dur');cs.dur.opts(DUR.map(d=>({v:d[0],l:d[1],n:d[0]?bd.filter(o=>durIn(o,d[0])).length:bd.length})));cs.dur.set(F.dur);
+  const bm=catList('mon');cs.mon.opts(months().map(m=>({v:m[0],l:m[1],short:m[0]?'En '+m[1].toLowerCase():m[1],n:m[0]?bm.filter(o=>validIn(o,m[0])).length:bm.length})));cs.mon.set(F.mon);}
+function drawCat(anim){
+  const L=catList().sort(sorters[F.sort]||sorters.rec);
+  $('#c-n').textContent=L.length;$('#c-nl').textContent=L.length>1?'séjours':'séjour';
+  const P=[];if(F.q)P.push(['q',`« ${F.q} »`]);if(F.dest)P.push(['dest',F.dest.startsWith('c:')?F.dest.slice(2):DN(F.dest.slice(2))]);if(F.env)P.push(['env',ENVL[F.env]]);if(F.bud)P.push(['bud',BUD.find(b=>b[0]===F.bud)[1]]);if(F.dur)P.push(['dur',DUR.find(b=>b[0]===F.dur)[1]]);if(F.mon)P.push(['mon','En '+months().find(m=>m[0]===F.mon)?.[1].toLowerCase()]);
+  $('#c-pi').innerHTML=P.map(p=>`<button type="button" class="pil" data-rm="${p[0]}" aria-label="Retirer le filtre ${esc(p[1])}">${esc(p[1])}${XI}</button>`).join('')+(P.length>1?'<button type="button" class="pil clr" data-rm="all">Tout effacer</button>':'');
+  const gr=$('#c-gr');
+  gr.innerHTML=L.length?L.slice(0,shown).map(ccard).join(''):`<div class="cz"><p class="eyebrow">Aucun séjour</p><h3>Rien ne correspond <em>exactement.</em></h3><p>Élargissez un filtre, ou confiez-nous votre idée : nous composons aussi des voyages sur mesure, partout où l'on joue au golf.</p><div><button class="btn" type="button" data-rm="all">Effacer les filtres <i>${AR}</i></button><a class="lk" href="#mesure">Demander un devis express ${AR}</a></div></div>`;
+  $('#c-more').parentNode.hidden=L.length<=shown;$('#c-more').firstChild.textContent=`Afficher ${Math.min(PG,L.length-shown)} séjours de plus `;
+  if($('#c-q').value!==F.q&&document.activeElement!==$('#c-q'))$('#c-q').value=F.q;
+  if(cs.dest)catSelects();
+  if(ON&&anim)G.fromTo($$('.cc',gr).slice(0,9),{opacity:0,y:30},{opacity:1,y:0,duration:.8,stagger:.04,ease:'expo.out',overwrite:true})}
+function applyF(p,go){Object.assign(F,{q:'',dest:'',env:'',bud:'',dur:'',mon:''},p);shown=PG;drawCat(true);if(go)goto('#cat')}
+cs.dest=Sel($('#c-dest'),{pre:'Destination',change(v){F.dest=v;shown=PG;drawCat(true)}});
+cs.env=Sel($('#c-env'),{pre:'Envie',change(v){F.env=v;shown=PG;drawCat(true)}});
+cs.bud=Sel($('#c-bud'),{pre:'Budget',change(v){F.bud=v;shown=PG;drawCat(true)}});
+cs.dur=Sel($('#c-dur'),{pre:'Durée',change(v){F.dur=v;shown=PG;drawCat(true)}});
+cs.mon=Sel($('#c-mon'),{pre:'Période',change(v){F.mon=v;shown=PG;drawCat(true)}});
+cs.sort=Sel($('#c-sort'),{opts:SORT.map(s=>({v:s[0],l:s[1]})),value:'rec',change(v){F.sort=v;drawCat(true)}});
+{let t;$('#c-q').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{F.q=e.target.value.trim();shown=PG;drawCat(true)},140)})}
+$('#cat').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(!r)return;const k=r.dataset.rm;if(k==='all'){applyF({});$('#c-q').value=''}else{F[k]='';if(k==='q')$('#c-q').value='';shown=PG;drawCat(true)}});
+$('#c-more').onclick=()=>{const a=shown;shown+=PG;drawCat();if(ON)G.fromTo($$('.cc',$('#c-gr')).slice(a),{opacity:0,y:30},{opacity:1,y:0,duration:.8,stagger:.04,ease:'expo.out'});window.ScrollTrigger&&ST.refresh()};
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-env]');if(a){e.preventDefault();applyF(a.dataset.env?{env:a.dataset.env}:{},true)}});
+
+/* ---------- carte interactive des destinations (dessinée sur mesure, sans service externe) ---------- */
+const FR={m:{lon0:-19,lon1:39,lat0:26,lat1:58,W:1000,latc:42,ox:0,oy:0},
+  hi:{lon0:-74.6,lon1:-68.2,lat0:17.4,lat1:20.1,W:150,latc:19,ox:22,oy:52,t:'Caraïbes',d:MAPD.hi},
+  mu:{lon0:57.25,lon1:57.85,lat0:-20.58,lat1:-19.95,W:120,latc:-20.3,ox:22,oy:170,t:'Océan Indien',d:MAPD.mu}};
+Object.values(FR).forEach(f=>{f.c=Math.cos(f.latc*Math.PI/180);f.k=f.W/((f.lon1-f.lon0)*f.c);f.H=(f.lat1-f.lat0)*f.k});
+const frOf=(lat,lng)=>['hi','mu'].find(k=>{const f=FR[k];return lng>=f.lon0-.5&&lng<=f.lon1+.5&&lat>=f.lat0-.5&&lat<=f.lat1+.5})||'m';
+const proj=(lat,lng)=>{const f=FR[frOf(lat,lng)];return[f.ox+(lng-f.lon0)*f.c*f.k,f.oy+(f.lat1-lat)*f.k]};
+const VB0={x:0,y:0,w:1000,h:742};let VB={...VB0},dOn='algarve';
+{let g='';for(let lo=-15;lo<=35;lo+=5){const x=(lo-FR.m.lon0)*FR.m.c*FR.m.k;g+=`M${x.toFixed(1)} 0V742`}for(let la=30;la<=55;la+=5){const y=(FR.m.lat1-la)*FR.m.k;g+=`M0 ${y.toFixed(1)}H1000`}
+ const ins=['hi','mu'].map(k=>{const f=FR[k];return `<g class="ins" data-f="${k}" transform="translate(${f.ox} ${f.oy})"><rect x="-8" y="-8" width="${(f.W+16).toFixed(0)}" height="${(f.H+16).toFixed(0)}" rx="2"/><text x="-8" y="-16">${f.t}</text><path class="land" d="${f.d}"/></g>`}).join('');
+ $('#dmf').innerHTML=`<svg id="msv" viewBox="0 0 1000 742" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><pattern id="mdt" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".95" fill="rgba(199,214,243,.34)"/></pattern><radialGradient id="mgl" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1652a8" stop-opacity=".35"/><stop offset="1" stop-color="#042662" stop-opacity="0"/></radialGradient></defs><rect width="1000" height="742" fill="url(#mgl)"/><path class="grat" d="${g}"/><path class="land" d="${MAPD.m}"/>${ins}</svg>
+ <div class="mzc"><button type="button" data-z="1" aria-label="Zoomer">+</button><button type="button" data-z="-1" aria-label="Dézoomer">−</button><button type="button" data-z="0" aria-label="Vue d'ensemble"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9"/></svg></button></div>`}
+const msv=$('#msv'),dml=$('#dml');
+const destPts=()=>dkeys().filter(k=>A.DEST[k]&&A.DEST[k].lat!=null).map(k=>{const D=A.DEST[k],[x,y]=proj(D.lat,D.lng);const L=OF.filter(o=>o.dest===k);return{k,x,y,n:L.length,min:L.length?Math.min(...L.map(o=>o.price)):0}});
+function layMarkers(){const r=$('#dmf').getBoundingClientRect(),sx=r.width/VB.w||1,P=destPts().filter(p=>p.n||p.k===dOn);
+  /* regroupe les points trop proches à l'échelle courante */
+  const C=[];P.forEach(p=>{const X=(p.x-VB.x)*sx,Y=(p.y-VB.y)*sx;const c=C.find(c=>Math.hypot(c.X-X,c.Y-Y)<34&&!c.pts.some(q=>q.k===dOn)&&p.k!==dOn);if(c){c.pts.push(p);c.X=(c.X*(c.pts.length-1)+X)/c.pts.length;c.Y=(c.Y*(c.pts.length-1)+Y)/c.pts.length}else C.push({X,Y,pts:[p]})});
+  dml.innerHTML=C.map(c=>{const n=c.pts.reduce((s,p)=>s+p.n,0),one=c.pts.length===1,p=c.pts[0];const out=c.X<-20||c.Y<-20||c.X>r.width+20||c.Y>r.height+20;if(out)return'';
+    return one?`<button type="button" class="mk${p.k===dOn?' on':''}${p.n?'':' z'}" data-d="${p.k}" style="left:${c.X}px;top:${c.Y}px" aria-label="${esc(DN(p.k))}, ${pl(p.n,'séjour')}"><span class="mkd"><b>${p.n||''}</b></span><span class="mkl"><b>${esc(DN(p.k))}</b>${p.min?`<small>dès ${n0(p.min)} €</small>`:''}</span></button>`
+      :`<button type="button" class="mk cl" data-cl="${c.pts.map(p=>p.k).join(',')}" style="left:${c.X}px;top:${c.Y}px" aria-label="${c.pts.map(p=>DN(p.k)).join(', ')} : ${pl(n,'séjour')}"><span class="mkd"><b>${n}</b></span><span class="mkl"><b>${c.pts.map(p=>esc(DN(p.k))).join(' · ')}</b><small>Cliquer pour zoomer</small></span></button>`}).join('')}
+function setVB(v,anim){v.w=clamp(v.w,140,1000);v.h=v.w*742/1000;v.x=clamp(v.x,0,1000-v.w);v.y=clamp(v.y,0,742-v.h);
+  const ap=()=>{msv.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);layMarkers()};
+  if(ON&&anim){G.to(VB,{...v,duration:1.1,ease:'expo.inOut',onUpdate:ap,overwrite:true})}else{Object.assign(VB,v);ap()}
+  $('#dmap').classList.toggle('zm',v.w<999)}
+const zoomAt=(x,y,w)=>setVB({x:x-w/2,y:y-w*742/1000/2,w},true);
+function focusDest(k,zoom=true){const D=A.DEST[k];if(!D||D.lat==null)return;dOn=k;const f=frOf(D.lat,D.lng),[x,y]=proj(D.lat,D.lng);
+  if(zoom){if(f!=='m'){const F_=FR[f];zoomAt(F_.ox+F_.W/2,F_.oy+F_.H/2,Math.max(F_.W,F_.H)*2.2)}else zoomAt(x,y,f==='m'?440:300)}
+  layMarkers();drawPanel(k)}
+dml.addEventListener('click',e=>{const m=e.target.closest('.mk');if(!m)return;if(m.dataset.cl){const ks=m.dataset.cl.split(','),P=destPts().filter(p=>ks.includes(p.k));const xs=P.map(p=>p.x),ys=P.map(p=>p.y);zoomAt((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,Math.max(150,(Math.max(...xs)-Math.min(...xs))*3.2));return}focusDest(m.dataset.d)});
+dml.addEventListener('pointerover',e=>{const m=e.target.closest('.mk[data-d]');if(m&&matchMedia('(hover:hover)').matches&&m.dataset.d!==dOn){dOn=m.dataset.d;drawPanel(dOn);$$('.mk',dml).forEach(x=>x.classList.toggle('on',x===m))}});
+$('#dmf').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const z=+b.dataset.z;if(!z)return setVB({...VB0},true);const w=VB.w*(z>0?.6:1.6);setVB({x:VB.x+VB.w/2-w/2,y:VB.y+VB.h/2-w*742/2000,w},true)});
+$('#dmf').addEventListener('click',e=>{const g=e.target.closest('.ins');if(g){const F_=FR[g.dataset.f];zoomAt(F_.ox+F_.W/2,F_.oy+F_.H/2,Math.max(F_.W,F_.H)*2.2)}});
+/* glisser pour déplacer la carte zoomée */
+{let d=null;$('#dmf').addEventListener('pointerdown',e=>{if(VB.w>=999||e.target.closest('button'))return;d={x:e.clientX,y:e.clientY,v:{...VB}};$('#dmf').setPointerCapture(e.pointerId)});
+ $('#dmf').addEventListener('pointermove',e=>{if(!d)return;const s=VB.w/$('#dmf').getBoundingClientRect().width;setVB({x:d.v.x-(e.clientX-d.x)*s,y:d.v.y-(e.clientY-d.y)*s,w:d.v.w})});
+ $('#dmf').addEventListener('pointerup',()=>d=null);$('#dmf').addEventListener('pointercancel',()=>d=null)}
+addEventListener('resize',()=>layMarkers());
+function drawPanel(k){const D=A.DEST[k]||{},L=OF.filter(o=>o.dest===k).sort((a,b)=>a.price-b.price),min=L.length?L[0].price:0;
+  $('#dpn').innerHTML=`<div class="dph" data-n="${esc(D.n||'')}">${pic(D.img,'')}<span>${esc(D.reg||grp(k))}</span></div>
+  <div class="dpb"><p class="eyebrow">${esc(grp(k))}</p><h3>${esc(D.n||k)}</h3><p class="dpt">${esc(D.t||'')}</p>
+  <dl><div><dt>Séjours</dt><dd>${L.length||'Sur mesure'}</dd></div><div><dt>Dès</dt><dd>${min?n0(min)+' €':'—'}</dd></div><div><dt>Aéroport</dt><dd>${esc(D.airport||'En voiture')}</dd></div></dl>
+  ${L.length?`<ul class="dpl">${L.slice(0,3).map(o=>`<li><a class="dpo" href="#hotel-${esc(o.id)}" data-id="${esc(o.id)}"><span class="ph" data-n="${esc(o.name)}">${pic(o.img,'')}</span><span><b>${esc(o.name)}</b><small>${esc(specOf(o).slice(0,2).join(' · '))}</small></span><em>${n0(o.price)} €</em></a></li>`).join('')}</ul>`:''}
+  <div class="dpa">${L.length?`<a class="btn w" href="#cat" data-dk="${k}">Voir ${L.length>1?'les '+L.length+' séjours':'le séjour'} <i>${AR}</i></a>`:''}<a class="lk" href="#mesure" data-d="${k}">Sur mesure ${AR}</a></div></div>`;
+  if(ON)G.fromTo('#dpn .dpb>*,#dpn .dph img',{opacity:0,y:12},{opacity:1,y:0,duration:.6,stagger:.04,ease:'power3.out',overwrite:true});
+  $$('#dch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===k))}
+$('#dpn').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if(a){e.preventDefault();applyF({dest:'d:'+a.dataset.dk},true)}});
 function drawDest(){
-  const cnt=k=>OF.filter(o=>o.dest===k).length;
-  dli.innerHTML=DORD.map((k,i)=>{const D=A.DEST[k],c=cnt(k);return `<li><a class="dro${k===dOn?' on':''}" href="#mesure" data-d="${k}"><span class="n">${String(i+1).padStart(2,'0')}</span><span class="th"><img src="img/${DX[k][0]}.webp" alt="" loading="lazy"></span><span class="nm"><b>${esc(D.n)}</b><small>${esc(D.country==='Maurice'?'Océan Indien':D.country)}</small></span><span class="ct"><span>${c?pl(c,'offre')+' en ce moment':'Sur mesure'}</span><i>${AR}</i></span></a></li>`}).join('');
-  $('#ft-d').innerHTML=DORD.map(k=>`<li><a href="#mesure" data-d="${k}">${esc(A.DEST[k].n)}</a></li>`).join('');
-  showDest(dOn,true);
-}
-function showDest(k,quiet){dOn=k;$$('img',dfig).forEach(i=>i.classList.toggle('on',i.dataset.d===k));$$('.dro',dli).forEach(a=>a.classList.toggle('on',a.dataset.d===k));
-  $('#dfc').textContent=DX[k][1];const c=OF.filter(o=>o.dest===k).length;$('#dfn').textContent=c?pl(c,'offre')+' en ce moment':'Composé sur mesure'}
-dli.addEventListener('pointerover',e=>{const a=e.target.closest('.dro');if(a&&a.dataset.d!==dOn)showDest(a.dataset.d)});
-dli.addEventListener('focusin',e=>{const a=e.target.closest('.dro');if(a)showDest(a.dataset.d)});
-const pickDest=k=>{S.dest=k;H.dest=k;if(k==='normandie'&&S.nuits>4){S.nuits=3;S.tours=3}draw();drawFind()};
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-d]');if(a){pickDest(a.dataset.d)}
-  const f=e.target.closest('a[data-f]');if(f){const b=$(`#flt .chip[data-c="${f.dataset.f}"]`);b&&b.click()}});
+  const ks=dkeys(),cs_=[...new Set(ks.map(grp))];
+  $('#dch').innerHTML=cs_.map(c=>{const kk=ks.filter(k=>grp(k)===c);return `<li><span>${esc(c)}</span><div>${kk.map(k=>{const n=OF.filter(o=>o.dest===k).length;return `<button type="button" data-d="${k}" aria-pressed="${k===dOn}">${esc(DN(k))}<sup>${n||''}</sup></button>`}).join('')}</div></li>`}).join('');
+  $('#ft-d').innerHTML=ks.filter(k=>OF.some(o=>o.dest===k)).slice(0,9).map(k=>`<li><a href="#cat" data-dk="${k}">${esc(DN(k))}</a></li>`).join('')+'<li><a href="#dest">Toutes les destinations</a></li>';
+  layMarkers();drawPanel(dOn)}
+$('#dch').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b)focusDest(b.dataset.d)});
+$('#ft-d').addEventListener('click',e=>{const a=e.target.closest('[data-dk]');if(a){e.preventDefault();applyF({dest:'d:'+a.dataset.dk},true)}});
 
 /* ---------- carnet sur mesure ---------- */
-$('.chips[data-k=dest]').innerHTML=DORD.map(k=>`<button class="chip" type="button" data-v="${k}" aria-pressed="false">${esc(A.DEST[k].n)}</button>`).join('');
-$('.chips[data-k=std]').innerHTML=[['5','5 étoiles'],['4','4 étoiles']].map(a=>`<button class="chip" type="button" data-v="${a[0]}" aria-pressed="false">${a[1]}<small>${a[0]==='5'?'le grand confort':'l\'essentiel bien fait'}</small></button>`).join('');
+const hot=k=>{const L=A.st().offers.filter(o=>o.dest===k&&o.published);const o=L.filter(x=>+x.nights>=5).sort((a,b)=>a.price-b.price)[0]||L.sort((a,b)=>a.price-b.price)[0];
+  return o?{id:o.id,name:o.name,img:o.img,base:basePP(o),board:o.board}:{id:'',name:'Sélection A Golfing, '+DN(k),img:(A.DEST[k]||{}).img||'hero',base:1200,board:'Logement et petit-déjeuner'}};
+const mdSel=Sel($('#m-dest'),{change(v){pickDest(v)}});
+function drawComposerDest(){const ks=dkeys();mdSel.opts(ks.map(k=>{const h=hot(k);return{v:k,l:DN(k),g:grp(k),s:h.id?h.name:'Sur mesure',n:null}}));mdSel.set(S.dest)}
 const md=$('#m-date');md.min=minStart();
-let shown=0,first=true;
+let shownP=0,first=true;
 const cfgOf=()=>{const h=hot(S.dest);return{dest:S.dest,hotel:h.name,img:h.img,offerId:h.id,nights:S.nuits,tours:S.tours,std:S.std,basePP:h.base,board:h.board,pax:{g:S.g,n:S.n},opts:{transfer:1},room:'double'}};
+$('.chips[data-k=std]').innerHTML=[['5','5 étoiles'],['4','4 étoiles']].map(a=>`<button class="chip" type="button" data-v="${a[0]}" aria-pressed="false">${a[1]}<small>${a[0]==='5'?'le grand confort':'l\'essentiel bien fait'}</small></button>`).join('');
 function draw(){
+  if(!A.DEST[S.dest])S.dest='algarve';
   S.tours=clamp(S.tours,1,S.nuits);
   const c=cfgOf(),D=A.DEST[S.dest],q=A.quote(c),days=A.buildDays(c,S.start),end=endOf(S.start,S.nuits),pax=S.g+S.n;
   $$('#qs .chips').forEach(g=>$$('.chip',g).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(S[g.dataset.k]))));
+  mdSel.set(S.dest);const nO=OF.filter(o=>o.dest===S.dest).length;$('#m-dh').textContent=nO?`${pl(nO,'hôtel')} sélectionné${nO>1?'s':''} ${dIn(S.dest)}. Nous partons du plus juste en prix.`:'Destination composée sur mesure par nos conseillers.';
   md.value=S.start;$('#m-dl').textContent=longD(S.start).replace(/^\w/,m=>m.toUpperCase());
   $('#m-ret').textContent=`Retour le ${longD(end)}, après ${pl(S.nuits,'nuit')} sur place.`;
   $('#o-nuits').textContent=pl(S.nuits,'nuit');$('#o-tours').textContent=pl(S.tours,'parcours','parcours');
   const free=Math.max(0,S.nuits-1-S.tours);$('#o-free').textContent=free?pl(free,'jour'):'Aucun';
   $('#o-g').textContent=S.g;$('#o-n').textContent=S.n;
   $$('#qs [data-k][data-d]').forEach(b=>{const k=b.dataset.k,d=+b.dataset.d,v=S[k],lim={nuits:[2,14],tours:[1,S.nuits],g:[1,40],n:[0,20]}[k];b.disabled=d<0?v<=lim[0]:v>=lim[1]});
-  $('#b-tag').textContent=D.country==='Maurice'?'Océan Indien':D.country;
-  $('#b-t').innerHTML=`${pl(S.nuits,'nuit')} <em>${esc(D.pre)}${D.pre.endsWith('\'')?'':' '}${esc(D.n)}</em>`;
+  $('#b-tag').textContent=grp(S.dest);
+  $('#b-t').innerHTML=`${pl(S.nuits,'nuit')} <em>${esc(dIn(S.dest))}</em>`;
   $('#b-s').textContent=`Du ${U.fmtDS(S.start)} au ${U.fmtDS(end)} ${U.parse(end).getFullYear()}`;
   $('#b-att').innerHTML=[c.hotel+(S.std==='5'?'':' ou un 4 étoiles voisin'),pl(S.tours,'parcours','parcours'),pl(S.g,'golfeur')+(S.n?' et '+pl(S.n,'accompagnant'):''),'Transferts privés'].map(a=>`<span>${esc(a)}</span>`).join('');
   $('#days').innerHTML=days.map(d=>`<li class="${d.g?'gd':''}"><b>${U.fmtDS(d.d)}</b><span>${esc(d.t)}</span>${d.tee?`<em>départ ${d.tee}</em>`:''}</li>`).join('');
   $('#b-px').textContent=`Estimation pour ${pl(pax,'voyageur')}`;
   $('#b-u').textContent=`Soit ${n0(q.pp)} € par personne · ${D.vol?'vols inclus':'hors vols'}`;
-  const img=$('#b-img'),src=imgSrc(c.img);
-  if(!img.getAttribute('src').endsWith(src)){if(ON&&!first){const cl=img.cloneNode();cl.src=src;img.after(cl);G.fromTo(cl,{clipPath:'inset(0 0 0 100%)',scale:1.12},{clipPath:'inset(0 0 0 0%)',scale:1,duration:1,ease:'power3.inOut',onComplete(){img.src=src;cl.remove()}})}else img.src=src}
-  if(ON&&!first){const o={v:shown};G.to(o,{v:q.total,duration:.8,ease:'power2.out',overwrite:true,onUpdate(){$('#b-p').textContent=n0(Math.round(o.v/5)*5)}});
+  const img=$('#b-img'),src=IMG(c.img);
+  img.onerror=()=>{img.onerror=null;img.src='img/hero.webp'};
+  if(!img.getAttribute('src').endsWith(src)){if(ON&&!first){const cl=img.cloneNode();cl.src=src;cl.onerror=()=>{cl.src='img/hero.webp'};img.after(cl);G.fromTo(cl,{clipPath:'inset(0 0 0 100%)',scale:1.12},{clipPath:'inset(0 0 0 0%)',scale:1,duration:1,ease:'power3.inOut',onComplete(){img.src=cl.src;cl.remove()}})}else img.src=src}
+  if(ON&&!first){const o={v:shownP};G.to(o,{v:q.total,duration:.8,ease:'power2.out',overwrite:true,onUpdate(){$('#b-p').textContent=n0(Math.round(o.v/5)*5)}});
     G.fromTo('#days li',{opacity:0,x:12},{opacity:1,x:0,duration:.45,stagger:.025,ease:'power2.out',overwrite:true})}
   else $('#b-p').textContent=n0(q.total);
-  shown=q.total;first=false;
-}
-draw();
+  shownP=q.total;first=false;}
+const pickDest=k=>{if(!A.DEST[k])return;S.dest=k;H.dest=k;const L=OF.filter(o=>o.dest===k);if(L.length&&L.every(o=>+o.nights<=4)&&S.nuits>4){S.nuits=3;S.tours=3}draw()};
 md.addEventListener('click',()=>picker(md));
 md.addEventListener('change',()=>{if(md.value){S.start=md.value<minStart()?minStart():md.value;H.start=S.start;drawFind()}draw()});
-$('#qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.v){const k=b.parentNode.dataset.k;if(k==='dest')return pickDest(b.dataset.v);S[k]=b.dataset.v}
+$('#qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('.sel'))return;
+  if(b.dataset.v){const k=b.parentNode.dataset.k;S[k]=b.dataset.v}
   else if(b.dataset.k){const k=b.dataset.k,d=+b.dataset.d;
     if(k==='nuits'){S.nuits=clamp(S.nuits+d,2,14);if(d>0&&S.tours===S.nuits-2)S.tours++}
     if(k==='tours')S.tours=clamp(S.tours+d,1,S.nuits);
     if(k==='g')S.g=clamp(S.g+d,1,40);
     if(k==='n')S.n=clamp(S.n+d,0,20)}
+  else return;
   draw()});
 $('#send').addEventListener('click',()=>{const c=cfgOf();delete c.room;window.BK.open({...c,start:S.start})});
-A.on(()=>{loadOF();draw();window.ACC&&ACC.paint()});
-loadOF();
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-d]');if(a&&!a.closest('#dml')){pickDest(a.dataset.d)}});
+
+/* ---------- fiche hôtel (#hotel-<id>) ---------- */
+const SVI=[[/chambre|suite|villa|appartement|riad/i,'<path d="M2 15V7m0 5h16v3M2 12V9.5A1.5 1.5 0 0 1 3.5 8h5A1.5 1.5 0 0 1 10 9.5V12m0 0V10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'],
+ [/golf|parcours|trous/i,'<path d="M6 18V2l8 3.5L6 9"/><ellipse cx="9" cy="18" rx="6" ry="1.4"/>'],
+ [/spa|hammam|sauna|bien-être|massage|soin/i,'<path d="M10 17c-4 0-7-2.5-7-6 2.5 0 5 1.2 7 3.5 2-2.3 4.5-3.5 7-3.5 0 3.5-3 6-7 6z"/><path d="M10 14.5C8 12.5 7.5 9 10 5c2.5 4 2 7.5 0 9.5z"/>'],
+ [/piscine/i,'<path d="M2 13c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1M2 17c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1M6 11V4a2 2 0 0 1 4 0M12 11V4a2 2 0 0 1 4 0M6 7h6"/>'],
+ [/plage|mer|lagon/i,'<path d="M3 17h14M10 17V7M4 8a6 6 0 0 1 12 0z"/>'],
+ [/fitness|sport|salle/i,'<path d="M3 8v4M17 8v4M5.5 6v8M14.5 6v8M5.5 10h9"/>'],
+ [/restaurant|bar|table|dîner|cuisine/i,'<path d="M6 2v6a2 2 0 0 0 2 2v8M10 2v6a2 2 0 0 1-2 2M8 2v5M14 18V2c-2 1-3 3.5-3 7h3"/>'],
+ [/tennis|padel/i,'<circle cx="10" cy="10" r="7"/><path d="M4.5 5.5c3 2 3 7 0 9M15.5 5.5c-3 2-3 7 0 9"/>'],
+ [/navette|transfert|voiture/i,'<path d="M3 13l1.5-5A2 2 0 0 1 6.4 6.5h7.2A2 2 0 0 1 15.5 8L17 13v3H3zM3 13h14M6 16v1.5M14 16v1.5"/>'],
+ [/parking/i,'<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M8 14V6h2.5a2.2 2.2 0 0 1 0 4.5H8"/>'],
+ [/adulte|enfant|club/i,'<circle cx="7" cy="6" r="2.4"/><circle cx="14" cy="8" r="1.8"/><path d="M2.5 17c0-3 2-5 4.5-5s4.5 2 4.5 5M11 17c0-2.3 1.3-4 3-4s3 1.7 3 4"/>']];
+const svIco=s=>{const m=SVI.find(x=>x[0].test(s));return `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${m?m[1]:'<path d="M4 10.5l4 4 8-9"/>'}</svg>`};
+const splitL=s=>(Array.isArray(s)?s:String(s||'').split(/\s*[·\n]\s*/)).map(x=>String(x).trim()).filter(Boolean);
+const SLOTS=['Dès que possible','Demain matin, 9h – 12h','Demain après-midi, 14h – 18h','Dans la semaine'];
+const ht=document.createElement('div');ht.id='ht';ht.setAttribute('role','dialog');ht.setAttribute('aria-modal','true');ht.setAttribute('aria-labelledby','ht-t');ht.hidden=true;ht.setAttribute('data-lenis-prevent','');document.body.appendChild(ht);
+const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
+  o(){return A.st().offers.find(x=>x.id===this.id)},
+  render(){const o=this.o();if(!o){ht.innerHTML=`<div class="htx"><button type="button" class="htb" data-hx>${AL}<span>Retour</span></button></div><div class="in hte"><p class="eyebrow">Offre indisponible</p><h1>Cette offre <em>n'est plus en ligne.</em></h1><p>Nos conseillers vous proposent un séjour équivalent, aux mêmes dates.</p><a class="btn" href="#cat" data-hx>Voir tous nos séjours <i>${AR}</i></a></div>`;return}
+    const D=A.DEST[o.dest]||{},Gl=gallery(o),i=clamp(this.i,0,Math.max(0,Gl.length-1)),sv=splitL(o.services),co=splitL(o.courses),inc=splitL(o.inclus),exc=splitL(o.excl),per=Array.isArray(o.periods)?o.periods:[];
+    if(!this.start)this.start=validStart(o,H.start);
+    const cfg=cfgOf_(o,this.g),q=A.quote(cfg),sim=OF.filter(x=>x.id!==o.id&&(x.dest===o.dest||(x.rub||[]).some(r=>(o.rub||[]).includes(r)))).sort((a,b)=>(a.dest===o.dest?0:1)-(b.dest===o.dest?0:1)||Math.abs(a.price-o.price)-Math.abs(b.price-o.price)).slice(0,3);
+    const tags=[o.special?(o.tag||'Offre spéciale'):'',...(o.rub||[]).map(r=>(RUB.find(x=>x[0]===r)||[])[2]).filter(Boolean),D.vol||o.flights?'Vols inclus':''].filter((x,k,a)=>x&&a.indexOf(x)===k);
+    const ms=minStart(),mn=o.from&&o.from>ms?o.from:ms,mx=toOf(o)||'';
+    ht.innerHTML=`<div class="htx"><button type="button" class="htb" data-hx>${AL}<span>Retour aux séjours</span></button><a class="htl" href="#top" data-hx aria-label="A Golfing Experience"><img src="img/logo.png" alt=""></a><div class="htr"><button type="button" class="hrt hth" aria-pressed="${WISH.has(o.id)}" aria-label="Ajouter à mes envies">${HEART}</button><button type="button" class="htc" data-hx aria-label="Fermer la fiche">${XI}</button></div></div>
+    <div class="htg"><div class="hgs" data-n="${esc(o.name)}">${Gl.map((p,k)=>`<figure class="${k===i?'on':''}" data-n="${esc(o.name)}">${pic(p,o.name+', photo '+(k+1),k>1)}</figure>`).join('')||`<figure class="on ko" data-n="${esc(o.name)}"></figure>`}
+      <div class="hgo"><p class="loc">${esc(locOf(o))}</p><h1 id="ht-t">${esc(o.name)}</h1><p class="hgs2">${o.stars?`<span class="st">${STAR(o.stars)} étoiles</span>`:''}${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</p></div>
+      ${Gl.length>1?`<div class="hgn"><button type="button" data-g="-1" aria-label="Photo précédente">${AL}</button><output><b>${String(i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}</output><button type="button" data-g="1" aria-label="Photo suivante">${AR}</button></div>`:''}</div>
+      ${Gl.length>1?`<div class="hgt" role="group" aria-label="Galerie">${Gl.map((p,k)=>`<button type="button" data-gi="${k}" aria-current="${k===i}" aria-label="Photo ${k+1}" data-n=""><span class="ph" data-n="">${pic(p,'')}</span></button>`).join('')}</div>`:''}</div>
+    <div class="in htw"><div class="htm">
+      <div class="hti"><p class="eyebrow">L'hôtel</p><p class="htd">${esc(o.description||'')}</p>
+        <dl class="htk"><div><dt>Séjour</dt><dd>${pl(+o.nights,'nuit')}</dd></div><div><dt>Golf</dt><dd>${esc(o.golf||'')}</dd></div><div><dt>Formule</dt><dd>${esc(o.board||'')}</dd></div><div><dt>Validité</dt><dd>${o.from?`${U.fmtD(o.from)} – `:'Jusqu\'au '}${mx?U.fmtD(mx):'sur demande'}</dd></div></dl></div>
+      ${sv.length?`<div class="hts2"><h2>Services <em>de l'hôtel</em></h2><ul class="hsv">${sv.map(s=>`<li>${svIco(s)}<span>${esc(s)}</span></li>`).join('')}</ul></div>`:''}
+      ${co.length?`<div class="hts2"><h2>Les parcours <em>à proximité</em></h2><ol class="hco">${co.map((c,k)=>{const [n,d]=c.split(/\s+—\s+/);return `<li><span class="rn">${String(k+1).padStart(2,'0')}</span><b>${esc(n)}</b><span>${esc(d||'')}</span></li>`}).join('')}</ol><p class="hnote">Distances à vol d'oiseau depuis l'hôtel. Départs réservés à l'avance par nos soins.</p></div>`:''}
+      <div class="hts2 hin"><div><h2>Le prix <em>comprend</em></h2><ul class="hck">${(inc.length?inc:[`${pl(+o.nights,'nuit')}, ${o.golf}, ${String(o.board||'').toLowerCase()}`]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div><h2>Ne comprend <em>pas</em></h2><ul class="hck no">${(exc.length?exc:['Vols, sauf mention contraire','Transferts ou location de voiture, sur demande']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      ${per.length?`<div class="hts2"><h2>Périodes <em>et tarifs</em></h2><table class="hpt"><thead><tr><th>Période de séjour</th><th>Dès, par personne</th><th></th></tr></thead><tbody>${per.map(p=>`<tr><td>Du ${U.fmtD(p.from)} au ${U.fmtD(p.to)}</td><td class="n">${n0(p.price)} €</td><td><button type="button" class="pdt" data-pd="${p.from}">Choisir</button></td></tr>`).join('')}</tbody></table><p class="hnote">Prix par personne en chambre double, sous réserve de disponibilité.</p></div>`:''}
+      ${o.url?`<p class="hsite"><a class="lk" href="${esc(o.url)}" target="_blank" rel="noopener">Site de l'hôtel ${AX}</a></p>`:''}
+    </div>
+    <aside class="hta"><div class="hab">
+      <p class="hap"><small>Dès</small><b>${n0(o.price)} €</b><u>par personne</u></p>
+      <p class="has">${esc(specOf(o).join(' · '))}</p>
+      <div class="haf"><label class="hfd"><span>Départ</span><b id="ht-dl">${esc(longD(this.start).replace(/^\w/,m=>m.toUpperCase()))}</b><input type="date" id="ht-d" min="${mn}" ${mx?`max="${mx}"`:''} value="${this.start}" aria-label="Date de départ"></label>
+        <div class="hfg"><span>Golfeurs</span><div class="ms"><button type="button" data-hg="-1" aria-label="Un golfeur de moins" ${this.g<=1?'disabled':''}><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output>${this.g}</output><button type="button" data-hg="1" aria-label="Un golfeur de plus" ${this.g>=40?'disabled':''}><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div></div>
+      <p class="hae">Estimation pour ${pl(this.g,'golfeur')}, transferts compris <b>${n0(q.total)} €</b></p>
+      <button class="btn hgo1" type="button" data-act="book">Réserver en ligne <i>${AR}</i></button>
+      <button class="btn w hgo2" type="button" data-act="pre">Pré-devis en 1 minute <i>${AR}</i></button>
+      <button class="hcb" type="button" data-act="cb" aria-expanded="${this.cb}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 2.5h3l1.5 4-2 1.3a9 9 0 0 0 4.7 4.7l1.3-2 4 1.5v3a2 2 0 0 1-2 2A14.5 14.5 0 0 1 3 4.5a2 2 0 0 1 2-2z"/></svg>Être rappelé par un conseiller</button>
+      <form class="hcf" id="ht-cf" ${this.cb?'':'hidden'} novalidate>${this.sent?`<div class="hok"><b>C'est noté, ${esc(this.sent.n)}.</b><p>Un conseiller vous appelle au ${esc(this.sent.t)}, ${esc(this.sent.s.toLowerCase())}.</p></div>`:`
+        <label class="fl2"><span>Prénom</span><input name="n" autocomplete="given-name" required></label>
+        <label class="fl2"><span>Téléphone</span><input name="t" type="tel" autocomplete="tel" required></label>
+        <div class="fl2"><span id="ht-sl">Créneau</span><div class="sel sm" id="ht-slot" data-lab="ht-sl"></div></div>
+        <p class="err" id="ht-e" role="alert"></p><button class="btn" type="submit">Me rappeler <i>${AR}</i></button>`}</form>
+      <p class="hat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 1.5l5.5 2v4c0 3.5-2.4 6-5.5 7-3.1-1-5.5-3.5-5.5-7v-4z"/><path d="M5.5 8l1.8 1.8L10.8 6"/></svg>Agence immatriculée Atout France · Paiement sécurisé</p>
+    </div></aside></div>
+    ${sim.length?`<div class="in hsm"><p class="eyebrow">Dans la même veine</p><div class="hsg">${sim.map(x=>`<article class="hso" data-id="${esc(x.id)}" tabindex="0"><span class="ph" data-n="${esc(x.name)}">${pic(x.img,x.name)}</span><span><small>${esc(locOf(x))}</small><b>${esc(x.name)}</b><em>Dès ${n0(x.price)} €</em></span></article>`).join('')}</div></div>`:''}`;
+    if($('#ht-slot'))this.slot=Sel($('#ht-slot'),{opts:SLOTS.map(s=>({v:s,l:s})),value:this.slotV||SLOTS[0],change:v=>this.slotV=v});},
+  show(id){const same=this.id===id;this.id=id;if(!same){this.i=0;this.start=null;this.cb=false;this.sent=null}this.g=H.g;this.render();
+    if(!this.open){this.open=true;ht.hidden=false;lockScroll(true);requestAnimationFrame(()=>ht.classList.add('on'));ht.scrollTop=0;
+      if(ON){G.fromTo(ht,{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)',duration:.9,ease:'expo.inOut'});G.fromTo('#ht .hgs figure.on img',{scale:1.25},{scale:1,duration:1.8,ease:'expo.out'});G.fromTo('#ht .hgo>*',{opacity:0,y:30},{opacity:1,y:0,duration:1.1,stagger:.08,delay:.35,ease:'expo.out'});G.fromTo('#ht .hab,#ht .htm>*',{opacity:0,y:40},{opacity:1,y:0,duration:1.1,stagger:.06,delay:.5,ease:'expo.out'})}
+      setTimeout(()=>{const b=$('#ht .htb');b&&b.focus({preventScroll:true})},60)}
+    else ht.scrollTo({top:0,behavior:RM?'auto':'smooth'})},
+  close(quiet){if(!this.open)return;this.open=false;const end=()=>{ht.hidden=true;ht.classList.remove('on');if(!$('#bk.on')&&!mnu.classList.contains('on'))lockScroll(false)};
+    if(/^#hotel-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+    if(ON&&!quiet)G.to(ht,{clipPath:'inset(0 0 100% 0)',duration:.7,ease:'expo.inOut',onComplete(){G.set(ht,{clearProps:'clipPath'});end()}});else end();
+    const c=this.from&&document.querySelector(`[data-id="${CSS.escape(this.id)}"]`);c&&c.focus&&c.focus({preventScroll:true})}};
+function openHotel(id){if(!id)return;HT.from=document.activeElement;if(location.hash!=='#hotel-'+id)location.hash='hotel-'+id;else HT.show(id)}
+function route(){const m=location.hash.match(/^#hotel-(.+)$/);if(m)HT.show(decodeURIComponent(m[1]));else if(HT.open)HT.close(true)}
+addEventListener('hashchange',route);
+const go=(n)=>{const o=HT.o(),Gl=gallery(o);if(Gl.length<2)return;const prev=HT.i;HT.i=(n+Gl.length)%Gl.length;const F_=$$('#ht .hgs figure');F_.forEach((f,k)=>f.classList.toggle('on',k===HT.i));
+  $$('#ht .hgt button').forEach((b,k)=>b.setAttribute('aria-current',k===HT.i));const out=$('#ht .hgn output');out&&(out.innerHTML=`<b>${String(HT.i+1).padStart(2,'0')}</b> / ${String(Gl.length).padStart(2,'0')}`);
+  if(ON){const f=F_[HT.i];G.fromTo(f,{clipPath:HT.i>prev?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',duration:.9,ease:'expo.inOut'});G.fromTo($('img',f)||f,{scale:1.15},{scale:1,duration:1.4,ease:'expo.out'})}};
+ht.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('[data-hx]')){e.preventDefault();const a=t.closest('a[href="#cat"]');HT.close();if(a)goto('#cat');return}
+  const g=t.closest('[data-g]');if(g)return go(HT.i+ +g.dataset.g);
+  const gi=t.closest('[data-gi]');if(gi)return go(+gi.dataset.gi);
+  const hg=t.closest('[data-hg]');if(hg){HT.g=clamp(HT.g+ +hg.dataset.hg,1,40);H.g=HT.g;drawFind();const y=ht.scrollTop;HT.render();ht.scrollTop=y;return}
+  const pd=t.closest('[data-pd]');if(pd){const o=HT.o();HT.start=validStart(o,pd.dataset.pd);const y=ht.scrollTop;HT.render();ht.scrollTop=y;toast('Date de départ : '+longD(HT.start)+'.');return}
+  const h=t.closest('.hth');if(h){const id=HT.id,on=!WISH.has(id);on?WISH.add(id):WISH.delete(id);saveWish();h.setAttribute('aria-pressed',on);$$(`[data-id="${id}"] .hrt`).forEach(x=>x.setAttribute('aria-pressed',on));toast(on?'Ajouté à vos envies.':'Retiré de vos envies.');return}
+  const a=t.closest('[data-act]');if(!a)return;const o=HT.o();if(!o)return;
+  if(a.dataset.act==='book'||a.dataset.act==='pre'){const c=cfgOf_(o,HT.g);window.BK&&window.BK.open(a.dataset.act==='book'?{...c,start:HT.start}:{...c,start:HT.start});return}
+  if(a.dataset.act==='cb'){HT.cb=!HT.cb;a.setAttribute('aria-expanded',HT.cb);const f=$('#ht-cf');f.hidden=!HT.cb;if(HT.cb){if(ON)G.fromTo(f,{opacity:0,y:-10},{opacity:1,y:0,duration:.5,ease:'power3.out'});const i=$('input',f);i&&i.focus()}}});
+ht.addEventListener('change',e=>{if(e.target.id==='ht-d'&&e.target.value){HT.start=validStart(HT.o(),e.target.value);const y=ht.scrollTop;HT.render();ht.scrollTop=y}});
+ht.addEventListener('click',e=>{if(e.target.id==='ht-d')picker(e.target)});
+ht.addEventListener('submit',e=>{if(e.target.id!=='ht-cf')return;e.preventDefault();const f=e.target,n=f.n.value.trim(),t=f.t.value.trim(),s=HT.slotV||SLOTS[0],o=HT.o();
+  if(!n||t.replace(/\D/g,'').length<9){$('#ht-e').textContent=!n?'Indiquez votre prénom.':'Indiquez un numéro de téléphone complet.';return}
+  const me=A.me&&A.me(),tr=me?A.tripsOf(me.id):[];
+  if(me&&tr.length){A.callback(tr[tr.length-1].id,`${s} · au sujet de ${o.name}`)}
+  else{A.logAct(`Demande de rappel : ${n}, ${t}, ${o.name} (${DN(o.dest)}), créneau ${s.toLowerCase()}`,'rappel');A.save()}
+  HT.sent={n,t,s};HT.cb=true;const y=ht.scrollTop;HT.render();ht.scrollTop=y;toast('Demande de rappel envoyée à nos conseillers.')});
+document.addEventListener('keydown',e=>{if(!HT.open||$('#bk.on')||!sq.hidden)return;if(e.key==='Escape'&&!e.target.closest('.sel.op')){HT.close()}
+  if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){if(e.key==='ArrowRight')go(HT.i+1);if(e.key==='ArrowLeft')go(HT.i-1)}});
+
+/* ---------- mentions légales et pages réglementaires ---------- */
+const LG={ml:['Mentions légales',`<dl class="lgd"><div><dt>Éditeur du site</dt><dd>A Golfing Experience</dd></div><div><dt>Siège social</dt><dd>68 ter rue Chazière – 69004 Lyon</dd></div><div><dt>RCS</dt><dd>523 557 221 RCS Lyon</dd></div><div><dt>SIREN</dt><dd>523 557 221</dd></div><div><dt>TVA intracommunautaire</dt><dd>FR48523557221</dd></div><div><dt>Immatriculation Atout France</dt><dd>IM069100107</dd></div><div><dt>Directeur de la publication</dt><dd>Stéphane Legros</dd></div><div><dt>Téléphone</dt><dd><a href="tel:+33478394820">+33 (0)4 78 39 48 20</a></dd></div><div><dt>Bureaux</dt><dd>Lyon (France) et Buckinghamshire (Royaume-Uni)</dd></div><div><dt>Hébergement</dt><dd>À préciser</dd></div></dl><p class="lgn">Texte complet sur <a href="https://www.agolfingexperience.com/mentions-legales/" target="_blank" rel="noopener">agolfingexperience.com/mentions-legales</a>.</p>`],
+ cgv:['Conditions générales de vente',`<p>Les conditions générales et particulières de vente d'A Golfing Experience encadrent la réservation, le paiement de l'acompte et du solde, les modifications et les annulations de vos séjours.</p><p class="lgn">Version en vigueur : <a href="https://www.agolfingexperience.com/cgv/" target="_blank" rel="noopener">agolfingexperience.com/cgv</a>.</p>`],
+ pc:['Politique de confidentialité',`<p>Vos données servent uniquement à préparer et suivre votre voyage : devis, réservation, documents et échanges avec votre conseiller. Vous pouvez y accéder, les rectifier ou demander leur suppression à tout moment.</p><p class="lgn">Politique complète : <a href="https://www.agolfingexperience.com/politique-de-confidentialite/" target="_blank" rel="noopener">agolfingexperience.com/politique-de-confidentialite</a>.</p>`],
+ ck:['Cookies et données',`<p>Cette version de démonstration n'utilise ni cookie publicitaire ni traceur tiers. Vos choix (envies, compte de démonstration) restent dans votre navigateur.</p><p class="lgn">Informations complètes : <a href="https://www.agolfingexperience.com/cookies-donnees/" target="_blank" rel="noopener">agolfingexperience.com/cookies-donnees</a>.</p>`]};
+const lgl=document.createElement('div');lgl.id='lgl';lgl.setAttribute('role','dialog');lgl.setAttribute('aria-modal','true');lgl.setAttribute('aria-labelledby','lg-t');lgl.hidden=true;lgl.setAttribute('data-lenis-prevent','');document.body.appendChild(lgl);
+let lgFrom=null;
+function legal(k){lgFrom=document.activeElement;lgl.innerHTML=`<div class="lgb" data-lx></div><div class="lgp"><div class="lgh"><img src="img/logo.png" alt="A Golfing Experience"><button type="button" class="htc" data-lx aria-label="Fermer">${XI}</button></div><nav class="lgt" aria-label="Informations légales">${Object.entries(LG).map(([x,v])=>`<button type="button" data-lk="${x}" aria-current="${x===k}">${v[0]}</button>`).join('')}</nav><h2 id="lg-t">${LG[k][0]}</h2><div class="lgc">${LG[k][1]}</div></div>`;
+  if(lgl.hidden){lgl.hidden=false;lockScroll(true);requestAnimationFrame(()=>lgl.classList.add('on'));if(ON)G.fromTo('#lgl .lgp',{y:40,opacity:0},{y:0,opacity:1,duration:.7,ease:'expo.out'})}$('#lgl .htc').focus({preventScroll:true})}
+const legalClose=()=>{lgl.classList.remove('on');lgl.hidden=true;if(!HT.open)lockScroll(false);lgFrom&&lgFrom.focus&&lgFrom.focus({preventScroll:true})};
+lgl.addEventListener('click',e=>{if(e.target.closest('[data-lx]'))return legalClose();const b=e.target.closest('[data-lk]');if(b)legal(b.dataset.lk)});
+lgl.addEventListener('keydown',e=>{if(e.key==='Escape')legalClose()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-legal]');if(b)legal(b.dataset.legal)});
+
+/* ---------- lettre d'information ---------- */
+$('#nl').addEventListener('submit',e=>{e.preventDefault();const v=$('#nl-e').value.trim(),m=$('#nl-m');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){m.className='ko';m.textContent='Indiquez une adresse email valide.';return}
+  A.logAct(`Inscription à la lettre d'information : ${v}`,'compte');A.save();
+  m.className='ok';m.innerHTML=`Merci. Vos prochaines offres arriveront à ${esc(v)}. <a href="https://newsletter.agolfingexperience.com/lp/14qzm/QJYc3o2n8My_GzSZkrGle" target="_blank" rel="noopener">Confirmer sur la page officielle</a>`;$('#nl-e').value='';toast('Inscription enregistrée.')});
+$('#ft-acc').onclick=()=>$('#acc').click();
+
+/* ---------- ancres ---------- */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const h=a.getAttribute('href');if(mnu.classList.contains('on'))menu(false);
+  if(/^#hotel-/.test(h))return;
+  if(h.length>1&&h!=='#espace'&&$(h)){e.preventDefault();goto(h)}});
 
 /* ---------- avis ---------- */
-{let i=0,tm;const qd=$('#qd');qd.innerHTML=AV.map((a,k)=>`<button type="button" aria-label="Avis de ${esc(a[1])}"></button>`).join('');
+const AV=[['Suivi de dossier très bon, aucune mauvaise surprise, une équipe à l\'écoute.','Alain D.'],['Deux semaines au Bay Club at Anahita : deux beaux parcours, un resort magnifique, une organisation impeccable.','Marie-Laure C.'],['Deux voyages avec l\'agence, une gestion des dossiers impeccable. Je reviendrai.','Eladio T.']];
+{let i=0,tm;const qd=$('#qd');qd.innerHTML=AV.map(a=>`<button type="button" aria-label="Avis de ${esc(a[1])}"></button>`).join('');
  const set=k=>{const a=AV[k];$('#quote').textContent='« '+a[0]+' »';$('#qc').textContent=a[1]+' · client de l\'agence';$$('button',qd).forEach((b,j)=>b.setAttribute('aria-current',j===k))};
  const show=k=>{i=(k+AV.length)%AV.length;if(ON)G.to('#quote,#qc',{opacity:0,y:-8,duration:.35,overwrite:true,onComplete(){set(i);G.fromTo('#quote,#qc',{opacity:0,y:10},{opacity:1,y:0,duration:.7,ease:'power3.out'})}});else set(i)};
  set(0);const loop=()=>{clearInterval(tm);if(!RM)tm=setInterval(()=>show(i+1),6500)};loop();
  qd.addEventListener('click',e=>{const b=e.target.closest('button');if(b){show($$('button',qd).indexOf(b));loop()}})}
 
-/* ---------- lettre d'information ---------- */
-$('#nl').addEventListener('submit',e=>{e.preventDefault();const v=$('#nl-e').value.trim(),m=$('#nl-m');
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){m.className='ko';m.textContent='Indiquez une adresse email valide.';return}
-  m.className='ok';m.textContent='Merci. Vous recevrez nos prochaines offres à '+v+'.';$('#nl-e').value='';toast('Inscription enregistrée.')});
-$('#ft-acc').onclick=()=>$('#acc').click();
+/* ---------- données en direct : chaque modification du Studio se reflète ici ---------- */
+draw();loadOF();
+A.on(()=>{loadOF();draw();window.ACC&&ACC.paint()});
+route();
+/* catalogue complet pour les navigateurs qui avaient déjà la démo : ajoute les offres manquantes sans écraser les modifications du Studio */
+if(A.mode&&A.mode()==='demo'&&!A.st().cat53)fetch('assets/store.js',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(src=>{
+  const w={};new Function('window','localStorage','BroadcastChannel','addEventListener','location',src)(w,null,undefined,()=>{},{reload(){}});
+  const cat=w.AGE&&w.AGE.st().offers;if(!Array.isArray(cat))return;const s=A.st(),ids=new Set(s.offers.map(o=>o.id));
+  s.offers.forEach(o=>{const d=cat.find(x=>x.id===o.id);if(d)['photos','services','courses','rub','excl','page','special','periods','stars'].forEach(k=>{if(o[k]===undefined&&d[k]!==undefined)o[k]=d[k]});if(d&&!o.description)o.description=d.description});
+  cat.forEach(o=>{if(!ids.has(o.id))s.offers.push(o)});s.cat53=1;A.save()}).catch(()=>{});
 
-/* ---------- ancres ---------- */
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const h=a.getAttribute('href');if(mnu.classList.contains('on'))menu(false);
-  if(h.length>1&&h!=='#espace'&&$(h)){e.preventDefault();goto(h)}});
-
-if(!ON)return;
+if(!ON){$('#ft-fl')&&$('#ft-fl').setAttribute('opacity','1');return}
 
 /* ================= MOTION ================= */
 G.registerPlugin(ST);
 if(window.Lenis){const l=window.lenis=new Lenis({lerp:.09});l.on('scroll',ST.update);G.ticker.add(t=>l.raf(t*1000));G.ticker.lagSmoothing(0)}
 const E='expo.out';
 
+/* arc du swing (repli si assets/swing.js est absent) */
+const arcD=(cx,cy,r,a0=-150,sweep=-240,n=72)=>{const P=[];for(let k=0;k<=n;k++){const a=(a0+sweep*k/n)*Math.PI/180;P.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return 'M'+P.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L')};
+
 /* intro : le swing */
 G.set('#hero .ln>span',{yPercent:115});G.set('.hm img',{scale:1.3});G.set('.hm',{clipPath:'inset(44% 32% 44% 32%)'});
 G.set(['#hero .eyebrow','#hero .hsub','#hero .scue'],{opacity:0,y:20});G.set('#find',{opacity:0,y:50});G.set('#nav',{autoAlpha:0});
 const tl=G.timeline({defaults:{ease:E}});
-{const P=[],cx=300,cy=200,r=172;for(let k=0;k<=72;k++){const a=(-150-240*k/72)*Math.PI/180;P.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}
- const d='M'+P.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L');$('#swp').setAttribute('d',d);$('#cta-arc').setAttribute('d',d);
+let SW=null;
+if(window.AGESwing&&typeof AGESwing.mount==='function'){try{SW=AGESwing.mount($('#ld-sw'),{color:'#fff',text:true})}catch(e){SW=null}}
+if(SW&&SW.tl){
+  $('#ld').classList.add('has-sw');G.set('#ld p',{opacity:0,y:10});
+  try{SW.tl.paused&&SW.tl.paused(false)}catch(e){}
+  tl.add(SW.tl,0).add('hit').to('#ld p',{opacity:1,y:0,duration:.8,ease:'expo.out'},'hit-=.4')
+   .to('#ld .sw',{opacity:0,y:-30,duration:.45,ease:'power2.in'},'+=.3')
+   .to('#ld',{yPercent:-100,duration:.9,ease:'expo.inOut'},'-=.1');
+}else{const cx=300,cy=200,r=172,d=arcD(cx,cy,r);$('#swp').setAttribute('d',d);
  const L=$('#swp').getTotalLength();G.set('#swp',{strokeDasharray:L,strokeDashoffset:L});
  const bx=cx,by=cy+r,b=$('#swb');G.set(b,{attr:{cx:bx,cy:by}});G.set('#ld img',{opacity:0,scale:.92,clipPath:'inset(0 100% 0 0)'});G.set('#ld p',{opacity:0,y:10});
  const fly={t:0},tr=$('#swt');
@@ -477,25 +926,34 @@ tl.to('.hm',{clipPath:'inset(0% 0% 0% 0%)',duration:1.5,ease:'expo.inOut'},'<')
  .to(['#hero .eyebrow','#hero .hsub','#hero .scue'],{opacity:1,y:0,duration:1,stagger:.08},'-=1.1')
  .to('#find',{opacity:1,y:0,duration:1.1},'-=1')
  .to('#nav',{autoAlpha:1,duration:1.2},'-=1.1')
- .add(()=>{const l=$('#ld');l&&l.remove();G.set('.hm',{clearProps:'clipPath'})});
+ .add(()=>{const l=$('#ld');l&&l.remove();G.set('.hm',{clearProps:'clipPath'});if(SW&&SW.destroy)try{SW.destroy()}catch(e){}});
 if(location.hash==='#espace')tl.progress(1);
+if(/^#hotel-/.test(location.hash))tl.progress(1);
 
 /* hero au scroll */
 G.timeline({scrollTrigger:{trigger:'#hero',start:'top top',end:'bottom top',scrub:true}})
  .fromTo('.hm img',{yPercent:0},{yPercent:10,ease:'none',immediateRender:false},0).to('#hero .hc',{yPercent:-25,opacity:0,ease:'none'},0);
 
 /* titres et libellés */
-$$('main section:not(#hero) .ln>span').forEach(s=>G.from(s,{yPercent:115,duration:1.4,ease:E,scrollTrigger:{trigger:s.parentNode,start:'top 92%'}}));
-$$('main section:not(#hero) .eyebrow').forEach(s=>G.from(s,{opacity:0,x:-20,duration:1.1,ease:E,scrollTrigger:{trigger:s,start:'top 94%'}}));
+$$('main section:not(#hero) .ln>span,#ft .ln>span').forEach(s=>G.from(s,{yPercent:115,duration:1.4,ease:E,scrollTrigger:{trigger:s.parentNode,start:'top 92%'}}));
+$$('main section:not(#hero) .eyebrow:not(#dpn .eyebrow)').forEach(s=>G.from(s,{opacity:0,x:-20,duration:1.1,ease:E,scrollTrigger:{trigger:s,start:'top 94%'}}));
 $$('.sh .si').forEach(s=>G.from(s,{opacity:0,y:24,duration:1.2,ease:E,scrollTrigger:{trigger:s,start:'top 94%'}}));
 
-/* offres */
+/* offres spéciales et rail */
+ST.create({trigger:'#spx',start:'top 85%',once:true,onEnter(){const v=$$('#spx .sp');G.from(v,{opacity:0,y:60,duration:1.4,stagger:.1,ease:E});G.from(v.map(x=>x.querySelector('.ph')),{clipPath:'inset(100% 0 0 0)',duration:1.4,stagger:.1,ease:'expo.inOut'})}});
 G.from('#flt,.octl',{opacity:0,y:16,duration:.9,stagger:.08,ease:E,scrollTrigger:{trigger:'.obar',start:'top 92%'}});
-ST.create({trigger:rail,start:'top 88%',once:true,onEnter(){const v=$$('.of',rail);G.from(v,{opacity:0,x:90,duration:1.5,stagger:.08,ease:E});G.from(v.map(x=>x.querySelector('.ph img')),{scale:1.3,duration:2,stagger:.08,ease:E})}});
+ST.create({trigger:rail,start:'top 88%',once:true,onEnter(){const v=$$('.of:not([hidden])',rail).slice(0,6);G.from(v,{opacity:0,x:90,duration:1.5,stagger:.08,ease:E});G.from(v.map(x=>x.querySelector('.ph img')).filter(Boolean),{scale:1.3,duration:2,stagger:.08,ease:E})}});
 
-/* destinations */
-G.from('#dli li',{opacity:0,y:30,duration:1.1,stagger:.06,ease:E,scrollTrigger:{trigger:'#dli',start:'top 85%'}});
-G.from('#dfig',{clipPath:'inset(100% 0 0 0)',duration:1.6,ease:'expo.inOut',scrollTrigger:{trigger:'.dg',start:'top 80%'}});
+/* rubriques et catalogue */
+ST.create({trigger:'#rbg',start:'top 85%',once:true,onEnter(){G.from('#rbg .rb',{opacity:0,y:70,duration:1.4,stagger:.1,ease:E})}});
+G.from('#ctb>*',{opacity:0,y:20,duration:1,stagger:.05,ease:E,scrollTrigger:{trigger:'#ctb',start:'top 92%'}});
+ST.create({trigger:'#c-gr',start:'top 88%',once:true,onEnter(){G.from($$('#c-gr .cc').slice(0,6),{opacity:0,y:50,duration:1.2,stagger:.07,ease:E})}});
+
+/* carte */
+G.from('#dmap',{clipPath:'inset(0 0 100% 0)',duration:1.6,ease:'expo.inOut',scrollTrigger:{trigger:'.dmx',start:'top 80%'},onComplete:layMarkers});
+ST.create({trigger:'.dmx',start:'top 70%',once:true,onEnter(){G.from('#dml .mk',{scale:0,opacity:0,duration:.9,stagger:.035,delay:.7,ease:'back.out(2.2)'})}});
+G.from('#dpn',{opacity:0,x:40,duration:1.3,ease:E,scrollTrigger:{trigger:'.dmx',start:'top 75%'}});
+G.from('#dch li',{opacity:0,y:20,duration:1,stagger:.04,ease:E,scrollTrigger:{trigger:'#dch',start:'top 92%'}});
 
 /* notre métier : mot à mot */
 {const p=$('#sayp');const walk=n=>{[...n.childNodes].forEach(ch=>{if(ch.nodeType===3){const f=document.createDocumentFragment();ch.textContent.split(/(\s+)/).forEach(t=>{if(!t.trim())f.append(t);else{const s=document.createElement('span');s.className='w';s.textContent=t;f.append(s)}});ch.replaceWith(f)}})};walk(p);
@@ -520,10 +978,24 @@ G.fromTo('.ag .af img',{yPercent:-6},{yPercent:6,ease:'none',scrollTrigger:{trig
 G.from('.ag dl>div',{opacity:0,y:24,duration:1,stagger:.08,ease:E,scrollTrigger:{trigger:'.ag dl',start:'top 90%'}});
 
 /* appel final : l'arc du swing se dessine */
-{const p=$('#cta-arc'),L=p.getTotalLength();G.fromTo(p,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,ease:'none',scrollTrigger:{trigger:'#cta',start:'top 80%',end:'bottom 70%',scrub:.8}})}
+{const p=$('#cta-arc');p.setAttribute('d',arcD(300,200,172));const L=p.getTotalLength();G.fromTo(p,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,ease:'none',scrollTrigger:{trigger:'#cta',start:'top 80%',end:'bottom 70%',scrub:.8}})}
+
+/* pied de page : le golfeur qui fait son swing et envoie la balle jusqu'au drapeau */
+{let FS=null;const box=$('#ft-sw');
+ if(window.AGESwing&&typeof AGESwing.scroll==='function'){try{FS=AGESwing.scroll(box,{color:'#fff',text:false})}catch(e){FS=null}}
+ if(FS){box.classList.add('has-sw')}
+ else{const cx=210,cy=190,r=120,d=arcD(cx,cy,r);const p=$('#ft-arc');p.setAttribute('d',d);const L=p.getTotalLength();G.set(p,{strokeDasharray:L,strokeDashoffset:L});
+  const b=$('#ft-b'),tr=$('#ft-tr'),bx=cx,by=cy+r+20,ex=1060,ey=326;G.set(b,{attr:{cx:bx,cy:by}});const fly={t:0};
+  const ft=G.timeline({scrollTrigger:{trigger:'#fts',start:'top 85%',end:'center 45%',scrub:.8}});
+  ft.to(p,{strokeDashoffset:L*.6,ease:'power1.inOut',duration:.35}).to(p,{strokeDashoffset:0,ease:'power3.in',duration:.15})
+   .to(fly,{t:1,ease:'power1.out',duration:.5,onUpdate(){const t=fly.t,x=bx+(ex-bx)*t,y=by+(ey-by)*t-Math.sin(t*Math.PI)*260;G.set(b,{attr:{cx:x,cy:y,r:5-t*1.5}});tr.setAttribute('d',`M${bx} ${by} Q${bx+(ex-bx)/2} ${by-520*t} ${x} ${y}`)}})
+   .to('#ft-fl',{attr:{opacity:1},duration:.1},'-=.12').to(p,{strokeDashoffset:-L,duration:.3,ease:'power2.out'},'-=.45')}
+ G.from('#fts .ftca>*',{opacity:0,y:30,duration:1.2,stagger:.1,ease:E,scrollTrigger:{trigger:'#fts .ftca',start:'top 95%'}})}
 G.from('#ft .ftw',{yPercent:40,opacity:0,duration:1.6,ease:E,scrollTrigger:{trigger:'#ft .ftw',start:'top 98%'}});
+G.from('#ft .fso a',{opacity:0,y:16,duration:1,stagger:.08,ease:E,scrollTrigger:{trigger:'#ft .fso',start:'top 96%'}});
 addEventListener('load',()=>ST.refresh());
 })();
+
 </script>
 <script src="assets/site-app.js"></script>
 </body>

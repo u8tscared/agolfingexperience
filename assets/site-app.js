@@ -128,10 +128,21 @@ function auRender(anim=true){
     const cb=auCb;auCb=null;closeAuth();ACC.paint();
     if(auMode==='up')WEL.play(r.ok,cb?{auto:1}:{},()=>cb?cb():(location.hash='espace'));
     else{toast(`Bonjour ${r.ok.first}, heureux de vous revoir.`);cb?cb():location.hash='espace'}});
-  $('#au-demo').onclick=()=>{if(auMode==='in'){f.email.value='claire.martin@exemple.fr';f.pw.value='golf2027'}else{const n=Math.floor(Math.random()*900+100);f.first.value='Sophie';f.last.value='Laurent';f.email.value=`sophie.laurent${n}@exemple.fr`;f.phone.value='06 42 18 73 20';f.pw.value='golf2027';f.cg.checked=true}};
+  $('#au-demo').onclick=()=>{if(auMode==='in'){f.email.value=DEMO_E;f.pw.value=DEMO_P;demoLogin()}else{const n=Math.floor(Math.random()*900+100);f.first.value='Sophie';f.last.value='Laurent';f.email.value=`sophie.laurent${n}@exemple.fr`;f.phone.value='06 42 18 73 20';f.pw.value='golf2027';f.cg.checked=true}};
   if(ON&&anim)G.fromTo('#au-f>*,#au-f form>*',{opacity:0,y:14},{opacity:1,y:0,duration:.7,stagger:.035,ease:'expo.out',delay:.05});
 }
 $('#au-tb').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.m!==auMode){auMode=b.dataset.m;auRender()}};
+const DEMO_E='claire.martin@exemple.fr',DEMO_P='golf2027';
+/* Compte de démonstration : marche en un clic, même si le navigateur est resté en version réelle ou garde d'anciennes données */
+function demoLogin(){
+  let r=A.login(DEMO_E,DEMO_P);
+  if(r.err&&!(A.live&&A.live.wanted)){
+    if(A.mode()!=='demo'){try{sessionStorage.setItem('age.demoLogin','1');history.replaceState(null,'','#espace')}catch(e){}A.setMode('demo');return}
+    A.reset();r=A.login(DEMO_E,DEMO_P);
+  }
+  if(r.err){const er=$('#au-e');if(er)er.textContent=r.err;return}
+  const cb=auCb;auCb=null;closeAuth();ACC.paint();toast(`Bonjour ${r.ok.first}, heureux de vous revoir.`);cb?cb():location.hash='espace';
+}
 function openAuth(mode='up',cb=null){auMode=mode;auCb=cb;auRender(false);au.classList.add('on');scrim.classList.add('on');lock(1);
   if(!ON)return;const L=$('.au-arc').getTotalLength(),tl=G.timeline({defaults:{ease:'expo.out'}});
   tl.fromTo('.au',mob()?{yPercent:100}:{y:60,opacity:0,scale:.97},{yPercent:0,y:0,opacity:1,scale:1,duration:.9})
@@ -239,7 +250,7 @@ function price(){const tot=curTotal(),pax=B.cfg.pax.g+(B.cfg.pax.n||0);
   const set=(el,v)=>{const o={v:+(el.dataset.v||0)};el.dataset.v=v;ON&&o.v?G.to(o,{v,duration:.6,ease:'power2.out',overwrite:true,onUpdate(){el.textContent=NB(Math.round(o.v/5)*5)},onComplete(){el.textContent=NB(v)}}):el.textContent=NB(v)};
   set($('#bk-p'),tot);set($('#bk-pm'),tot);$('#bk-pp').textContent=`soit ${NB(Math.round(tot/Math.max(1,pax)))} par voyageur`}
 function head(){const c=B.cfg,D=A.DEST[c.dest],o=c.opts||{};$('#bk-h').textContent=c.hotel;$('#bk-dn').textContent=D.country&&D.country!==D.n?`${D.n} · ${D.country}`:D.n;
-  const im=$('#bk-img');if(!im.src.endsWith(c.img+'.webp'))im.src=`img/${c.img}.webp`;
+  const im=$('#bk-img');if(!im.src.endsWith(c.img+'.webp'))im.src=`${AGE.img(c.img)}`;
   const opts=A.OPTS.filter(x=>o[x[0]]||(x[0]==='flights'&&D.vol)).map(x=>({transfer:'Transferts',cart:'Voiturettes',flights:'Vols',insurance:'Assurance'})[x[0]]);
   $('#bk-rc').innerHTML=[['Dates',`${fmtDS(B.start)} → ${fmtDS(endOf())}`],['Séjour',`${S2(c.nights,'nuit')} · ${c.tours} parcours`],['Voyageurs',`${S2(c.pax.g,'golfeur')}${c.pax.n?` · ${S2(c.pax.n,'accompagnant')}`:''}`],['Chambre',c.room==='single'?'Individuelle':'Double ou twin'],['Options',opts.join(', ')||'Aucune']].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}
 const stepper=(k,v,lbl,min,max)=>`<div class="ct-st"><button type="button" data-s="${k}" data-d="-1" aria-label="Moins" ${v<=min?'disabled':''}>${I('minus',16,1.8)}</button><output id="bo-${k}" class="tn">${lbl}</output><button type="button" data-s="${k}" data-d="1" aria-label="Plus" ${v>=max?'disabled':''}>${I('plus',16,1.8)}</button></div>`;
@@ -423,14 +434,14 @@ function render(){
   if(t&&E.tab==='msg')markRead(t);
   const un=t?unreadOf(t):0;esp.dataset.tab=E.tab;
   const nowL=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  const sw=trips.length>1?`<div class="tr" aria-label="Vos voyages">${trips.map(x=>`<button data-t="${x.id}" aria-pressed="${x.id===E.trip}"><img src="img/${esc(x.img)}.webp" alt=""><span><b>${esc(A.DEST[x.dest].n)}</b><small>${fmtD(x.start)}</small></span></button>`).join('')}</div>`:'';
+  const sw=trips.length>1?`<div class="tr" aria-label="Vos voyages">${trips.map(x=>`<button data-t="${x.id}" aria-pressed="${x.id===E.trip}"><img src="${esc(AGE.img(x.img))}" alt=""><span><b>${esc(A.DEST[x.dest].n)}</b><small>${fmtD(x.start)}</small></span></button>`).join('')}</div>`:'';
   const top=`<div class="apph"><img src="img/logo-w.png" alt="A Golfing Experience"><button class="apph-av" data-tab="compte" aria-label="Mon compte">${esc(ini(me))}</button></div>
    <div class="es-top"><div class="es-w"><div class="es-tl"><div><p class="eyebrow">Mon espace · <span class="cap">${nowL}</span></p><h1>Bonjour <em>${esc(me.first)}</em></h1></div><button class="out" id="es-out">${I('out',16)} Se déconnecter</button></div>${sw}</div></div>`;
   const tabsNav=`<nav class="seg" aria-label="Rubriques">${TABS.map(x=>`<button data-tab="${x[0]}" aria-pressed="${E.tab===x[0]}">${x[1]}${x[0]==='msg'&&un?`<sup>${un}</sup>`:''}</button>`).join('')}</nav>`;
   const bar=`<nav class="tabbar" aria-label="Navigation">${TABS.map(x=>`<button data-tab="${x[0]}" aria-pressed="${E.tab===x[0]}">${I(x[2],22,1.4)}<span>${x[1]}</span>${x[0]==='msg'&&un?`<sup>${un}</sup>`:''}</button>`).join('')}</nav>`;
   let hero='';
   if(t){const D=A.DEST[t.dest],days=Math.round((parse(t.start)-today())/864e5),nx=next(t),si=ST_ORDER.indexOf(t.status),end=iso(addDays(parse(t.start),t.nights));
-    hero=`<article class="es-hero"><img src="img/${esc(t.img)}.webp" alt=""><div class="es-ht"><span class="es-pill ${si<3?'w':''}">${esc(A.SL[t.status])}</span>${days>0?`<div class="es-cd"><b class="tn">${days}</b><span>jour${days>1?'s':''} avant<br>le départ</span></div>`:''}</div>
+    hero=`<article class="es-hero"><img src="${esc(AGE.img(t.img))}" alt=""><div class="es-ht"><span class="es-pill ${si<3?'w':''}">${esc(A.SL[t.status])}</span>${days>0?`<div class="es-cd"><b class="tn">${days}</b><span>jour${days>1?'s':''} avant<br>le départ</span></div>`:''}</div>
      <div class="es-hc"><p class="eyebrow">${esc(t.id)} · ${esc(D.n)}</p><h2>${esc(t.hotel)}</h2><p>${fmtD(t.start)} → ${fmtD(end)} · ${S2(t.nights,'nuit')} · ${S2(t.pax.g,'golfeur')}${t.pax.n?` et ${S2(t.pax.n,'accompagnant')}`:''}</p>
      <ol class="prog">${PROG.map(p=>{const i=ST_ORDER.indexOf(p[0]);return `<li class="${si>i?'on':si===i?'on cur':''}"><i></i><span>${p[1]}</span></li>`}).join('')}</ol></div></article>
      <div class="es-nx"><span class="ct-ic">${I(nx[3]?nx[3][1]==='carnet'?'book':nx[3][1]==='sign'?'edit':nx[3][1]==='avis'?'star':'card':'clock',20)}</span><div><small>${nx[0]}</small><b>${nx[1]}</b><span class="muted">${nx[2]}</span></div>${nx[3]?`<button class="btn" data-act="${nx[3][1]}">${nx[3][0]} <i>${AR}</i></button>`:''}</div>`}
@@ -480,5 +491,6 @@ function route(){const h=location.hash.slice(1);
   if(v){window.scrollTo(0,0);window.lenis&&lenis.scrollTo(0,{immediate:true});render();anim()}
   window.ScrollTrigger&&ScrollTrigger.refresh()}
 addEventListener('hashchange',route);
+try{if(sessionStorage.getItem('age.demoLogin')){sessionStorage.removeItem('age.demoLogin');const r=A.login(DEMO_E,DEMO_P);if(r.ok){ACC.paint();if(location.hash==='#espace')route();else location.hash='espace';setTimeout(()=>toast(`Bonjour ${r.ok.first}, heureux de vous revoir.`),400)}}}catch(e){}
 if(location.hash==='#espace'||location.hash==='#studio'||location.hash==='#admin')setTimeout(route,location.hash==='#espace'?50:0);
 }

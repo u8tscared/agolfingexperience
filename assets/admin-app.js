@@ -111,10 +111,10 @@ let view='home',me=null,open=null,dtab='res',mailSel=null,offSel=null,docSel=nul
 const chat=[];
 const V=[
  ['grp','Pilotage'],['home','Aujourd\'hui','today'],['me','Mon espace','me'],
- ['grp','Agence'],['trips','Réservations','trips'],['clients','Clients','clients'],['offers','Offres','offers'],['docs','Factures et devis','invoice'],['mail','Emails','mail'],
+ ['grp','Agence'],['trips','Réservations','trips'],['clients','Clients','clients'],['offers','Offres','offers'],['photos','Photos','image'],['docs','Factures et devis','invoice'],['mail','Emails','mail'],
  ['grp','Équipe'],['team','Équipe et journal','team'],['claude','Claude','spark'],['int','Intégrations','plug']];
 const TABS=['home','trips','clients','offers'];
-const TITLES={home:['Aujourd\'hui',()=>`Bonjour <em>${esc(me?me.n:'')}</em>`],me:['Mon espace',()=>`Mon <em>espace</em>`],trips:['Agence',()=>`Réser<em>vations</em>`],clients:['Agence',()=>`Clients`],offers:['Agence',()=>offSel?`Éditer <em>l'offre</em>`:`Offres`],docs:['Agence',()=>`Factures <em>et devis</em>`],mail:['Agence',()=>`Emails <em>envoyés</em>`],team:['Équipe',()=>`L'<em>équipe</em>`],claude:['Équipe',()=>`Claude <em>et MCP</em>`],int:['Équipe',()=>`Intégra<em>tions</em>`]};
+const TITLES={home:['Aujourd\'hui',()=>`Bonjour <em>${esc(me?me.n:'')}</em>`],me:['Mon espace',()=>`Mon <em>espace</em>`],trips:['Agence',()=>`Réser<em>vations</em>`],clients:['Agence',()=>`Clients`],offers:['Agence',()=>offSel?`Éditer <em>l'offre</em>`:`Offres`],photos:['Agence',()=>`Média<em>thèque</em>`],docs:['Agence',()=>`Factures <em>et devis</em>`],mail:['Agence',()=>`Emails <em>envoyés</em>`],team:['Équipe',()=>`L'<em>équipe</em>`],claude:['Équipe',()=>`Claude <em>et MCP</em>`],int:['Équipe',()=>`Intégra<em>tions</em>`]};
 
 /* ---------- tâches ---------- */
 function todos(only){const s=A.st(),T=[],soon=iso(addDays(today(),45));
@@ -230,7 +230,7 @@ VIEWS.me=()=>{const s=A.st(),mine=s.trips.filter(t=>t.advisor===me.id),act=mine.
 const COLS=[['demande','Demandes'],['devis','Devis envoyés'],['signe','Signés'],['acompte','Acompte reçu'],['solde','Soldés']];
 const tcHTML=t=>{const c=A.client(t.clientId),m=member(t.advisor),last=t.messages[t.messages.length-1];
   const flag=t.callback?'<span class="pill r">Rappel</span>':last&&last.from==='client'?'<span class="pill w">Message</span>':`<span class="pill n">${plural(t.pax.g+(t.pax.n||0),'pers.','pers.')}</span>`;
-  return `<button class="tc" data-open="${t.id}" draggable="true" data-drag="${t.id}"><div class="ph"><img src="img/${esc(t.img)}.webp" alt="" loading="lazy" draggable="false"><span class="lc">${esc(A.DEST[t.dest].n)} · ${fmtDS(t.start)}</span></div><div class="bd">${mono(m)}<h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits</p><div class="ft">${money(t.total)}${flag}</div></div></button>`};
+  return `<button class="tc" data-open="${t.id}" draggable="true" data-drag="${t.id}"><div class="ph"><img src="${esc(AGE.img(t.img))}" alt="" loading="lazy" draggable="false"><span class="lc">${esc(A.DEST[t.dest].n)} · ${fmtDS(t.start)}</span></div><div class="bd">${mono(m)}<h4>${esc(cname(c))}</h4><p>${esc(t.hotel)} · ${t.nights} nuits</p><div class="ft">${money(t.total)}${flag}</div></div></button>`};
 VIEWS.trips=()=>{const s=A.st(),f=t=>pipeF==='all'||t.advisor===pipeF;
   return `<div class="bar"><div class="chips"><button class="chip" data-pf="all" aria-pressed="${pipeF==='all'}">Toute l'équipe</button>${team().map(m=>`<button class="chip" data-pf="${m.id}" aria-pressed="${pipeF===m.id}">${mono(m)}${esc(m.n)}</button>`).join('')}</div><span class="sp"></span><span class="mute sm">${MOB()?'Touchez un dossier pour l\'ouvrir':'Glissez une carte pour changer d\'étape'}</span></div>
   <div class="pipe">${COLS.map(([k,l])=>{const ts=s.trips.filter(t=>t.status===k&&f(t)).sort((a,b)=>a.start<b.start?-1:1);return `<div class="col" data-col="${k}"><div class="col-h"><b>${l}</b><span>${ts.length}</span></div><p class="col-s">${eur(ts.reduce((a,t)=>a+t.total,0))}</p>${ts.map(tcHTML).join('')}</div>`}).join('')}</div>
@@ -245,22 +245,109 @@ VIEWS.clients=()=>{const s=A.st(),q=cq.toLowerCase(),L=s.clients.filter(c=>!q||(
 /* offres */
 const IMGS=['penina','monterei','anahita','constance','maurice','kclub','druids','wnavarino','navarino','albatros','samanah','deauville','termegarda','marbella','couple','hero'];
 const CATS=[['soleil','Soleil d\'hiver'],['monde','Bout du monde'],['links','Links'],['douceur','Douceur de vivre'],['weekend','Week-end']];
-const sofHTML=o=>{const D=A.DEST[o.dest]||{};return `<div class="sof ${o.published?'':'off'}"><div class="ph"><img src="img/${esc(o.img)}.webp" alt="">${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}<div class="pr"><div><small>${o.nights} nuits, dès</small><b>${nf(o.price)} €</b></div><span>${ic('arrow','s')}</span></div></div><p class="loc">${[D.country,(o.place||'').split(',')[0]].filter(Boolean).map(esc).join(' · ')}</p><h3>${esc(o.name)}</h3><p>${esc(o.golf)} · ${esc(o.board)}</p></div>`};
+const sofHTML=o=>{const D=A.DEST[o.dest]||{};return `<div class="sof ${o.published?'':'off'}"><div class="ph"><img src="${esc(AGE.img(o.img))}" alt="">${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}<div class="pr"><div><small>${o.nights} nuits, dès</small><b>${nf(o.price)} €</b></div><span>${ic('arrow','s')}</span></div></div><p class="loc">${[D.country,(o.place||'').split(',')[0]].filter(Boolean).map(esc).join(' · ')}</p><h3>${esc(o.name)}</h3><p>${esc(o.golf)} · ${esc(o.board)}</p></div>`};
 VIEWS.offers=()=>{const s=A.st();if(offSel){const o=s.offers.find(x=>x.id===offSel);if(o)return offEd(o);offSel=null}
   const q=oq.toLowerCase(),L=s.offers.filter(o=>!q||(o.name+' '+o.place).toLowerCase().includes(q)),pub=s.offers.filter(o=>o.published).length;
-  return `<div class="bar"><label class="srch">${ic('search','s')}<input data-k="oq" id="oq" placeholder="Rechercher une offre" value="${esc(oq)}" aria-label="Rechercher une offre"></label><span class="sp"></span><span class="mute sm">${pub} en ligne sur ${s.offers.length}</span><button class="btn" data-act="newoffer">${ic('plus','s')}Nouvelle offre</button></div>
+  return `<div class="bar"><label class="srch">${ic('search','s')}<input data-k="oq" id="oq" placeholder="Rechercher une offre" value="${esc(oq)}" aria-label="Rechercher une offre"></label><span class="sp"></span><span class="mute sm">${pub} en ligne sur ${s.offers.length}</span><button class="btn g" data-go="photos">${ic('image','s')}Photos</button><button class="btn" data-act="newoffer">${ic('plus','s')}Nouvelle offre</button></div>
   <div class="callout" style="margin-bottom:18px"><span class="cmark" style="width:40px;height:40px;border-radius:12px">${ic('spark')}</span><div style="flex:1"><b>Claude peut aussi importer vos offres depuis un site partenaire.</b><p>Donnez-lui le lien de la page partenaire : il crée ou met à jour les offres ici (outil <code>importer_offres</code>), et le site suit aussitôt.</p></div><button class="btn g s" data-ask="Importe les offres de notre site partenaire et mets à jour le Studio">Demander à Claude</button></div>
-  <div class="ofs">${L.map(o=>`<button class="ofc ${o.published?'':'off'}" data-offer="${o.id}"><div class="ph"><img src="img/${esc(o.img)}.webp" alt="" loading="lazy"><span class="pill ${o.published?'ok':'n'}">${o.published?'En ligne':'Brouillon'}</span></div><div class="bd"><span class="loc">${esc((A.DEST[o.dest]||{}).n||'')}</span><h4>${esc(o.name)}</h4><p>${o.nights} nuits · ${esc(o.golf)} · ${esc(o.board)}</p><div class="ft"><div><small>dès, par personne</small>${money(o.price)}</div><span class="mute sm">${o.until?'jusqu\'au '+fmtD(o.until):''}</span></div></div></button>`).join('')}<button class="ofc new" data-act="newoffer"><div>${ic('plus')}<b>Nouvelle offre</b><p>Hôtel, nuits, green fees, prix</p></div></button></div>`};
+  <div class="ofs">${L.map(o=>{const n=photosOf(o).length;return `<button class="ofc ${o.published?'':'off'}" data-offer="${o.id}"><div class="ph"><img src="${esc(AGE.img(o.img))}" alt="" loading="lazy"><span class="pill ${o.published?'ok':'n'}">${o.published?'En ligne':'Brouillon'}</span>${n>1?`<span class="phn" title="${n} photos">${ic('image','s')}${n}</span>`:''}</div><div class="bd"><span class="loc">${esc((A.DEST[o.dest]||{}).n||'')}</span><h4>${esc(o.name)}</h4><p>${o.nights} nuits · ${esc(o.golf)} · ${esc(o.board)}</p><div class="ft"><div><small>dès, par personne</small>${money(o.price)}</div><span class="mute sm">${o.until?'jusqu\'au '+fmtD(o.until):''}</span></div></div></button>`}).join('')}<button class="ofc new" data-act="newoffer"><div>${ic('plus')}<b>Nouvelle offre</b><p>Hôtel, nuits, green fees, prix</p></div></button></div>`};
 const fld=(o,f,label,cls,html)=>{const t=/^<(input|select|textarea)/.test(html)?'label':'div';return `<${t} class="field ${cls}"><span>${label}</span>${html}</${t}>`};
 const inp=(o,f,type='text',extra='')=>`<input class="inp ${type==='number'?'n':''}" type="${type}" data-of="${f}" data-k="of-${o.id}-${f}" value="${esc(o[f]??'')}" ${extra}>`;
-function offEd(o){return `<div class="bar"><button class="btn g s" data-act="offback">${ic('back','s')}Toutes les offres</button><span class="sp"></span>
+
+/* ---------- photos : médiathèque, galerie de chaque offre, fiche hôtel ---------- */
+let edTab='ess',phF='all',phq='',gq='',phBusy=false;
+const MAXW=1600;
+const mediaArr=()=>{const s=A.st();if(!Array.isArray(s.media))s.media=[];return s.media};
+const listOf=(o,f)=>Array.isArray(o[f])?o[f].filter(Boolean):[];
+/* la galerie d'une offre : photos[0] est la photo principale, et img la suit */
+const photosOf=o=>{const p=listOf(o,'photos');if(!o.img)return p;if(!p.length)return [o.img];if(p[0]===o.img)return p;return [o.img,...p.filter(x=>x!==o.img)]};
+const kindOf=x=>/^data:/.test(x)?'import':/^https?:/.test(x)?'url':'local';
+const KIND={import:['Importée','upload'],url:['Adresse web','link'],local:['Photo du site','image']};
+const localKey=x=>String(x).replace(/^img\//,'').replace(/\.webp$/,'');
+const midOf=x=>(/^data:[^,]*;age=([\w-]+)[;,]/.exec(x)||[])[1];
+const mediaFor=x=>{const M=mediaArr(),id=midOf(x);return (id&&M.find(m=>m.id===id))||M.find(m=>m.src===x)};
+const kb=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(n/1e3))+' Ko';
+const dataSize=x=>/^data:/.test(x)?Math.round((x.length-x.indexOf(',')-1)*.75):0;
+const urlName=x=>{try{const u=new URL(x);return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||u.hostname).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/-\d+x\d+$/,'').replace(/[-_]+/g,' ').trim()||u.hostname}catch(e){return 'Photo'}};
+const LOCALN={hero:'Golf au coucher du soleil',couple:'Couple de golfeurs',maurice:'Île Maurice, le lagon',marbella:'Marbella',samanah:'Samanah, Marrakech',monterei:'Monte Rei, Algarve'};
+const nameOf=x=>{const m=mediaFor(x);if(m&&m.name)return m.name;const k=kindOf(x);if(k==='local'){const key=localKey(x),o=A.st().offers.find(o=>localKey(o.img||'')===key);return o?o.name:LOCALN[key]||key[0].toUpperCase()+key.slice(1)}return k==='url'?urlName(x):'Photo importée'};
+/* les photos importées ne sont stockées qu'une fois : dans l'offre qui les utilise, sinon dans la médiathèque */
+function tidyMedia(){const used=new Set(A.st().offers.flatMap(photosOf).filter(x=>/^data:/.test(x)));mediaArr().forEach(m=>{if(m.src&&/^data:/.test(m.src)&&used.has(m.src))delete m.src})}
+const keepSrc=x=>{if(!/^data:/.test(x))return;const m=mediaFor(x);if(m&&!m.src)m.src=x};
+/* tout ce qui sert de photo, avec les offres qui l'utilisent */
+function library(){const s=A.st(),E=new Map(),M=mediaArr();
+  const add=src=>{const k=kindOf(src),key=k==='local'?localKey(src):(k==='import'&&midOf(src))||src;let e=E.get(key);if(!e){e={src:k==='local'?key:src,kind:k,ref:k==='import'?(midOf(src)?'m:'+midOf(src):null):key,uses:[],m:mediaFor(src)};E.set(key,e)}return e};
+  M.forEach(m=>{if(m.src)add(m.src)});
+  s.offers.forEach(o=>photosOf(o).forEach((p,k)=>{const e=add(p);if(!e.ref)e.ref=`o:${o.id}:${k}`;if(!e.uses.some(u=>u.o===o))e.uses.push({o,main:k===0})}));
+  IMGS.forEach(add);
+  const L=[...E.values()],at=e=>e.m&&e.m.at||'';
+  return L.sort((a,b)=>(at(b)>at(a))-(at(b)<at(a))||(a.kind==='local')-(b.kind==='local'))}
+const fromRef=r=>{if(!r)return null;if(r.startsWith('m:')){const m=mediaArr().find(x=>x.id===r.slice(2));if(m&&m.src)return m.src;const o=A.st().offers.flatMap(photosOf).find(x=>midOf(x)===r.slice(2));return o||null}
+  if(r.startsWith('o:')){const [,oid,k]=r.split(':'),o=A.st().offers.find(x=>x.id===oid);return o?photosOf(o)[+k]||null:null}return r};
+const entryOf=r=>library().find(e=>e.ref===r);
+/* stockage du navigateur (démo) : on vérifie avant d'enregistrer */
+const LSK=()=>{try{const live=A.mode()==='live';return Object.keys(localStorage).filter(k=>/^age\.platform/.test(k)&&/live/.test(k)===live).sort().pop()||null}catch(e){return null}};
+function fits(){const k=LSK();if(!k)return true;try{localStorage.setItem(k,JSON.stringify(A.st()));return true}catch(e){return false}}
+const usage=()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}}catch(e){}return n};
+const QUOTA=5e6;
+function fullSheet(){sheet(`<div class="sh-h"><div><span class="lbl">Stockage</span><h3>Le navigateur <em>est plein</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
+  <div class="sh-b"><p class="mute">Rien n'a été perdu : ces photos n'ont simplement pas été ajoutées. Dans cette démonstration, les photos importées sont gardées dans ce navigateur, qui n'accepte qu'environ 5 Mo. En production, elles sont rangées sur le serveur, sans cette limite.</p>
+  <ol class="guide" style="margin-top:16px"><li><div><b>Retirez les photos importées inutilisées</b><p>Filtre « Non utilisées » dans la médiathèque.</p></div></li><li><div><b>Ajoutez plutôt la photo par son adresse</b><p>Une photo du site de l'agence ou de l'hôtel ne prend presque pas de place.</p></div></li></ol></div>
+  <div class="sh-f"><button class="btn g" data-close>Fermer</button><button class="btn" data-go="photos" data-phf="unused">${ic('image','s')}Voir les photos</button></div>`)}
+/* redimensionner et compresser dans le navigateur */
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=src});
+async function shrink(file){const u=URL.createObjectURL(file);try{const i=await loadImg(u),w=Math.min(MAXW,i.naturalWidth),h=Math.max(1,Math.round(i.naturalHeight*w/i.naturalWidth));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(i,0,0,w,h);
+  let src=c.toDataURL('image/webp',.8);if(!/^data:image\/webp/.test(src))src=c.toDataURL('image/jpeg',.82);return{src,w,h,ow:i.naturalWidth,oh:i.naturalHeight}}finally{URL.revokeObjectURL(u)}}
+const tagSrc=(src,id)=>src.replace(/^data:(image\/[\w+.-]+);base64,/,`data:$1;age=${id};base64,`);
+async function importFiles(list,oid){const files=[...(list||[])].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|avif|heic)$/i.test(f.name));
+  if(!files.length){toast('Choisissez des fichiers image : JPEG, PNG ou WebP','x');return}if(phBusy)return;phBusy=true;
+  toast(files.length>1?`Préparation de ${files.length} photos…`:'Préparation de la photo…','upload');const out=[];
+  for(const f of files){try{const r=await shrink(f),id=uid('m'),src=tagSrc(r.src,id);out.push({id,src,name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),w:r.w,h:r.h,size:dataSize(src),orig:f.size,at:nowISO(),by:me.id,from:'import'})}catch(e){toast(`« ${f.name} » n'a pas pu être lue`,'x')}}
+  phBusy=false;if(!out.length)return;
+  const o=oid&&A.st().offers.find(x=>x.id===oid),M=mediaArr(),before=o?{photos:o.photos,img:o.img}:null;
+  M.unshift(...out);if(o){const p=[...photosOf(o),...out.map(x=>x.src)];o.photos=p;o.img=p[0]}tidyMedia();
+  if(!fits()){out.forEach(x=>{const i=M.indexOf(x);if(i>-1)M.splice(i,1)});if(o){o.photos=before.photos;o.img=before.img}A.save();fullSheet();return}
+  const sz=out.reduce((a,x)=>a+x.size,0),one=out[0];
+  A.logAct(`${out.length>1?out.length+' photos importées':'Photo importée'}${o?` dans l'offre ${o.name}`:' dans la médiathèque'} (${kb(sz)})`,'offre');
+  if(o)A.updateOffer(o.id,{photos:o.photos,img:o.img});else A.save();
+  toast(out.length>1?`${out.length} photos ajoutées · ${kb(sz)} au total`:`Photo ajoutée · ${one.w} × ${one.h} px, ${kb(one.size)}`,'image');return out}
+/* galerie d'une offre : chaque changement part tout de suite sur le site */
+function setPhotos(o,arr,what){if(!arr.length){toast('Une offre garde au moins une photo','x');return false}
+  photosOf(o).filter(x=>!arr.includes(x)).forEach(keepSrc);o.photos=arr;o.img=arr[0];tidyMedia();
+  A.logAct(`Offre ${o.name} : ${what}`,'offre');A.updateOffer(o.id,{photos:arr,img:arr[0]});return true}
+function addPhoto(o,src,main){const p=photosOf(o);if(p.includes(src)){if(main&&p[0]!==src)return setPhotos(o,[src,...p.filter(x=>x!==src)],'nouvelle photo principale');toast('Cette photo est déjà dans la galerie','image');return false}
+  return setPhotos(o,main?[src,...p]:[...p,src],main?'nouvelle photo principale':`photo ajoutée (${p.length+1} photos)`)}
+const curOffer=()=>A.st().offers.find(x=>x.id===offSel);
+/* services et parcours en étiquettes */
+const SVC=['Spa','Piscine','Restaurant gastronomique','Practice','Putting green','Académie de golf','Salle de sport','Plage privée','Bar','Navette golf','Tennis','Club enfants','Hammam','Wi-Fi'];
+function setList(o,f,arr,what){A.logAct(`Offre ${o.name} : ${what}`,'offre');A.updateOffer(o.id,{[f]:arr})}
+const tagBox=(o,f,ph,sugg)=>{const L=listOf(o,f),S=sugg.filter((x,i)=>sugg.indexOf(x)===i&&!L.some(y=>y.toLowerCase()===x.toLowerCase())).slice(0,8);
+  return `<div class="tgs" data-tgbox="${f}">${L.map((x,i)=>`<span class="tg">${esc(x)}<button type="button" data-tagx="${f}|${i}" aria-label="Retirer ${esc(x)}">${ic('x','s')}</button></span>`).join('')}<input class="tgi" data-tagf="${f}" data-k="tg-${o.id}-${f}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" enterkeyhint="done" autocomplete="off"></div>
+  ${S.length?`<div class="sug"><span>Suggestions</span>${S.map(x=>`<button type="button" data-tagadd="${f}|${esc(x)}">${ic('plus','s')}${esc(x)}</button>`).join('')}</div>`:''}`};
+/* aperçu de la fiche, comme sur le site */
+const starsHTML=n=>n?`<span class="fi-st" aria-label="${n} étoiles">${[...Array(n)].map(()=>ic('star','s')).join('')}</span>`:'';
+function ficheHTML(o){const ph=photosOf(o),n=Math.min(ph.length,4),S=listOf(o,'services'),C=listOf(o,'courses'),D=A.DEST[o.dest]||{};
+  return `<div class="fi">${n?`<div class="fi-g n${n}">${ph.slice(0,4).map(p=>`<img src="${esc(AGE.img(p))}" alt="" loading="lazy">`).join('')}${ph.length>4?`<span class="fi-m">${ic('image','s')}${ph.length} photos</span>`:''}</div>`:''}
+   <div class="fi-b"><p class="loc">${[D.country,(o.place||'').split(',')[0]].filter(Boolean).map(esc).join(' · ')}</p><h4>${esc(o.name)}</h4>${starsHTML(o.stars||0)}
+   ${o.description?`<p class="fi-d">${esc(o.description)}</p>`:`<p class="fi-d mute">La description de l'hôtel s'affichera ici.</p>`}
+   ${S.length?`<p class="fi-k">Services</p><div class="fi-s">${S.map(x=>`<span>${ic('check','s')}${esc(x)}</span>`).join('')}</div>`:''}
+   ${C.length?`<p class="fi-k">Parcours à proximité</p><ul class="fi-c">${C.map(x=>`<li>${ic('flag','s')}${esc(x)}</li>`).join('')}</ul>`:''}
+   ${o.url?`<p class="fi-u">${ic('ext','s')}Site de l'hôtel</p>`:''}</div></div>`}
+const pvHTML=o=>`${sofHTML(o)}<span class="lbl" style="margin-top:26px">La fiche de l'hôtel</span>${ficheHTML(o)}`;
+/* éditeur d'offre : l'essentiel, la fiche hôtel, les photos */
+function offEd(o){const ph=photosOf(o),T=[['ess','L\'essentiel','offers'],['fiche','Fiche hôtel','book'],['photos','Photos','image']];
+  return `<div class="bar"><button class="btn g s" data-act="offback">${ic('back','s')}Toutes les offres</button><span class="sp"></span>
    <label class="chip" style="gap:10px">${o.published?'En ligne sur le site':'Brouillon'}<input class="sw" type="checkbox" data-of="published" data-k="of-${o.id}-pub" ${o.published?'checked':''} aria-label="Publiée sur le site"></label>
    <button class="btn g s" data-act="dupoffer">${ic('dup','s')}Dupliquer</button><button class="btn g s d" data-act="deloffer">${ic('trash','s')}Supprimer</button></div>
-  <div class="ofed"><section class="card"><div class="frm">
+  <div class="ofed"><section class="card"><div class="tabs etabs" role="tablist">${T.map(t=>`<button role="tab" data-etab="${t[0]}" aria-pressed="${edTab===t[0]}" aria-selected="${edTab===t[0]}">${ic(t[2],'s')}${t[1]}${t[0]==='photos'?`<span class="cnt2">${ph.length}</span>`:t[0]==='fiche'&&(listOf(o,'services').length+listOf(o,'courses').length)?`<span class="cnt2">${listOf(o,'services').length+listOf(o,'courses').length}</span>`:''}</button>`).join('')}</div>
+  ${edTab==='photos'?galHTML(o,ph):edTab==='fiche'?ficheEd(o):essEd(o,ph)}</section>
+  <aside class="pv"><span class="lbl">Aperçu sur le site</span><div id="pv" style="margin-top:14px">${pvHTML(o)}</div><p class="note">${ic('eye','s')}<span>${o.published?'Visible maintenant sur le site : chaque changement y apparaît aussitôt.':'Brouillon : invisible sur le site tant que l\'offre n\'est pas publiée.'}</span></p>
+   <div class="callout" style="margin-top:16px"><span style="color:#c2643f">${ic('spark')}</span><div><p>Avec Claude : « Passe ${esc(o.name)} à ${nf(o.price+50)} € et ajoute une nuit. » Le Studio et le site se mettent à jour ensemble.</p></div></div></aside></div>`}
+function essEd(o,ph){return `<div class="frm">
    ${fld(o,'name','Nom de l\'hôtel','c4',inp(o,'name'))}${fld(o,'stars','Étoiles','c2',`<div class="stars" role="group" aria-label="Étoiles">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" aria-pressed="${n<=(o.stars||0)}" aria-label="${n} étoile${n>1?'s':''}">${ic('star','l')}</button>`).join('')}</div>`)}
    ${fld(o,'dest','Destination','c3',`<select class="inp" data-of="dest" data-k="of-${o.id}-dest">${Object.entries(A.DEST).map(([k,d])=>`<option value="${k}" ${o.dest===k?'selected':''}>${esc(d.n)}, ${esc(d.country)}</option>`).join('')}</select>`)}
    ${fld(o,'place','Lieu affiché','c3',inp(o,'place','text','placeholder="Ville, pays"'))}
-   ${fld(o,'url','Lien de l\'hôtel','c6',`<div style="display:flex;gap:8px">${inp(o,'url','url','placeholder="https://" aria-label="Lien de l\'hôtel"')}${o.url?`<a class="btn g" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('ext','s')}Voir l'hôtel</a>`:''}</div>`)}
    ${fld(o,'price','Prix par personne (€)','c2',inp(o,'price','number','min="0" step="5"'))}
    ${fld(o,'nights','Nuits','c2',`<div class="stp"><button type="button" data-step="-1" aria-label="Une nuit de moins">${ic('minus','s')}</button><input type="number" min="1" max="30" data-of="nights" data-k="of-${o.id}-nights" value="${o.nights}" aria-label="Nuits"><button type="button" data-step="1" aria-label="Une nuit de plus">${ic('plus','s')}</button></div>`)}
    ${fld(o,'flights','Vols inclus','c2',`<div style="display:flex;align-items:center;gap:10px;height:44px"><input class="sw" type="checkbox" data-of="flights" data-k="of-${o.id}-fl" ${o.flights?'checked':''} aria-label="Vols inclus"><em class="sm mute" style="font-style:normal">${o.flights?'Oui':'Non'}</em></div>`)}
@@ -268,11 +355,68 @@ function offEd(o){return `<div class="bar"><button class="btn g s" data-act="off
    ${fld(o,'tag','Étiquette sur la photo','c3',inp(o,'tag','text','placeholder="Nouveauté"'))}${fld(o,'cat','Rubrique du site','c3',`<select class="inp" data-of="cat" data-k="of-${o.id}-cat">${CATS.map(c=>`<option value="${c[0]}" ${o.cat===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select>`)}
    ${fld(o,'from','Valable du','c3',inp(o,'from','date'))}${fld(o,'until','Jusqu\'au','c3',inp(o,'until','date'))}
    ${fld(o,'inclus','Ce qui est inclus','c6',`<textarea class="inp" data-of="inclus" data-k="of-${o.id}-inclus" rows="2">${esc(o.inclus||'')}</textarea>`)}
-   ${fld(o,'description','Description','c6',`<textarea class="inp" data-of="description" data-k="of-${o.id}-desc" rows="4" placeholder="Ce qui rend ce séjour unique, en deux ou trois phrases.">${esc(o.description||'')}</textarea>`)}
-   ${fld(o,'img','Photo','c6',`<div class="imgs">${IMGS.map(i=>`<button type="button" data-img="${i}" aria-pressed="${o.img===i}" aria-label="Photo ${i}"><img src="img/${i}.webp" alt="" loading="lazy"></button>`).join('')}</div>`)}
-  </div></section>
-  <aside class="pv"><span class="lbl">Aperçu sur le site</span><div id="pv" style="margin-top:14px">${sofHTML(o)}</div><p class="note">${ic('eye','s')}<span>${o.published?'Visible maintenant dans la rubrique des offres du site.':'Brouillon : invisible sur le site tant que l\'offre n\'est pas publiée.'}</span></p>
-   <div class="callout" style="margin-top:16px"><span style="color:#c2643f">${ic('spark')}</span><div><p>Avec Claude : « Passe ${esc(o.name)} à ${nf(o.price+50)} € et ajoute une nuit. » Le Studio et le site se mettent à jour ensemble.</p></div></div></aside></div>`}
+   ${fld(o,'img','Photos','c6',`<div class="ph-strip">${ph.slice(0,6).map((p,k)=>`<button type="button" data-etab="photos" aria-label="${k?'Photo '+(k+1):'Photo principale'}"><img src="${esc(AGE.img(p))}" alt="" loading="lazy">${k?'':`<i>${ic('star','s')}</i>`}</button>`).join('')}<button type="button" class="more" data-etab="photos">${ic('image','s')}<span>${ph.length>6?'+'+(ph.length-6)+' · ':''}Gérer les photos</span></button></div>`)}
+  </div>`}
+function ficheEd(o){const D=A.DEST[o.dest]||{c:[]};return `<p class="mute sm" style="margin:-4px 0 18px">Tout ce qui s'affiche sur la page de l'hôtel : présentation, services et parcours. Tapez puis Entrée pour ajouter une étiquette.</p><div class="frm">
+   ${fld(o,'url','Site de l\'hôtel','c6',`<div class="urlrow">${inp(o,'url','url','placeholder="https://" aria-label="Site de l\'hôtel" inputmode="url"')}${o.url?`<a class="btn g" href="${esc(o.url)}" target="_blank" rel="noopener">${ic('ext','s')}Voir l'hôtel</a>`:''}</div>`)}
+   ${fld(o,'description','Présentation de l\'hôtel','c6',`<textarea class="inp" data-of="description" data-k="of-${o.id}-desc" rows="7" placeholder="L'emplacement, l'ambiance, les chambres, ce qui rend ce séjour unique.">${esc(o.description||'')}</textarea>`)}
+   ${fld(o,'services',`Services de l'hôtel · ${listOf(o,'services').length}`,'c6',tagBox(o,'services','Spa, piscine, restaurant…',SVC))}
+   ${fld(o,'courses',`Parcours à proximité · ${listOf(o,'courses').length}`,'c6',tagBox(o,'courses','Nom du parcours',D.c||[]))}
+  </div>`}
+function galHTML(o,ph){const L=library().filter(e=>!ph.includes(e.src)&&!(e.kind==='local'&&ph.some(p=>localKey(p)===e.src))),q=gq.toLowerCase(),F=L.filter(e=>!q||(nameOf(e.src)+' '+e.uses.map(u=>u.o.name).join(' ')).toLowerCase().includes(q));
+  return `<div class="gal-h"><div><b>${plural(ph.length,'photo')}</b><span>La première est la photo principale sur le site. Glissez pour changer l'ordre.</span></div>
+   <label class="btn s up">${ic('upload','s')}Importer<input class="sr" type="file" accept="image/*" multiple data-gimp="${o.id}" aria-label="Importer des photos dans cette offre"></label><button class="btn g s" data-act="phurl" data-o="${o.id}">${ic('link','s')}Depuis une adresse</button></div>
+  <div class="gal" data-drop="${o.id}">${ph.map((p,k)=>`<figure class="gt ${k?'':'main'}" draggable="true" data-gdrag="${k}"><img src="${esc(AGE.img(p))}" alt="" loading="lazy" draggable="false"><span class="gt-n">${k?k+1:ic('star','s')+'Photo principale'}</span>
+    <div class="gt-a"><button type="button" data-gmove="${k}|-1" aria-label="Déplacer vers la gauche" ${k?'':'disabled'}>${ic('left','s')}</button><button type="button" data-gmove="${k}|1" aria-label="Déplacer vers la droite" ${k<ph.length-1?'':'disabled'}>${ic('right','s')}</button><span class="sp"></span>${k?`<button type="button" data-gmain="${k}" aria-label="Définir comme photo principale" title="Photo principale">${ic('star','s')}</button>`:''}<button type="button" class="d" data-gdel="${k}" aria-label="Retirer de la galerie" title="Retirer">${ic('trash','s')}</button></div></figure>`).join('')}
+   <label class="gadd">${ic('plus')}<b>Ajouter</b><span>ou déposer ici</span><input class="sr" type="file" accept="image/*" multiple data-gimp="${o.id}" aria-label="Ajouter des photos"></label></div>
+  <div class="gal-lib"><div class="card-h" style="margin:28px 0 12px"><div><span class="lbl">Médiathèque</span><h3>Ajouter <em>une photo existante</em></h3></div><button class="btn t s" data-go="photos">Toute la médiathèque ${ic('arrow','s')}</button></div>
+   <label class="srch" style="margin-bottom:12px">${ic('search','s')}<input id="gq" data-k="gq" placeholder="Rechercher une photo ou un hôtel" value="${esc(gq)}" aria-label="Rechercher dans la médiathèque"></label>
+   <div class="mini">${F.slice(0,18).map(e=>`<button type="button" data-gadd="${esc(e.ref)}" title="${esc(nameOf(e.src))}" aria-label="Ajouter ${esc(nameOf(e.src))}"><img src="${esc(AGE.img(e.src))}" alt="" loading="lazy"><i>${ic('plus','s')}</i><span>${esc(nameOf(e.src))}</span></button>`).join('')||`<div class="empty" style="grid-column:1/-1">${ic('image')}Aucune autre photo${q?' pour cette recherche':''}.</div>`}</div></div>`}
+
+/* la médiathèque */
+const PHF=[['all','Toutes'],['import','Importées'],['url','Adresses web'],['local','Photos du site'],['unused','Non utilisées']];
+VIEWS.photos=()=>{const L=library(),q=phq.toLowerCase(),C={all:L.length,unused:L.filter(e=>!e.uses.length).length};['import','url','local'].forEach(k=>C[k]=L.filter(e=>e.kind===k).length);
+  const F=L.filter(e=>(phF==='all'||(phF==='unused'?!e.uses.length:e.kind===phF))&&(!q||(nameOf(e.src)+' '+e.uses.map(u=>u.o.name+' '+u.o.place).join(' ')).toLowerCase().includes(q)));
+  const u=usage(),pct=Math.min(100,Math.round(u/QUOTA*100));
+  return `<section class="drop" data-drop="lib"><span class="dz-i">${ic('upload','l')}</span><div><h3>Glissez vos photos <em>ici</em></h3><p>Depuis l'ordinateur ou le téléphone. Elles sont redimensionnées à 1 600 px et compressées en WebP, puis prêtes à placer dans une offre.</p>
+   <div class="acts2"><label class="btn up">${ic('upload','s')}Importer des photos<input class="sr" type="file" accept="image/*" multiple data-limp aria-label="Importer des photos"></label><button class="btn g" data-act="phurl">${ic('link','s')}Depuis une adresse</button></div></div>
+   <div class="meter"><span class="lbl m">Stockage de la démo</span><b class="tn">${kb(u)} <span>sur 5 Mo</span></b><div class="prog"><i style="width:${pct}%;${pct>80?'background:var(--red)':''}"></i></div><p>${pct>80?'Presque plein : préférez les adresses web.':'Les photos par adresse ne prennent presque pas de place.'}</p></div></section>
+  <div class="callout" style="margin-bottom:22px"><span class="cmark" style="width:40px;height:40px;border-radius:12px">${ic('spark')}</span><div style="flex:1"><b>Avec Claude : « Récupère les photos de l'hôtel depuis cette page et ajoute-les à l'offre. »</b><p>Donnez-lui le lien de la page de l'offre sur votre site, ou celui du site de l'hôtel : avec l'outil <code>importer_offres</code>, il ajoute les photos à la galerie de l'offre, et le site les affiche aussitôt.</p></div><button class="btn g s" data-copy="Récupère les photos de l'hôtel depuis cette page et ajoute-les à l'offre : " data-copymsg="Demande copiée : collez-la dans Claude avec le lien">${ic('copy','s')}Copier la demande</button></div>
+  <div class="bar"><label class="srch">${ic('search','s')}<input data-k="phq" id="phq" placeholder="Rechercher une photo ou un hôtel" value="${esc(phq)}" aria-label="Rechercher une photo"></label><div class="chips">${PHF.map(f=>`<button class="chip" data-phf="${f[0]}" aria-pressed="${phF===f[0]}">${f[1]}<span class="cn">${C[f[0]]}</span></button>`).join('')}</div></div>
+  <div class="phs">${F.map(phTile).join('')||`<div class="empty" style="grid-column:1/-1">${ic('image')}Aucune photo ${q?'pour cette recherche':'dans ce filtre'}.</div>`}</div>`};
+function phTile(e){const m=e.m,w=m&&m.by?member(m.by):null,u=e.uses,K=KIND[e.kind];
+  return `<button class="pht ${u.length?'':'unused'}" data-ph="${esc(e.ref)}"><div class="ph"><img src="${esc(AGE.img(e.src))}" alt="" loading="lazy"><span class="k">${ic(K[1],'s')}${K[0]}</span>${u.length?`<span class="u" title="Utilisée dans ${plural(u.length,'offre')}">${u.length}</span>`:''}</div>
+  <div class="bd"><b>${esc(nameOf(e.src))}</b><small>${u.length?`${u.some(x=>x.main)?ic('star','s'):''}${esc(u[0].o.name)}${u.length>1?` et ${u.length-1} autre${u.length>2?'s':''}`:''}`:'Non utilisée'}</small>${m&&m.at?`<small class="by">${w?mono(w,'xs'):''}${w?esc(w.n)+' · ':''}${ago(m.at)}${m.size?' · '+kb(m.size):''}</small>`:''}</div></button>`}
+function phSheet(ref){const e=entryOf(ref);if(!e)return;const m=e.m,w=m&&m.by?member(m.by):null,offs=A.st().offers,abs=e.kind==='local'?new URL(AGE.img(e.src),location.href).href:e.kind==='url'?e.src:'';
+  sheet(`<div class="sh-h"><div><span class="lbl">${KIND[e.kind][0]}</span><h3>${esc(nameOf(e.src))}</h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
+  <div class="sh-b"><div class="phd"><img src="${esc(AGE.img(e.src))}" alt="" id="phdi"></div>
+   <div class="phm"><div><span class="lbl m">Taille</span><b id="phdim" class="tn">${m&&m.w?`${m.w} × ${m.h} px`:'—'}</b>${m&&m.size?`<p>${kb(m.size)}${m.orig?` · ${kb(m.orig)} à l'origine`:''}</p>`:''}</div><div><span class="lbl m">Ajoutée</span>${m&&m.at?`<b>${w?esc(w.n):'L\'équipe'}</b><p>${ago(m.at)}</p>`:`<b>${e.kind==='local'?'Photo du site':'Depuis une offre'}</b>`}</div></div>
+   <p class="lbl m" style="margin:20px 0 8px">Utilisée dans</p>${e.uses.length?`<div class="phu">${e.uses.map(x=>`<button data-offer="${x.o.id}" data-et="photos"><img src="${esc(AGE.img(x.o.img))}" alt=""><span><b>${esc(x.o.name)}</b><small>${x.main?'Photo principale':'Dans la galerie'} · ${x.o.published?'en ligne':'brouillon'}</small></span>${ic('right','s')}</button>`).join('')}</div>`:`<p class="mute sm">Aucune offre pour l'instant.</p>`}
+   <p class="lbl m" style="margin:22px 0 8px">Ajouter à une offre</p><div class="phadd"><select class="inp" id="pho" aria-label="Offre">${offs.map(o=>`<option value="${o.id}" ${offSel===o.id?'selected':''}>${esc(o.name)}${o.published?'':' (brouillon)'}</option>`).join('')}</select><label class="chk"><input type="checkbox" id="phmain"> Comme photo principale</label><button class="btn" data-act="phadd" data-r="${esc(ref)}">${ic('plus','s')}Ajouter</button></div></div>
+  <div class="sh-f">${abs?`<button class="btn g" data-copy="${esc(abs)}">${ic('copy','s')}Copier l'adresse</button>`:''}<span style="flex:1"></span>${m?`<button class="btn g d" data-act="phrm" data-r="${esc(ref)}">${ic('trash','s')}Retirer</button>`:''}</div>`);
+  const i=$('#phdi');if(i&&!(m&&m.w)){const f=()=>{const d=$('#phdim');if(d&&i.naturalWidth)d.textContent=`${i.naturalWidth} × ${i.naturalHeight} px`};i.complete?f():i.onload=f}}
+function urlSheet(oid){const offs=A.st().offers;
+  sheet(`<form id="phuf"><div class="sh-h"><div><span class="lbl">Photo par adresse</span><h3>Ajouter <em>depuis le web</em></h3></div><button type="button" class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
+  <div class="sh-b"><p class="mute" style="margin-bottom:16px">Collez l'adresse d'une photo : celle de votre site (clic droit, « Copier l'adresse de l'image ») ou celle du site de l'hôtel. Elle ne prend presque pas de place.</p>
+   <div class="frm" style="grid-template-columns:1fr"><label class="field"><span>Adresse de l'image</span><input class="inp" id="phu" name="u" type="url" inputmode="url" required autocomplete="off" placeholder="https://www.agolfingexperience.com/wp-content/uploads/…"></label>
+   <div class="php" id="phup"><span>${ic('image')}L'aperçu s'affiche ici</span></div>
+   <label class="field"><span>Nom de la photo</span><input class="inp" id="phn" name="n" autocomplete="off" placeholder="Par exemple : Penina, le parcours"></label>
+   <label class="field"><span>Ajouter à</span><select class="inp" name="o" id="phuo"><option value="">La médiathèque seulement</option>${offs.map(o=>`<option value="${o.id}" ${oid===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label></div></div>
+  <div class="sh-f"><button type="button" class="btn g" data-close>Annuler</button><button class="btn" id="phub" disabled>${ic('plus','s')}Ajouter la photo</button></div></form>`)}
+let phuT=null,phuOK=null;
+function previewURL(v){clearTimeout(phuT);phuOK=null;const box=$('#phup'),b=$('#phub');if(!box)return;b&&(b.disabled=true);v=v.trim();
+  if(!/^https?:\/\/\S+$/i.test(v)){box.className='php';box.innerHTML=`<span>${ic('image')}${v?'Une adresse commence par https://':'L\'aperçu s\'affiche ici'}</span>`;return}
+  box.className='php ld';box.innerHTML=`<span>${ic('refresh')}Chargement de l'aperçu…</span>`;
+  phuT=setTimeout(()=>loadImg(v).then(i=>{if(($('#phu')||{}).value.trim()!==v)return;phuOK={src:v,w:i.naturalWidth,h:i.naturalHeight};box.className='php ok';box.innerHTML=`<img src="${esc(v)}" alt=""><em>${i.naturalWidth} × ${i.naturalHeight} px</em>`;if(b)b.disabled=false;const n=$('#phn');if(n&&!n.value)n.placeholder=urlName(v)},
+    ()=>{if(($('#phu')||{}).value.trim()!==v)return;box.className='php er';box.innerHTML=`<span>${ic('x')}Cette adresse n'affiche pas d'image. Vérifiez qu'elle mène bien à la photo elle-même (.jpg, .png, .webp).</span>`}),350)}
+function addURL(f){if(!phuOK)return;const name=f.n.value.trim()||urlName(phuOK.src),oid=f.o.value,o=oid&&A.st().offers.find(x=>x.id===oid),M=mediaArr();
+  if(!M.some(m=>m.src===phuOK.src))M.unshift({id:uid('m'),src:phuOK.src,name,w:phuOK.w,h:phuOK.h,at:nowISO(),by:me.id,from:'url'});
+  if(!fits()){M.shift();fullSheet();return}closeSheet();
+  if(o){addPhoto(o,phuOK.src,false);toast(`Photo ajoutée à ${o.name}`,'image')}else{A.logAct(`Photo ajoutée à la médiathèque par adresse : ${name}`,'offre');A.save();toast('Photo ajoutée à la médiathèque','image')}phuOK=null}
+function removeMedia(ref){const e=entryOf(ref);if(!e||!e.m)return;const go=()=>{const M=mediaArr(),i=M.indexOf(e.m);
+    e.uses.forEach(({o})=>{const p=photosOf(o).filter(x=>x!==e.src);const next=p.length?p:[(A.DEST[o.dest]||{}).img||'hero'];o.photos=next;o.img=next[0]});
+    if(i>-1)M.splice(i,1);tidyMedia();A.logAct(`Photo retirée de la médiathèque : ${nameOf(e.src)}${e.uses.length?` (et de ${plural(e.uses.length,'offre')})`:''}`,'offre');A.save();closeSheet();toast('Photo retirée','trash')};
+  if(e.uses.length)confirmSheet(`Retirer <em>cette photo</em> ?`,`Elle est utilisée dans ${e.uses.map(u=>esc(u.o.name)).join(', ')} : elle disparaîtra aussi de ${e.uses.length>1?'ces offres':'cette offre'} et du site.`,'Retirer',go);else go()}
 
 /* factures et devis */
 function docList(){const s=A.st(),D=[];
@@ -397,17 +541,17 @@ function tripHTML(t){const c=A.client(t.clientId),D=A.DEST[t.dest],cur=STEPS.ind
    msg:`<div class="msgs">${t.messages.map(x=>{const w=x.from==='agence'?member(x.who):null;return `<div class="msg ${x.from==='agence'?'ag':'cl'}">${esc(x.text)}<small>${x.from==='agence'?esc(w?w.n:'Agence'):esc(c.first)} · ${ago(x.at)}</small></div>`}).join('')||`<div class="empty">${ic('chat')}Aucun message.</div>`}</div><form class="cin" id="dmf"><input class="inp" id="dmi" data-k="dmi-${t.id}" placeholder="Répondre à ${esc(c.first)}…" autocomplete="off" aria-label="Réponse"><button class="btn" aria-label="Envoyer">${ic('send','s')}</button></form>`,
    log:`<ul class="feed">${A.st().activity.filter(a=>a.tripId===t.id).map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul>`};
   if(!tabs[dtab])dtab='res';
-  return `<div class="dh"><img src="img/${esc(t.img)}.webp" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in"><div><p class="k">${esc(t.id)} <span class="pill ${({demande:'r',devis:'w',signe:'w',solde:'ok',voyage:'ok'})[t.status]||'b'}">${esc(A.SL[t.status])}</span></p><h2>${esc(cname(c))}</h2><p>${esc(t.hotel)}, ${esc(D.n)} · ${fmtD(t.start)}</p></div>${money(t.total)}</div></div>
+  return `<div class="dh"><img src="${esc(AGE.img(t.img))}" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in"><div><p class="k">${esc(t.id)} <span class="pill ${({demande:'r',devis:'w',signe:'w',solde:'ok',voyage:'ok'})[t.status]||'b'}">${esc(A.SL[t.status])}</span></p><h2>${esc(cname(c))}</h2><p>${esc(t.hotel)}, ${esc(D.n)} · ${fmtD(t.start)}</p></div>${money(t.total)}</div></div>
   <div class="db"><div class="steps">${STEPS.map((k,i)=>`<div class="${i<=cur?'on':''} ${i===cur?'cur':''}">${esc(A.SL[k])}</div>`).join('')}</div>
    ${acts.length?`<div class="acts">${acts.map(a=>`<button class="btn s" data-a="${a[0]}">${ic(a[2],'s')}${a[1]}</button>`).join('')}</div>`:''}
    <div class="tabs">${[['res','Dossier'],['prg','Programme'],['fac','Facture'],['msg','Messages'],['log','Journal']].map(x=>`<button data-dt="${x[0]}" aria-pressed="${dtab===x[0]}">${x[1]}${x[0]==='msg'&&t.messages.length?` · ${t.messages.length}`:''}</button>`).join('')}</div><div id="dtc">${tabs[dtab]}</div></div>`}
 function clientHTML(c){const ts=A.tripsOf(c.id),v=ts.reduce((a,t)=>a+t.total,0),p=ts.reduce((a,t)=>a+A.paid(t),0),img=(ts[ts.length-1]||{}).img||'couple';
   const log=A.st().activity.filter(a=>ts.some(t=>t.id===a.tripId)||a.who==='client:'+c.id).slice(0,12);
-  return `<div class="dh"><img src="img/${esc(img)}.webp" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in">${cmono(c,'xl')}<div><p class="k">Client ${c.group?'· groupe':''} · ${since(c.since)}</p><h2>${esc(cname(c))}</h2><p>${esc(c.city||'')}${c.idx?' · index '+esc(c.idx):''}</p></div></div></div>
+  return `<div class="dh"><img src="${esc(AGE.img(img))}" alt=""><span class="grab"></span><button class="x" data-act="close" aria-label="Fermer">${ic('x','s')}</button><div class="dh-in">${cmono(c,'xl')}<div><p class="k">Client ${c.group?'· groupe':''} · ${since(c.since)}</p><h2>${esc(cname(c))}</h2><p>${esc(c.city||'')}${c.idx?' · index '+esc(c.idx):''}</p></div></div></div>
   <div class="db"><div class="quick" style="margin-top:0">${c.phone?`<a class="btn s" href="tel:${esc(c.phone.replace(/\s/g,''))}">${ic('phone','s')}Appeler</a>`:''}<a class="btn g s" href="mailto:${esc(c.email)}">${ic('mail','s')}Écrire</a>${ts.length?`<button class="btn g s" data-opent="${ts[ts.length-1].id}" data-tab="msg">${ic('chat','s')}Messages</button>`:''}<button class="btn g s" data-act="seeas" data-c="${c.id}">${ic('eye','s')}Voir son espace</button></div>
    <div class="cl-st"><div><span class="lbl m">Voyages</span><span class="fig">${ts.length}</span></div><div><span class="lbl m">Volume total</span>${money(v)}</div><div><span class="lbl m">Réglé</span>${money(p)}</div></div>
    <div class="docs" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)"><div>
-    <h4 style="font-size:22px;margin-bottom:10px">Voyages</h4>${ts.map(t=>`<div class="cl-tr" data-opent="${t.id}"><img src="img/${esc(t.img)}.webp" alt=""><div><h4>${esc(t.hotel)}</h4><p>${fmtD(t.start)} · ${t.nights} nuits · ${esc(A.SL[t.status])}</p></div>${money(t.total)}</div>`).join('')||`<div class="empty">${ic('trips')}Pas encore de voyage.</div>`}
+    <h4 style="font-size:22px;margin-bottom:10px">Voyages</h4>${ts.map(t=>`<div class="cl-tr" data-opent="${t.id}"><img src="${esc(AGE.img(t.img))}" alt=""><div><h4>${esc(t.hotel)}</h4><p>${fmtD(t.start)} · ${t.nights} nuits · ${esc(A.SL[t.status])}</p></div>${money(t.total)}</div>`).join('')||`<div class="empty">${ic('trips')}Pas encore de voyage.</div>`}
     <h4 style="font-size:22px;margin:24px 0 10px">Notes <em>de l'équipe</em></h4><textarea class="inp" data-cnote="${c.id}" data-k="cn-${c.id}" rows="4" placeholder="Préférences, habitudes, partenaires de jeu…">${esc(c.notes||'')}</textarea><p class="mute sm" style="margin-top:6px">Enregistré quand vous quittez le champ.</p></div>
    <div><h4 style="font-size:22px;margin-bottom:10px">Coordonnées</h4><div class="kv" style="grid-template-columns:1fr"><div><span class="lbl m">Email</span><b>${esc(c.email)}</b><p>${c.confirmed?'Adresse confirmée':'Adresse non confirmée'}</p></div><div><span class="lbl m">Téléphone</span><b>${esc(c.phone||'—')}</b></div><div><span class="lbl m">Ville</span><b>${esc(c.city||'—')}</b></div>${c.idx?`<div><span class="lbl m">Index</span><b class="tn">${esc(c.idx)}</b></div>`:''}</div>
     <h4 style="font-size:22px;margin:24px 0 10px">Activité</h4><ul class="feed">${log.map(a=>feedHTML(a)).join('')||`<div class="empty">${ic('clock')}Rien pour l'instant.</div>`}</ul></div></div></div>`}
@@ -417,7 +561,7 @@ function sheet(html){const s=$('#sheet');s.innerHTML=html;s.classList.add('on');
 function closeSheet(){$('#sheet').classList.remove('on');if(!open)$('#scrim').classList.remove('on')}
 function moreSheet(){const ios=/iphone|ipad/i.test(navigator.userAgent),st=matchMedia('(display-mode:standalone)').matches;
   sheet(`<div class="sh-h"><div><span class="lbl">AGE Studio</span><h3>${esc(me.n)}<em>, que voulez-vous ouvrir ?</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
-  <div class="sh-b"><div class="more">${[['me','Mon espace','me'],['docs','Factures','invoice'],['mail','Emails','mail'],['team','Équipe','team'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a><button data-act="mode">${ic('layers')}${A.mode()==='live'?'Passer en démo':'Passer en réel'}</button><button data-act="leave">${ic('logout')}Changer de membre</button></div>
+  <div class="sh-b"><div class="more">${[['me','Mon espace','me'],['photos','Photos','image'],['docs','Factures','invoice'],['mail','Emails','mail'],['team','Équipe','team'],['claude','Claude','spark'],['int','Intégrations','plug']].map(x=>`<button data-go="${x[0]}">${ic(x[2])}${x[1]}</button>`).join('')}<a href="index.html" target="_blank" rel="noopener">${ic('globe')}Le site</a><button data-act="mode">${ic('layers')}${A.mode()==='live'?'Passer en démo':'Passer en réel'}</button><button data-act="leave">${ic('logout')}Changer de membre</button></div>
   ${st?'':`<div class="callout" style="margin-top:16px"><span style="color:var(--royal)">${ic('install')}</span><div style="flex:1"><b>Installer AGE Studio</b><p>${instEvt?'Ajoutez le Studio à votre écran d\'accueil, comme une application.':ios?'Dans Safari : bouton Partager, puis « Sur l\'écran d\'accueil ».':'Dans le menu du navigateur : « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».'}</p></div>${instEvt?`<button class="btn s" data-act="install">Installer</button>`:''}</div>`}
   <p class="mute sm" style="margin-top:14px;text-align:center">${A.mode()==='live'?'Version réelle':'Données de démonstration'}${A.live&&A.live.on?' · en direct':''}</p></div>`)}
 function inviteSheet(){sheet(`<form id="invf"><div class="sh-h"><div><span class="lbl">Équipe</span><h3>Inviter <em>un membre</em></h3></div><button type="button" class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
@@ -445,7 +589,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(b.closest('#gate'))return;
   if(d.close!==undefined){closeSheet();return}
   if(d.yes!==undefined){closeSheet();confirmSheet.fn&&confirmSheet.fn();return}
-  if(d.go){closeSheet();if(d.tt)teamTab=d.tt;offSel=null;view='';go(d.go);return}
+  if(d.go){closeSheet();if(d.tt)teamTab=d.tt;if(d.phf)phF=d.phf;offSel=null;view='';go(d.go);return}
   if(d.act){const a=d.act;
     if(a==='close')return closeAll();
     if(a==='leave'){closeSheet();return leave()}
@@ -453,15 +597,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
     if(a==='mode')return A.setMode(A.mode()==='live'?'demo':'live');
     if(a==='install'&&instEvt){instEvt.prompt();instEvt=null;closeSheet();return}
     if(a==='invite')return inviteSheet();
-    if(a==='newoffer'){const x=A.createOffer({name:'Nouvelle offre',place:'Algarve',dest:'algarve',img:'penina',tag:'Nouveauté',golf:'5 green fees',nights:7,price:0,published:false});offSel=x.id;view='offers';render(true);scrollTo(0,0);toast('Offre créée en brouillon');return}
+    if(a==='newoffer'){const x=A.createOffer({name:'Nouvelle offre',place:'Algarve',dest:'algarve',img:'penina',tag:'Nouveauté',golf:'5 green fees',nights:7,price:0,published:false});offSel=x.id;edTab='ess';view='offers';render(true);scrollTo(0,0);toast('Offre créée en brouillon');return}
     if(a==='offback'){offSel=null;render(true);return}
-    if(a==='dupoffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;const {id,...rest}=o;const x=A.createOffer({...rest,name:o.name+' (copie)',published:false});offSel=x.id;render(true);toast('Offre dupliquée en brouillon');return}
-    if(a==='deloffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;confirmSheet(`Supprimer <em>${esc(o.name)}</em> ?`,'L\'offre disparaît du site et du Studio. Les dossiers déjà créés ne changent pas.','Supprimer',()=>{A.deleteOffer(o.id);offSel=null;render(true);toast('Offre supprimée','trash')});return}
+    if(a==='dupoffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;const {id,...rest}=o;const x=A.createOffer({...rest,name:o.name+' (copie)',published:false});if(!fits()){A.st().offers=A.st().offers.filter(y=>y!==x);A.save();fullSheet();return}offSel=x.id;render(true);toast('Offre dupliquée en brouillon');return}
+    if(a==='deloffer'){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;confirmSheet(`Supprimer <em>${esc(o.name)}</em> ?`,'L\'offre disparaît du site et du Studio. Les dossiers déjà créés ne changent pas.','Supprimer',()=>{photosOf(o).forEach(keepSrc);A.deleteOffer(o.id);offSel=null;render(true);toast('Offre supprimée','trash')});return}
+    if(a==='phurl'){urlSheet(d.o||offSel||'');return}
+    if(a==='phadd'){const src=fromRef(d.r),o=A.st().offers.find(x=>x.id===($('#pho')||{}).value);if(!src||!o)return;const mn=($('#phmain')||{}).checked;closeSheet();if(addPhoto(o,src,mn))toast(`Photo ajoutée à ${o.name}${mn?' en photo principale':''}`,'image');return}
+    if(a==='phrm'){removeMedia(d.r);return}
     if(a==='docedit'){docEdit=!docEdit;render();return}
     if(a==='ms'){sheet(`<div class="sh-h"><div><span class="lbl">Microsoft 365</span><h3>Connecter <em>${esc(d.what)}</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div><div class="sh-b"><p class="mute">La connexion se fait une fois, avec le compte administrateur Microsoft 365 de l'agence : chaque membre autorise ensuite son propre agenda. Elle sera activée à la mise en production du Studio.</p><ol class="guide" style="margin-top:16px"><li><div><b>L'administrateur autorise AGE Studio</b><p>Dans le centre d'administration Microsoft 365.</p></div></li><li><div><b>Chaque membre se connecte</b><p>Bouton « Connecter » ici, avec son compte Outlook.</p></div></li><li><div><b>Tout se remplit tout seul</b><p>Départs, rappels et échéances arrivent dans son agenda.</p></div></li></ol></div><div class="sh-f"><button class="btn" data-close>Compris</button></div>`);return}
     if(a==='seeas'){A.impersonate(d.c);window.open('index.html#espace','_blank','noopener');return}
     return}
-  if(d.copy){navigator.clipboard&&navigator.clipboard.writeText(d.copy).then(()=>toast('Adresse copiée'),()=>toast('Copie impossible : sélectionnez l\'adresse','x'));return}
+  if(d.copy){navigator.clipboard&&navigator.clipboard.writeText(d.copy).then(()=>toast(d.copymsg||'Adresse copiée'),()=>toast('Copie impossible : sélectionnez l\'adresse','x'));return}
   if(d.ask){view='claude';render(true);setTimeout(()=>ask(d.ask),400);return}
   if(d.a){const t=A.trip(open.id),c=A.client(t.clientId),a=d.a;
     if(a==='devis'){A.setStatus(t.id,'devis');toast(`Devis envoyé à ${cname(c)}`)}
@@ -479,7 +626,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.doc){docSel=d.doc;render();if(MOB())$('.dpv')&&$('.dpv').scrollIntoView({behavior:RM?'auto':'smooth'});return}
   if(d.docgo){closeAll();docSel=d.docgo;docTab='docs';docF='all';view='docs';render(true);return}
   if(d.mail){mailSel=d.mail;render();return}
-  if(d.offer){offSel=d.offer;render(true);scrollTo(0,0);return}
+  if(d.offer){closeSheet();offSel=d.offer;edTab=d.et||'ess';view='offers';render(true);scrollTo(0,0);return}
+  if(d.etab){edTab=d.etab;render();return}
+  if(d.phf){phF=d.phf;render();return}
+  if(d.ph){phSheet(d.ph);return}
+  if(d.gadd){const o=curOffer(),src=fromRef(d.gadd);if(o&&src&&addPhoto(o,src,false))toast('Photo ajoutée à la galerie','image');return}
+  if(d.gmove){const o=curOffer();if(!o)return;const [k,dd]=d.gmove.split('|').map(Number),p=photosOf(o),j=k+dd;if(j<0||j>=p.length)return;[p[k],p[j]]=[p[j],p[k]];setPhotos(o,p,j===0||k===0?'nouvelle photo principale':'ordre des photos modifié');setTimeout(()=>{const n=$(`[data-gmove="${j}|${dd}"]`)||$(`[data-gmove="${j}|${-dd}"]`);n&&n.focus({preventScroll:true})},0);return}
+  if(d.gmain){const o=curOffer();if(!o)return;const p=photosOf(o),x=p.splice(+d.gmain,1)[0];if(setPhotos(o,[x,...p],'nouvelle photo principale'))toast('Photo principale mise à jour sur le site','star');return}
+  if(d.gdel){const o=curOffer();if(!o)return;const p=photosOf(o);p.splice(+d.gdel,1);if(setPhotos(o,p,`photo retirée (${plural(p.length,'photo')})`))toast('Photo retirée de la galerie','trash');return}
+  if(d.tagx){const o=curOffer();if(!o)return;const [f,i]=d.tagx.split('|'),L=listOf(o,f),x=L.splice(+i,1)[0];setList(o,f,L,`${f==='services'?'service':'parcours'} retiré (${x})`);return}
+  if(d.tagadd){const o=curOffer();if(!o)return;const k=d.tagadd.indexOf('|'),f=d.tagadd.slice(0,k);addTag(o,f,d.tagadd.slice(k+1));return}
   if(d.pf){pipeF=d.pf;render();return}
   if(d.dtab){docTab=d.dtab;render();return}
   if(d.df){docF=d.df;render();return}
@@ -487,7 +643,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-o
   if(d.jp){if(b.classList.contains('mem')){teamTab='journal';jfC='all'}jfP=d.jp;render(!!b.classList.contains('mem'));return}
   if(d.jc){jfC=d.jc;render();return}
   if(d.wk){wkOff=d.wk==='0'?0:wkOff+(+d.wk);render();return}
-  if(d.img){commitOffer('img',d.img);return}
+  if(d.img){const o=curOffer();o&&addPhoto(o,d.img,true);return}
   if(d.star){const o=A.st().offers.find(x=>x.id===offSel);commitOffer('stars',o&&o.stars===+d.star?+d.star-1:+d.star);return}
   if(d.step){const i=b.parentNode.querySelector('input');i.value=Math.max(1,Math.min(30,(+i.value||0)+(+d.step)));commitOffer('nights',+i.value);return}
   if(d.tstep){const [f,n]=d.tstep.split(':'),i=b.parentNode.querySelector('input');i.value=Math.max(f==='n'?0:1,(+i.value||0)+(+n));tripField(f,i.value);return}
@@ -500,6 +656,8 @@ $('#scrim').onclick=()=>{closeSheet();closeAll()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet();else closeAll()}});
 
 document.addEventListener('change',e=>{const i=e.target;if(!me)return;
+  if(i.dataset.limp!==undefined||i.dataset.gimp!==undefined){const fs=[...i.files];i.value='';importFiles(fs,i.dataset.gimp||null);return}
+  if(i.dataset.tagf){const o=curOffer();if(o&&i.value.trim()){const v=i.value;i.value='';addTag(o,i.dataset.tagf,v)}return}
   if(i.dataset.l!==undefined&&i.dataset.t){const t=A.trip(i.dataset.t),L=linesOf(t),f=+i.dataset.f;L[+i.dataset.l][f]=f>=2?Math.max(0,+i.value||0):i.value;setLines(t,L);A.logAct(`Facture ${t.id.replace('AGE','FA')} modifiée : ${L[+i.dataset.l][0]} (${eur(t.total)})`,'facture',t.id);A.save();toast('Facture mise à jour chez le client');return}
   if(i.dataset.of){const f=i.dataset.of;commitOffer(f,i.type==='checkbox'?i.checked:i.type==='number'?Math.max(0,+i.value||0):i.value);return}
   if(i.dataset.tf){tripField(i.dataset.tf,i.value);return}
@@ -507,8 +665,12 @@ document.addEventListener('change',e=>{const i=e.target;if(!me)return;
 document.addEventListener('input',e=>{const i=e.target;
   if(i.id==='cq'){cq=i.value;render();return}
   if(i.id==='oq'){oq=i.value;render();return}
-  if(i.dataset.of&&offSel&&$('#pv')){const o={...A.st().offers.find(x=>x.id===offSel)};o[i.dataset.of]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value;$('#pv').innerHTML=sofHTML(o)}});
+  if(i.id==='phq'){phq=i.value;render();return}
+  if(i.id==='gq'){gq=i.value;render();return}
+  if(i.id==='phu'){previewURL(i.value);return}
+  if(i.dataset.of&&offSel&&$('#pv')){const o={...A.st().offers.find(x=>x.id===offSel)};o[i.dataset.of]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value;$('#pv').innerHTML=pvHTML(o)}});
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
+  if(f.id==='phuf'){addURL(f);return}
   if(f.id==='dmf'){const v=$('#dmi').value.trim();if(!v)return;$('#dmi').value='';A.message(open.id,'agence',v,me.id);A.logAct(`Message envoyé à ${cname(A.client(A.trip(open.id).clientId))}`,'message',open.id);A.save();toast('Message envoyé dans l\'espace client');return}
   if(f.id==='cf'){const v=$('#cqi').value.trim();if(v){$('#cqi').value='';ask(v)}return}
   if(f.id==='invf'){const n=f.n.value.trim(),em=f.e.value.trim();if(!n||!em)return;const R=roster();if(team().some(m=>m.email&&m.email.toLowerCase()===em.toLowerCase())){toast('Ce membre est déjà invité','x');return}
@@ -516,7 +678,7 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
     A.logAct(`${n} a été invité·e dans le Studio (${em})`,'equipe');A.save();closeSheet();teamTab='members';toast(`${n} est invité·e`)}});
 
 function commitOffer(f,v){const o=A.st().offers.find(x=>x.id===offSel);if(!o)return;if(o[f]===v)return;
-  const LB={name:'nom',place:'lieu',dest:'destination',url:'lien de l\'hôtel',nights:'nuits',golf:'golf',board:'pension',tag:'étiquette',cat:'rubrique',from:'début de validité',until:'fin de validité',inclus:'inclus',description:'description',img:'photo',stars:'étoiles',flights:'vols'};
+  const LB={services:'services',courses:'parcours',name:'nom',place:'lieu',dest:'destination',url:'lien de l\'hôtel',nights:'nuits',golf:'golf',board:'pension',tag:'étiquette',cat:'rubrique',from:'début de validité',until:'fin de validité',inclus:'inclus',description:'description',img:'photo',stars:'étoiles',flights:'vols'};
   const patch={[f]:v};if(f==='until')patch.to=v;if(f==='dest'&&!o.place)patch.place=A.DEST[v].n;if(f==='nights'&&o.inclus===`${o.nights} nuits, ${o.golf}, ${o.board.toLowerCase()}`)patch.inclus=`${v} nuits, ${o.golf}, ${o.board.toLowerCase()}`;
   A.updateOffer(o.id,patch);
   if(f!=='price'&&f!=='published'){A.logAct(`Offre ${o.name} mise à jour : ${LB[f]||f}${f==='nights'?' ('+v+')':''}`,'offre');A.save()}
@@ -535,6 +697,26 @@ document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.clo
 document.addEventListener('dragend',e=>{$$('.tc.drag').forEach(x=>x.classList.remove('drag'));$$('.col.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('[data-col]');if(!c)return;e.preventDefault();$$('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
 document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('[data-col]');if(!c)return;e.preventDefault();c.classList.remove('over');const id=e.dataTransfer.getData('text/plain');if(id)moveTrip(id,c.dataset.col)});
+
+/* étiquettes : taper puis Entrée */
+function addTag(o,f,v){const L=listOf(o,f),N=String(v).split(/[,;\n]/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).filter(x=>!L.some(y=>y.toLowerCase()===x.toLowerCase()));
+  if(!N.length)return;setList(o,f,[...L,...N],`${f==='services'?(N.length>1?'services ajoutés':'service ajouté'):'parcours ajouté'+(N.length>1?'s':'')} (${N.join(', ')})`);toast(f==='services'?'Service ajouté à la fiche':'Parcours ajouté à la fiche')}
+document.addEventListener('keydown',e=>{const i=e.target;if(!i.dataset||!i.dataset.tagf||!me)return;const o=curOffer();if(!o)return;
+  if((e.key==='Enter'||e.key===',')&&!e.isComposing){e.preventDefault();const v=i.value;i.value='';addTag(o,i.dataset.tagf,v)}
+  else if(e.key==='Backspace'&&!i.value){const L=listOf(o,i.dataset.tagf);if(L.length){const x=L.pop();setList(o,i.dataset.tagf,L,`${i.dataset.tagf==='services'?'service':'parcours'} retiré (${x})`)}}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.tgs');if(b&&e.target===b){const i=$('.tgi',b);i&&i.focus()}});
+
+/* glisser-déposer : photos depuis l'ordinateur, et ordre de la galerie */
+let gFrom=null;
+const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[data-gdrag]');if(!t)return;gFrom=+t.dataset.gdrag;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/x-age-photo',String(gFrom));t.classList.add('drag')});
+document.addEventListener('dragend',()=>{gFrom=null;$$('.gt.drag,.gt.ovt').forEach(x=>x.classList.remove('drag','ovt'));$$('[data-drop].ov').forEach(x=>x.classList.remove('ov'))});
+document.addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();const z=e.target.closest&&e.target.closest('[data-drop]');e.dataTransfer.dropEffect=z?'copy':'none';$$('[data-drop].ov').forEach(x=>x!==z&&x.classList.remove('ov'));z&&z.classList.add('ov');return}
+  if(gFrom==null)return;const t=e.target.closest&&e.target.closest('.gt');if(!t)return;e.preventDefault();$$('.gt.ovt').forEach(x=>x!==t&&x.classList.remove('ovt'));t.classList.add('ovt')});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('ov')});
+document.addEventListener('drop',e=>{if(hasFiles(e)){e.preventDefault();$$('[data-drop].ov').forEach(x=>x.classList.remove('ov'));const z=e.target.closest&&e.target.closest('[data-drop]');if(z&&me)importFiles(e.dataTransfer.files,z.dataset.drop==='lib'?null:z.dataset.drop);return}
+  if(gFrom==null)return;const t=e.target.closest&&e.target.closest('.gt'),o=curOffer();if(!t||!o)return;e.preventDefault();const to=+t.dataset.gdrag,from=gFrom;gFrom=null;if(to===from)return;
+  const p=photosOf(o),x=p.splice(from,1)[0];p.splice(to,0,x);setPhotos(o,p,to===0||from===0?'nouvelle photo principale':'ordre des photos modifié');toast(to===0?'Photo principale mise à jour sur le site':'Ordre des photos enregistré','image')});
 
 /* ---------- Claude : démonstration des outils MCP sur les vraies données ---------- */
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
