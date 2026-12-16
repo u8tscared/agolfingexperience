@@ -410,8 +410,15 @@ const MAILS={
 API.MAILS=MAILS;
 
 /* ---------- documents : devis, facture, carnet ---------- */
+/* documents (devis, facture, carnet, mails) : emblème du golfeur vectorisé et courbes de niveau, polices Marcellus + Golos Text (direction « Grand Hôtel » choisie par Marceau) */
+const DX_MARK=c=>`<svg class="${c}" viewBox="0 0 1560 1140" aria-hidden="true"><g transform="translate(0,1140) scale(.1,-.1)" fill="currentColor"><path d="M4936 10069 c-82 -12 -135 -47 -194 -126 -28 -38 -62 -79 -77 -93 -41 -38 -89 -107 -135 -195 -23 -44 -69 -122 -102 -172 -69 -108 -80 -133 -120 -268 -25 -84 -39 -113 -89 -178 -67 -90 -88 -148 -95 -262 -6 -100 0 -112 51 -95 71 24 117 83 155 200 49 157 123 212 340 255 163 33 171 43 167 226 -2 129 -1 136 26 187 66 125 156 177 389 225 153 32 153 32 129 57 -13 14 -43 54 -66 90 -23 36 -57 78 -74 93 -57 48 -193 73 -305 56z M5435 9800 c-4 -7 14 -33 43 -61 148 -145 280 -518 257 -723 -13 -107 -39 -161 -120 -240 -134 -131 -130 -158 45 -306 120 -102 162 -147 265 -290 156 -216 171 -246 199 -405 10 -60 26 -103 61 -168 76 -141 77 -148 82 -532 8 -541 -5 -661 -148 -1345 -76 -364 -80 -379 -144 -535 -30 -74 -69 -195 -90 -280 -30 -125 -46 -168 -95 -260 -33 -63 -73 -160 -94 -226 -37 -118 -213 -497 -279 -601 -19 -29 -59 -103 -90 -163 -30 -61 -85 -159 -121 -219 -36 -60 -91 -159 -123 -220 -31 -61 -85 -151 -119 -199 -64 -89 -130 -195 -198 -320 -21 -37 -66 -100 -102 -140 -75 -85 -105 -142 -112 -214 -6 -68 10 -76 84 -40 44 22 65 43 122 119 38 52 116 137 177 193 74 69 126 128 168 190 33 50 90 122 127 160 36 39 83 99 105 135 21 36 89 133 150 215 62 83 141 200 175 260 35 61 91 148 125 195 35 47 82 117 105 155 23 39 66 106 95 150 29 44 75 127 102 185 28 58 70 137 95 175 25 39 67 113 93 165 26 52 64 120 85 150 49 73 73 121 100 205 36 112 68 165 137 236 67 69 82 102 83 184 1 82 30 180 90 300 88 177 189 503 266 864 13 64 40 184 59 266 67 292 79 404 81 755 1 315 1 315 33 398 47 125 44 139 -44 232 -64 68 -70 80 -133 252 -102 280 -263 528 -490 755 -154 154 -257 242 -337 290 -204 122 -481 257 -590 288 -72 20 -172 28 -180 15z M11575 9165 c-5 -2 -107 -9 -225 -14 -668 -33 -1114 -81 -1420 -156 -58 -14 -159 -32 -225 -40 -169 -21 -256 -42 -365 -85 -144 -57 -223 -78 -420 -111 -239 -39 -275 -54 -377 -155 -45 -45 -101 -64 -184 -64 -110 0 -329 -62 -369 -105 -51 -55 6 -73 176 -56 132 13 224 39 312 88 63 35 65 36 230 44 186 9 465 46 677 89 481 98 763 124 1350 124 566 1 771 -22 1025 -113 47 -16 159 -46 250 -66 402 -89 693 -270 987 -614 35 -41 74 -97 87 -125 13 -28 49 -105 80 -171 68 -147 73 -173 82 -411 10 -287 -1 -351 -134 -744 -72 -214 -90 -255 -147 -345 -19 -29 -57 -102 -85 -160 -51 -110 -153 -261 -313 -465 -50 -63 -126 -160 -170 -215 -133 -170 -624 -673 -787 -807 -109 -90 -221 -190 -335 -298 -117 -111 -200 -175 -305 -236 -42 -24 -109 -72 -150 -107 -41 -35 -115 -91 -165 -126 -49 -34 -122 -86 -161 -114 -40 -29 -103 -69 -140 -90 -74 -41 -242 -152 -366 -242 -42 -31 -116 -78 -165 -104 -48 -26 -124 -74 -168 -106 -44 -32 -117 -75 -162 -96 -45 -21 -119 -60 -165 -86 -46 -27 -118 -66 -162 -86 -43 -21 -108 -58 -143 -82 -84 -59 -139 -86 -242 -119 -102 -33 -135 -49 -239 -119 -48 -32 -122 -69 -184 -92 -57 -21 -159 -66 -228 -101 -246 -125 -467 -223 -560 -249 -56 -15 -156 -56 -245 -101 -152 -75 -259 -111 -555 -190 -74 -20 -180 -55 -236 -79 -55 -24 -134 -53 -175 -65 -41 -11 -146 -45 -234 -75 -100 -34 -215 -64 -305 -81 -81 -14 -202 -45 -275 -70 -136 -46 -297 -85 -430 -104 -109 -15 -491 -83 -705 -126 -359 -70 -948 -99 -1550 -75 -426 17 -592 40 -776 111 -60 23 -147 51 -194 62 -153 36 -244 67 -293 98 -65 41 -135 76 -204 101 -64 24 -96 44 -162 101 -109 95 -212 62 -153 -49 9 -17 64 -80 122 -140 103 -106 119 -118 348 -259 30 -18 113 -52 185 -75 73 -23 173 -60 222 -82 163 -71 299 -106 560 -142 60 -8 156 -24 213 -35 228 -44 987 -55 1382 -20 484 43 1048 129 1410 215 102 24 248 56 325 70 344 63 452 87 519 115 39 16 99 41 134 55 34 14 136 41 225 60 176 37 223 51 367 113 52 22 149 55 215 73 66 17 163 50 215 74 101 45 168 68 320 110 116 32 165 52 254 104 38 22 114 54 170 71 174 54 214 71 314 131 70 43 134 71 227 101 121 39 291 119 600 281 55 29 131 65 169 81 37 16 102 51 142 77 95 63 135 83 237 119 46 17 126 58 178 92 95 62 210 126 442 248 70 37 163 95 206 129 44 34 124 85 178 114 99 54 278 167 408 258 39 27 106 71 151 98 44 28 109 73 145 102 35 28 98 74 139 102 41 28 102 75 135 105 33 29 101 79 150 109 107 66 200 139 315 248 47 44 157 139 245 211 202 164 727 680 836 819 42 55 130 161 193 235 64 74 142 173 173 220 31 47 84 120 117 162 53 66 98 131 228 331 15 23 43 86 62 141 20 54 55 133 78 175 103 186 145 309 222 655 61 270 56 546 -13 730 -144 386 -405 708 -691 851 -60 30 -144 79 -186 109 -81 59 -131 78 -314 121 -63 15 -159 45 -213 66 -147 59 -275 82 -562 103 -44 4 -159 13 -255 21 -172 14 -725 29 -745 20z M3591 7103 c-93 -113 -72 -260 46 -330 123 -72 350 0 369 118 8 50 -21 80 -124 129 -48 23 -114 59 -148 81 -77 50 -103 50 -143 2z M7305 6508 c-33 -26 -48 -60 -87 -197 -16 -57 -53 -156 -82 -220 -30 -64 -73 -165 -95 -225 -22 -59 -57 -138 -77 -175 -20 -36 -56 -120 -80 -186 -24 -66 -61 -144 -82 -174 -87 -126 -84 -106 -43 -293 17 -73 37 -194 47 -268 21 -174 30 -679 15 -861 -27 -327 -42 -470 -55 -549 -8 -47 -20 -130 -26 -185 -7 -55 -21 -143 -32 -195 -48 -230 -29 -491 38 -517 42 -16 85 60 139 247 20 69 56 175 80 237 43 110 116 368 162 578 14 61 40 166 58 235 37 137 59 254 70 370 11 129 72 481 98 571 14 47 33 148 42 225 8 76 20 166 25 199 36 229 48 1187 17 1289 -18 59 -62 116 -90 116 -8 0 -27 -10 -42 -22z"/></g></svg>`;
+const DX_TOPO=`<svg class="dx-topo" viewBox="0 0 820 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M681 216 690 213 697 210 708 205 714 201 720 196 726 189 730 180 730 168 726 156 724 150 720 143 714 133 709 126 705 120 700 114 695 108 689 102 683 96 675 90 667 84 660 79 654 76 646 72 636 68 630 66 618 63 606 62 594 63 584 66 576 69 570 73 563 78 558 84 552 93 548 102 546 111 545 120 545 132 546 141 548 150 552 161 555 168 558 174 564 182 570 190 576 196 582 201 588 205 597 210 606 214 612 216 624 219 636 221 648 221 660 220 672 218 681 216M810 126 806 132 802 138 798 144 792 153 786 161 780 168 776 174 772 180 768 187 765 198 765 210 767 222 768 228 771 240 774 252 775 258 778 270 780 279 782 288 785 300 786 306 788 318 791 330 792 337 794 348 796 360 798 372 799 378 800 390 801 402 802 414 803 426 803 438 803 450 802 462 802 474 800 486 798 498 797 504M721 0 714 5 708 8 696 10 684 10 672 9 660 8 648 6 642 6 630 5 618 4 606 5 599 6 588 8 576 12 570 14 562 18 553 24 546 30 540 36 536 42 532 48 528 55 523 66 521 72 518 84 517 96 516 108 517 120 518 132 521 144 522 150 526 162 529 168 534 180 537 186 541 192 546 200 552 207 558 214 564 221 570 226 576 231 582 235 589 240 599 246 606 249 612 252 624 257 630 259 642 263 648 265 660 269 666 271 678 276 684 278 691 282 700 288 708 294 714 300 719 306 724 312 728 318 732 325 738 336 741 342 744 350 748 360 750 368 753 378 756 390 757 396 760 408 761 420 762 427 763 438 763 450 763 462 762 474 762 480 760 492 758 504M491 0 491 12 491 24 490 36 490 48 490 60 490 72 490 84 491 96 492 105 493 114 496 126 498 137 500 144 504 156 506 162 510 173 513 180 516 186 522 198 525 204 529 210 534 217 540 225 546 233 552 240 558 246 564 252 570 257 576 262 582 266 588 271 596 276 606 282 612 286 618 289 627 294 636 299 642 303 648 307 656 312 664 318 671 324 678 330 683 336 688 342 693 348 697 354 702 363 707 372 710 378 714 389 716 396 720 408 721 414 724 426 725 438 726 445 727 456 726 468 726 474 725 486 723 498 720 508M424 0 430 6 436 12 440 18 444 25 450 36 452 42 456 53 458 60 462 72 463 78 466 90 468 97 471 108 474 120 476 126 479 138 481 144 485 156 487 162 492 174 495 180 498 188 503 198 506 204 510 212 516 222 519 228 523 234 528 241 534 249 540 257 546 264 551 270 557 276 563 282 569 288 576 294 582 299 588 304 594 309 600 314 606 319 613 324 620 330 628 336 634 342 640 348 646 354 652 360 656 366 661 372 666 380 672 390 675 396 678 404 682 414 684 422 686 432 688 444 689 456 689 468 688 480 686 492 684 500 681 510M60 510 51 504 42 498 36 494 30 489 24 484 18 480 11 474 4 468M346 0 354 3 361 6 372 11 378 15 384 18 393 24 400 30 407 36 413 42 418 48 422 54 426 60 432 70 436 78 439 84 444 95 447 102 450 109 454 120 456 126 461 138 463 144 468 156 470 162 474 172 477 180 480 186 485 198 488 204 492 212 497 222 500 228 504 235 510 246 514 252 517 258 522 266 528 275 533 282 538 288 542 294 547 300 552 306 558 313 564 320 570 327 576 333 582 340 588 346 594 352 600 359 606 366 611 372 616 378 620 384 624 390 630 399 635 408 637 414 642 426 644 432 646 444 647 456 647 468 645 480 642 492 640 498 636 506M129 510 120 506 114 503 104 498 96 494 90 490 83 486 73 480 66 475 60 471 54 467 47 462 39 456 32 450 25 444 18 438 12 433 6 427 0 422M0 29 8 24 18 19 24 15 31 12 42 8 48 5 60 2 66 0M219 0 228 2 240 4 252 6 258 7 270 10 279 12 288 14 300 17 306 19 318 23 324 25 336 29 342 31 352 36 360 40 366 43 374 48 382 54 390 60 396 66 402 72 407 78 412 84 416 90 420 96 426 106 430 114 434 120 438 129 442 138 445 144 450 155 453 162 456 169 461 180 463 186 468 197 471 204 474 210 479 222 482 228 486 236 491 246 494 252 498 261 503 270 506 276 510 284 515 294 518 300 522 307 528 317 532 324 535 330 540 338 546 348 550 354 554 360 558 367 564 377 568 384 571 390 576 398 581 408 583 414 588 426 589 432 591 444 591 456 589 468 587 474 582 482 576 490 570 495 564 499 554 504 546 507 534 510M439 510 432 510 420 509 408 509 396 509 384 509 372 509 360 509 348 509 336 509 324 509 312 509 300 509 288 509 276 509 264 508 252 507 240 506 228 504 222 503 210 501 198 498 192 497 180 494 174 492 162 488 156 486 144 481 138 479 128 474 120 470 114 467 104 462 96 457 90 454 84 450 75 444 67 438 60 433 54 428 48 424 42 419 36 414 30 408 23 402 17 396 11 390 5 384M0 77 6 71 12 66 20 60 29 54 36 50 42 47 52 42 60 39 69 36 78 33 90 30 96 29 108 27 120 26 132 25 144 25 156 25 168 25 180 26 192 27 204 28 216 30 222 31 234 32 246 34 255 36 264 38 276 40 284 42 294 44 306 48 312 50 324 54 330 56 340 60 348 64 354 67 362 72 371 78 378 83 384 88 390 94 396 100 402 107 407 114 411 120 415 126 420 134 426 144 429 150 432 156 438 168 441 174 444 180 449 192 452 198 456 207 460 216 462 222 467 234 470 240 474 250 477 258 480 265 484 276 487 282 491 294 493 300 498 312 500 318 504 330 506 336 509 348 510 354 513 366 515 378 516 384 517 396 517 408 516 414 512 426 509 432 504 439 498 444 489 450 480 454 474 457 462 460 456 462 444 464 432 467 423 468 414 469 402 471 390 472 378 473 372 474 360 475 348 476 336 477 324 477 312 477 300 478 288 477 276 477 264 476 252 475 241 474 234 473 222 471 210 469 204 467 192 464 184 462 174 459 166 456 156 452 150 450 138 444 132 441 125 438 114 432 108 428 102 425 95 420 86 414 78 408 72 404 66 399 60 394 54 389 48 383 42 378 36 372 30 366 24 359 18 352 12 345 6 337 0 330M0 145 3 138 6 132 12 123 18 115 24 108 30 102 36 96 42 92 48 87 54 84 64 78 72 74 78 72 90 68 96 66 108 63 120 61 126 60 138 59 150 58 162 57 174 57 186 57 198 58 210 59 222 60 228 60 240 62 252 63 264 65 270 66 282 69 294 71 300 73 312 76 318 78 330 83 336 86 345 90 354 95 360 99 366 103 372 108 379 114 385 120 391 126 396 132 402 140 408 149 413 156 416 162 420 169 426 180 429 186 432 192 437 204 440 210 444 220 447 228 450 235 454 246 456 252 460 264 462 270 466 282 468 291 470 300 472 312 474 324 474 330 475 342 475 354 474 360 471 372 468 382 464 390 460 396 456 402 450 408 442 414 433 420 426 424 420 426 408 431 402 433 390 436 384 438 372 441 360 443 351 444 342 445 330 446 318 447 306 448 294 448 282 447 270 447 258 446 246 444 240 444 228 442 216 439 210 438 198 434 191 432 180 428 173 426 162 421 156 419 146 414 138 410 132 406 124 402 115 396 108 392 102 387 96 383 90 378 82 372 75 366 69 360 62 354 56 348 51 342 46 336 41 330 36 324 30 316 24 307 19 300 16 294 12 287 7 276 4 270 0 260M342 415 330 417 318 418 306 419 294 419 282 419 270 418 258 417 246 415 240 414 228 412 216 408 210 407 198 403 192 401 180 396 174 393 167 390 156 384 150 381 144 377 136 372 127 366 120 361 114 356 108 351 102 346 96 341 90 335 84 329 78 322 72 315 66 307 61 300 57 294 53 288 48 278 44 270 41 264 37 252 35 246 32 234 30 222 30 216 30 204 30 198 32 186 35 174 37 168 42 157 46 150 50 144 55 138 60 132 67 126 74 120 83 114 90 110 96 107 108 102 114 100 126 97 132 95 144 93 156 91 166 90 174 89 186 89 198 88 210 88 222 88 234 89 246 90 252 90 264 92 276 94 288 96 294 97 306 100 312 102 324 106 330 109 340 114 348 118 354 122 360 126 367 132 374 138 380 144 385 150 390 156 396 164 402 173 406 180 410 186 414 194 419 204 422 210 426 220 429 228 432 236 435 246 438 254 441 264 443 276 444 282 446 294 447 306 447 318 446 330 444 339 441 348 438 356 433 366 428 372 423 378 417 384 409 390 402 394 396 398 387 402 378 406 371 408 360 411 348 414 342 415M312 390 300 391 288 391 276 390 270 389 258 388 246 386 239 384 228 381 219 378 210 375 203 372 192 367 186 364 178 360 168 354 162 350 156 346 150 342 143 336 136 330 129 324 123 318 118 312 112 306 108 300 102 292 96 283 92 276 89 270 84 258 82 252 79 240 78 234 77 222 77 210 78 203 81 192 84 184 89 174 94 168 99 162 105 156 112 150 120 144 126 141 132 138 144 133 150 131 162 127 168 125 180 123 192 121 198 120 210 119 222 118 234 118 246 118 258 118 270 119 277 120 288 122 300 125 306 126 318 130 324 133 335 138 342 142 348 146 354 150 362 156 368 162 374 168 379 174 384 181 390 189 395 198 398 204 402 211 407 222 409 228 414 240 415 246 418 258 420 266 421 276 422 288 422 300 420 312 419 318 415 330 412 336 408 343 402 351 396 357 390 363 384 367 376 372 366 377 360 379 348 384 342 385 330 388 318 389 312 390M312 360 300 361 288 361 276 360 270 359 258 357 246 354 240 352 228 348 222 345 215 342 204 336 198 332 192 328 186 324 178 318 172 312 165 306 160 300 155 294 150 287 144 278 140 270 137 264 133 252 132 246 131 234 131 222 133 216 137 204 140 198 144 192 150 185 156 179 163 174 172 168 180 164 186 161 198 157 204 155 216 152 226 150 234 149 246 148 258 147 270 148 282 149 291 150 300 152 312 156 318 158 327 162 336 167 342 171 348 176 354 181 360 187 366 194 372 202 377 210 381 216 384 223 389 234 391 240 394 252 396 264 396 270 396 282 396 288 394 300 390 310 386 318 382 324 377 330 371 336 364 342 354 348 348 351 340 354 330 357 318 359 312 360M312 325 300 327 288 327 276 325 269 324 258 321 251 318 240 313 234 309 228 306 221 300 214 294 209 288 204 282 198 273 194 264 192 258 190 246 191 234 192 228 198 216 202 210 208 204 216 198 222 194 228 191 240 186 246 185 258 182 270 181 282 181 294 183 305 186 312 189 319 192 329 198 336 203 342 209 348 216 352 222 356 228 360 238 363 246 365 258 365 270 363 282 360 291 355 300 350 306 343 312 336 317 330 320 318 324 312 325" fill="none" stroke="currentColor" stroke-width="1"/></svg>`;
+const DX_SEAL=`<svg class="dx-sl" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="dx-cp" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0"/></defs><circle cx="100" cy="100" r="98" fill="#042662"/><circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,.35)"/><circle cx="100" cy="100" r="58" fill="none" stroke="rgba(255,255,255,.35)"/><text font-family="Golos Text,Helvetica,Arial,sans-serif" font-size="11.2" font-weight="600" letter-spacing="3.1" fill="#fff"><textPath href="#dx-cp">VOYAGES DE GOLF SUR MESURE · DEPUIS PLUS DE 30 ANS ·</textPath></text></svg>`;
+API.docSeal=DX_SEAL;
+API.docMark=DX_MARK;API.docTopo=DX_TOPO;
+const DX_FONTS='https://fonts.googleapis.com/css2?family=Marcellus&family=Golos+Text:wght@400;500;600;700&display=swap';
 const DOC_CSS=`
-.doc{container:doc/inline-size;background:#fff;color:#0a1b3f;font:14px/1.55 Lato,Helvetica,Arial,sans-serif;max-width:820px;margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(2,26,71,.06),0 30px 70px -40px rgba(2,26,71,.45);font-variant-numeric:tabular-nums lining-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}
+.doc{container:doc/inline-size;background:#fff;color:#0a1b3f;font:14px/1.55 'Golos Text',Helvetica,Arial,sans-serif;max-width:820px;margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(2,26,71,.06),0 30px 70px -40px rgba(2,26,71,.45);font-variant-numeric:tabular-nums lining-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}
 .doc *{box-sizing:border-box}
 .doc .tn{font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
 .doc-in{padding:46px 52px 0}
@@ -419,8 +426,8 @@ const DOC_CSS=`
 .doc-top::after{content:"";position:absolute;left:0;right:0;bottom:-4px;border-bottom:1px solid #042662;opacity:.25}
 .doc-top img{width:158px;height:auto;display:block}
 .doc-top .k{text-align:right}
-.doc-top .k b{display:block;font:300 38px/1 Taviraj,Georgia,serif;color:#042662;letter-spacing:-.01em}
-.doc-top .k b em{font-style:italic;font-weight:300}
+.doc-top .k b{display:block;font:400 38px/1 Marcellus,Georgia,serif;color:#042662;letter-spacing:-.01em}
+.doc-top .k b em{font-style:normal}
 .doc-top .k span{display:block;margin-top:8px;font-size:12px;color:#5d6b88;letter-spacing:.02em}
 .doc-top .k span i{font-style:normal;color:#0a1b3f;font-weight:700}
 .doc-ph{position:relative;height:150px;margin-top:26px;border-radius:4px;overflow:hidden;background:#042662}
@@ -428,7 +435,7 @@ const DOC_CSS=`
 .doc-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,26,71,.78),rgba(2,26,71,.05) 70%)}
 .doc-ph div{position:absolute;z-index:1;left:26px;bottom:20px;color:#fff}
 .doc-ph div small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#c7d6f3}
-.doc-ph div b{display:block;font:300 28px/1.1 Taviraj,Georgia,serif;margin-top:4px}
+.doc-ph div b{display:block;font:400 28px/1.1 Marcellus,Georgia,serif;margin-top:4px}
 .doc-lb{display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#1652a8;margin:0 0 10px}
 .doc-lb::before{content:"";width:18px;height:1px;background:currentColor}
 .doc-pt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:30px;padding-bottom:26px;border-bottom:1px solid #e3e8f1}
@@ -450,7 +457,7 @@ const DOC_CSS=`
 .doc-sum p span:last-child{color:#0a1b3f;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
 .doc-sum p.tot{border-bottom:0;padding:16px 0 4px;align-items:baseline}
 .doc-sum p.tot span:first-child{font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#042662}
-.doc-sum p.tot span:last-child{font:300 34px/1 Taviraj,Georgia,serif;color:#042662;letter-spacing:-.01em}
+.doc-sum p.tot span:last-child{font:400 34px/1 Marcellus,Georgia,serif;color:#042662;letter-spacing:-.01em}
 .doc-sum p.ttc{border:0;padding:0 0 10px;justify-content:flex-end;font-size:11.5px}
 .doc-sum p.due{border:0;margin-top:6px;padding:12px 14px;background:#042662;border-radius:4px;color:#c7d6f3}
 .doc-sum p.due span:last-child{color:#fff;font-weight:700}
@@ -469,17 +476,17 @@ const DOC_CSS=`
 .doc-sig>div{border:1px solid #e3e8f1;border-radius:4px;padding:18px 20px;min-height:150px;display:flex;flex-direction:column}
 .doc-sig .ink{flex:1;display:flex;align-items:center;min-height:70px}
 .doc-sig .ink img{max-width:220px;max-height:76px;width:auto;height:auto;display:block}
-.doc-sig .ink b{font:italic 300 32px/1.1 Taviraj,Georgia,serif;color:#042662}
+.doc-sig .ink b{font:400 32px/1.1 Marcellus,Georgia,serif;color:#042662}
 .doc-sig small{display:block;font-size:12px;color:#5d6b88;line-height:1.5}
 .doc-sig .wait{border-style:dashed;background:#fafbfd}
-.doc-sig .wait .ink b{font:400 15px Lato,Helvetica,Arial,sans-serif;color:#5d6b88}
+.doc-sig .wait .ink b{font:400 15px 'Golos Text',Helvetica,Arial,sans-serif;color:#5d6b88}
 .doc-cd{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin:0;padding:0;list-style:none}
 .doc-cd li{font-size:12px;color:#5d6b88;line-height:1.55;padding-left:14px;position:relative}
 .doc-cd li::before{content:"";position:absolute;left:0;top:.7em;width:6px;height:1px;background:#1652a8}
 .doc-days{list-style:none;padding:0;margin:0}
 .doc-days li{display:grid;grid-template-columns:64px 1fr auto;gap:18px;align-items:center;padding:13px 0;border-bottom:1px solid #e9edf3}
 .doc-days .d{text-align:left;line-height:1}
-.doc-days .d b{display:block;font:300 28px/1 Taviraj,Georgia,serif;color:#042662}
+.doc-days .d b{display:block;font:400 28px/1 Marcellus,Georgia,serif;color:#042662}
 .doc-days .d small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5d6b88;margin-top:3px}
 .doc-days li>span b{display:block;color:#0a1b3f;font-weight:700}
 .doc-days li>span small{color:#5d6b88;font-size:12.5px}
@@ -502,8 +509,69 @@ const DOC_CSS=`
 .doc-sch td small{display:block}
 }
 @media print{.doc{box-shadow:none;border-radius:0;max-width:none;font-size:12.5px}.doc-in{padding:0}.doc-top{padding-bottom:12px}.doc-top img{width:130px}.doc-top .k b{font-size:32px}.doc-ph{height:92px;margin-top:14px}.doc-pt{margin-top:16px;padding-bottom:12px}.doc-sec{margin-top:16px}.doc-t td{padding:7px 0;font-size:12.5px}.doc-t th{padding-bottom:7px}.doc-cd li{font-size:11px}.doc-sum p{padding:4px 0}.doc-sum p.due,.doc-sum p.ok{padding:9px 12px}.doc-sum p.ttc{padding-bottom:4px}.doc-sum p.tot{padding-top:10px}.doc-sum p.tot span:last-child{font-size:28px}.doc-sch td{padding:6px 0}.doc-pt p{line-height:1.45}.doc-sig{margin-top:20px}.doc-sig>div{min-height:120px;padding:14px 16px}.doc-days li{padding:8px 0}.doc-box{margin-top:20px}.doc-ft{margin-top:16px;padding:10px 0 0;font-size:10px}.doc-t tr,.doc-days li,.doc-sig,.doc-sum,.doc-sch,.doc-box,.doc-sec{break-inside:avoid}.doc-lb{break-after:avoid}}
+/* ---- direction « Grand Hôtel » : devis et facture ---- */
+.dx{font-family:'Golos Text',Helvetica,Arial,sans-serif;border-radius:4px;position:relative}
+.dx-lb{display:block;font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#1652a8}
+.dx-cv{position:relative;height:460px;background:#042662;overflow:hidden}
+.dx-cv>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dx-cv::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(2,26,71,.6),rgba(2,26,71,.06) 36%,rgba(2,26,71,.18) 58%,rgba(2,26,71,.88))}
+.dx-fr{position:absolute;inset:16px;border:1px solid rgba(255,255,255,.6);z-index:2}
+.dx-top{position:absolute;z-index:3;top:40px;left:0;right:0;text-align:center}.dx-top img{width:168px;height:auto;display:inline-block}
+.dx-top span{display:block;margin-top:10px;color:#dfe7f5;font-size:10px;letter-spacing:.24em;font-weight:600;text-transform:uppercase}
+.dx-tt{position:absolute;z-index:3;bottom:78px;left:40px;right:40px;text-align:center;color:#fff}.dx-tt .dx-lb{color:#cfe0ff}
+.dx-tt h1{font:400 46px/1.08 Marcellus,Georgia,serif;letter-spacing:.07em;text-transform:uppercase;margin:12px 0 10px;color:#fff}
+.dx-tt p{margin:0;color:#e5ecf8;font-size:14px}
+.dx-seal{position:relative;height:0;z-index:5}.dx-seal .dx-sl{position:absolute;left:50%;top:-62px;width:124px;margin-left:-62px;display:block}
+.dx-seal .dx-sm{position:absolute;left:50%;top:-33px;width:68px;margin-left:-34px;color:#fff;display:block}
+.dx-bd{position:relative;overflow:hidden;padding-bottom:8px}
+.dx-bd>.dx-wm{position:absolute;width:900px;left:-40px;top:420px;color:rgba(4,38,98,.035);pointer-events:none}
+.dx-pt{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:96px 60px 0;text-align:center}
+.dx-pt>div{padding:0 14px}.dx-pt>div+div{border-left:1px solid #e3e8f1}
+.dx-pt p{margin:8px 0 0;font-size:13px;color:#5d6b88;line-height:1.6;overflow-wrap:anywhere}.dx-pt p b{display:block;color:#0a1b3f;font-weight:600;font-size:14px}
+.dx-sec{position:relative;padding:54px 60px 0}
+.dx-sh{text-align:center;margin-bottom:22px}.dx-sh::after{content:"";display:block;width:40px;height:1px;background:#042662;margin:14px auto 0}
+.dx-sh h2{font:400 24px/1.2 Marcellus,Georgia,serif;letter-spacing:.09em;text-transform:uppercase;color:#042662;margin:6px 0 0}
+.dx-tl{list-style:none;margin:0;padding:0}
+.dx-tl li{display:grid;grid-template-columns:96px 36px 1fr auto;align-items:center;gap:0;padding:9px 0;border-bottom:1px solid #e9edf3;font-size:13.5px}
+.dx-tl .d{display:flex;align-items:baseline;gap:8px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#5d6b88;font-weight:600}
+.dx-tl .d b{font-size:24px;font-weight:500;color:#042662;letter-spacing:0;min-width:28px}
+.dx-tl .p{color:#1652a8}.dx-tl .p svg{width:13px;height:16px;display:block}.dx-tl .p em{display:block;width:7px;height:7px;border-radius:50%;border:1px solid #9fb0cc;margin-left:3px}
+.dx-tl .x{color:#2a3757}.dx-tl li.g .x{font-weight:600;color:#0a1b3f}
+.dx-tl .tee{font-weight:600;color:#042662;letter-spacing:.04em;font-size:13px}.dx-tl li.g .tee:not(:empty){background:#f3f5f9;padding:4px 10px}
+.dx-t{width:100%;border-collapse:collapse}
+.dx-t td{padding:15px 0;border-bottom:1px solid #e9edf3;vertical-align:top;font-size:14px}.dx-t td b{display:block;font-weight:600;color:#0a1b3f}
+.dx-t td small{display:block;color:#5d6b88;font-size:12.5px;margin-top:2px}.dx-t td.n{text-align:right;white-space:nowrap;padding-left:18px}.dx-t td.m{font-weight:600;color:#042662;font-size:14.5px}
+.dx-sub{display:flex;justify-content:flex-end;gap:22px;flex-wrap:wrap;margin:12px 0 0;font-size:12.5px;color:#5d6b88}.dx-sub b{color:#0a1b3f;font-weight:600;margin-left:6px}
+.dx-tot{position:relative;margin:36px 60px 0;text-align:center;padding:32px 20px 28px;border-top:3px double #042662;border-bottom:3px double #042662}
+.dx-tot .big{font-size:56px;font-weight:500;color:#042662;line-height:1;margin:14px 0 8px;letter-spacing:-.02em}
+.dx-tot p{margin:0;color:#5d6b88;font-size:13px}.dx-tot p.due{display:inline-block;margin-top:14px;background:#042662;color:#c7d6f3;padding:10px 16px}.dx-tot p.due b{color:#fff}.dx-tot p.due.ok{background:#eef4f0;color:#1d5a40;font-weight:600}
+.dx-sch{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:0 60px;text-align:center}
+.dx-sch>div{padding:20px 10px;display:flex;flex-direction:column;align-items:center;gap:4px}.dx-sch>div+div{border-left:1px solid #e3e8f1}
+.dx-sch b{font-size:20px;color:#042662;font-weight:500}.dx-sch small{color:#5d6b88;font-size:12px;margin-bottom:6px}
+.dx-mt{position:relative;margin:0 60px;text-align:center;font-size:12.5px;color:#5d6b88}
+.dx-sig{position:relative;margin:30px 60px 0;background:#042662;color:#fff;text-align:center;padding:38px 30px 34px;overflow:hidden}
+.dx-sig .dx-wm{position:absolute;width:520px;left:50%;margin-left:-260px;top:-60px;color:rgba(255,255,255,.06);pointer-events:none}
+.dx-sig .dx-lb{position:relative;color:#9fc0f5}.dx-sig h3{position:relative;font:400 26px/1.2 Marcellus,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;margin:12px 0 8px;color:#fff}
+.dx-sig p{position:relative;margin:0 auto;max-width:520px;color:#b9c8e6;font-size:13px}
+.dx-sig .btn{position:relative;display:inline-block;margin:10px 0 18px;border:1px solid #fff;padding:13px 26px;font-size:11px;letter-spacing:.2em;font-weight:600;text-transform:uppercase}
+.dx-sig .ink{position:relative;display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:2px;padding:8px 18px;margin:6px 0 14px;min-height:64px}.dx-sig .ink img{max-width:220px;max-height:70px;display:block}.dx-sig .ink b{font:400 24px Marcellus,Georgia,serif;color:#042662}
+.dx .doc-cd{text-align:left}
+.dx-ft{position:relative;margin-top:44px;padding:24px 60px 32px;text-align:center;font-size:11px;color:#7b88a3;line-height:1.8;border-top:1px solid #e9edf3}.dx-ft b{color:#042662}
+.dx-ft .dx-fm{width:40px;color:#042662;display:block;margin:0 auto 10px}
+/* carnet : titres en capitales Marcellus, chiffres en Golos */
+.doc-top .k b{text-transform:uppercase;letter-spacing:.08em;font-size:30px}
+.cvd .cv-ph b{text-transform:uppercase;letter-spacing:.06em;font-size:30px}
+.doc-days .d b{font-family:'Golos Text',Helvetica,Arial,sans-serif;font-weight:500}
+@container doc (max-width:600px){
+.dx-cv{height:460px}.dx-tt{left:30px;right:30px;bottom:84px}.dx-tt h1{font-size:25px;letter-spacing:.05em}.dx-tt p{font-size:12.5px}.dx-top span{font-size:9px;letter-spacing:.16em}.dx-top{top:30px}.dx-top img{width:140px}
+.dx-pt{grid-template-columns:1fr;gap:18px;padding:84px 22px 0}.dx-pt>div+div{border-left:0;border-top:1px solid #e3e8f1;padding-top:18px}
+.dx-sec{padding:42px 22px 0}.dx-tot{margin:30px 22px 0}.dx-tot .big{font-size:40px}.dx-sch,.dx-mt{margin:0 22px}.dx-sch{grid-template-columns:1fr}.dx-sch>div+div{border-left:0;border-top:1px solid #e3e8f1}
+.dx-sig{margin:24px 22px 0;padding:30px 20px}.dx-ft{padding:22px 22px 26px}
+.dx-tl li{grid-template-columns:70px 26px 1fr auto}.dx-tl .d{flex-direction:column;gap:0}
+}
+@media print{.dx{box-shadow:none}.dx-cv{height:330px}.dx-tt h1{font-size:38px}.dx-pt{padding-top:80px}.dx-sec{padding-top:26px}.dx-tl li{padding:5px 0}.dx-t td{padding:8px 0;font-size:12.5px}.dx-tot{margin-top:20px;padding:18px 0 14px}.dx-tot .big{font-size:42px}.dx-sch>div{padding:10px}.dx-sig{margin-top:16px;padding:22px 20px}.dx-ft{margin-top:20px;padding:12px 0 0}.dx-tl li,.dx-t tr,.dx-tot,.dx-sch,.dx-sig,.dx-sh{break-inside:avoid}.dx-sh{break-after:avoid}}
 `;
-API.injectDocCSS=()=>{if(document.getElementById('doc-css'))return;const s=document.createElement('style');s.id='doc-css';s.textContent=DOC_CSS;document.head.appendChild(s)};
+API.injectDocCSS=()=>{if(!document.getElementById('doc-fonts')){const l=document.createElement('link');l.id='doc-fonts';l.rel='stylesheet';l.href=DX_FONTS;document.head.appendChild(l)}if(document.getElementById('doc-css'))return;const s=document.createElement('style');s.id='doc-css';s.textContent=DOC_CSS;document.head.appendChild(s)};
 const NB=n=>eur(n).replace(/\s€$/,' €');
 const hm=s=>{const d=new Date(s);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
 /* prix par personne : au centime près quand la division ne tombe pas juste (1 965 € pour 2 = 982,50 €) */
@@ -514,7 +582,7 @@ API.doc=(t,kind,base='')=>{
   const c=client(t.clientId)||{first:'',last:'',email:'',phone:'',city:''},D=DEST[t.dest]||{n:'',airport:''};
   const lines=t.invoiceLines&&t.invoiceLines.length?(x=>(fixIns(x),x.invoiceLines))({invoiceLines:t.invoiceLines.map(l=>Array.isArray(l)?[...l]:l)}):quote(t).lines,total=lines.reduce((a,l)=>a+l[2]*l[3],0);
   const end=iso(addDays(parse(t.start),t.nights)),adv=TEAM.find(x=>x.id===t.advisor)||TEAM[1],pax=t.pax.g+(t.pax.n||0);
-  const T={devis:['Devis','DV'],facture:['Facture','FA'],carnet:['Carnet <em>de voyage</em>','CV']}[kind]||['Document','AGE'];
+  const T={devis:['Devis','DV'],facture:['Facture','FA'],carnet:['Carnet de voyage','CV']}[kind]||['Document','AGE'];
   const num=t.id.replace('AGE',T[1]);
   const pays=(t.payments||[]).slice().sort((a,b)=>a.at<b.at?-1:1),paidAmt=pays.reduce((s,p)=>s+p.amount,0);
   const issued=kind==='facture'&&pays.length?pays[0].at.slice(0,10):kind==='carnet'?iso(today()):t.created.slice(0,10);
@@ -532,23 +600,36 @@ API.doc=(t,kind,base='')=>{
     <div class="doc-sec"><p class="doc-lb">À emporter</p><ul class="doc-cd"><li>Pièce d'identité valide pour chaque voyageur</li><li>Licence et certificat d'index</li><li>Ce carnet, imprimé ou sur votre téléphone</li><li>Votre référence de dossier : ${esc(t.id)}</li></ul></div>`+legal;
   }
   const ins=lines.filter(l=>/^Assurance/i.test(l[0])),sub=total-ins.reduce((a,l)=>a+l[2]*l[3],0);
-  const rows=lines.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[1]?`<small>${esc(l[1])}</small>`:''}<small class="dq tn">${l[2]} × ${NB(l[3])}</small></td><td class="n h">${l[2]}</td><td class="n h">${NB(l[3])}</td><td class="n m">${NB(l[2]*l[3])}</td></tr>`).join('');
   /* échéancier : A.payPlan sur le total réel des lignes (invoiceLines), échéance A.dueDate */
   const P=API.payPlan({...t,total}),dep=pays.find(p=>p.kind==='acompte'),depAmt=P.deposit,solAmt=P.balance,due=P.balanceDue;
   const solPaid=pays.filter(p=>p.kind!=='acompte').reduce((s,p)=>s+p.amount,0),solLast=pays.filter(p=>p.kind!=='acompte').slice(-1)[0];
   const pill=(ok,txt,w)=>`<span class="doc-pill ${ok?'':w?'w':'f'}">${txt}</span>`;
-  const sched=`<div class="doc-sec"><p class="doc-lb">Échéancier</p><table class="doc-sch"><tbody>
-   <tr><td><b>Acompte · ${P.pct} %</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}${dep.method?', '+esc(dep.method.toLowerCase()):''}`:P.depositDue?`Au plus tard le ${fmtD(P.depositDue)}`:'À la signature du devis'}</small></td><td class="n">${NB(depAmt)}</td><td class="n">${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</td></tr>
-   <tr><td><b>Solde · ${100-P.pct} %</b><small>${solPaid>=solAmt&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}${solLast.method?', '+esc(solLast.method.toLowerCase()):''}`:`Au plus tard le ${fmtD(due)}, ${P.balanceDays} jours avant le départ`}</small></td><td class="n">${NB(solAmt)}</td><td class="n">${solPaid>=solAmt&&solAmt>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(solAmt-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</td></tr></tbody></table>
-   ${P.custom&&P.methods.length?`<p style="margin:12px 0 0;font-size:12.5px;color:#5d6b88">Règlement ${P.methods.map(m=>m==='virement'?'par virement bancaire':m==='lien'?'en ligne, par lien de paiement sécurisé':m==='cb'?'par carte bancaire':esc(m)).join(' ou ')}.${P.note?' '+esc(P.note):''}</p>`:''}</div>`;
-  const rest=Math.max(0,total-paidAmt);
-  const sum=`<div class="doc-sum"><div>${ins.length?`<p><span>Sous-total des prestations</span><span>${NB(sub)}</span></p>${ins.map(l=>`<p><span>Assurance annulation</span><span>${NB(l[2]*l[3])}</span></p>`).join('')}`:''}
-   <p class="tot"><span>Total TTC</span><span>${NB(total)}</span></p><p class="ttc"><span>${pax} voyageur${pax>1?'s':''} · soit ${ppS(total/Math.max(1,pax))} par personne</span></p>
-   ${kind==='facture'?`${paidAmt?`<p><span>Déjà réglé</span><span>− ${NB(paidAmt)}</span></p>`:''}${rest>0?`<p class="due"><span>Reste à régler avant le ${fmtD(due)}</span><span>${NB(rest)}</span></p>`:`<p class="ok"><span>Facture acquittée</span><span>${NB(0)}</span></p>`}`:''}</div></div>`;
-  const sig=kind==='devis'?(t.signed?`<div class="doc-sig"><div><p class="doc-lb">Bon pour accord</p><div class="ink">${okSig(t.signed.img)?`<img src="${t.signed.img}" alt="Signature de ${esc(t.signed.name)}">`:`<b>${esc(t.signed.name)}</b>`}</div><small>Signé électroniquement par ${esc(t.signed.name)}<br>le ${fmtDL(t.signed.at.slice(0,10))} à ${hm(t.signed.at)}</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`
-   :`<div class="doc-sig"><div class="wait"><p class="doc-lb">Bon pour accord</p><div class="ink"><b>Signature en ligne, depuis votre espace client</b></div><small>Offre valable jusqu'au ${fmtD(valid)}, sous réserve de disponibilité</small></div><div><p class="doc-lb">Pour l'agence</p><div class="ink"><b>${esc(adv.n)}</b></div><small>A Golfing Experience<br>Dossier ${esc(t.id)}</small></div></div>`):'';
-  const cond=`<div class="doc-sec"><p class="doc-lb">Conditions</p><ul class="doc-cd"><li>Acompte de ${P.pct} % ${P.depositDue?'au plus tard le '+fmtD(P.depositDue):'à la signature'}, solde ${P.balanceDays} jours avant le départ.</li><li>Les heures de départ sont confirmées à réception de l'acompte.</li><li>Prix calculés pour ${pax} voyageur${pax>1?'s':''} ; un changement de participants peut les modifier.</li><li>Conditions particulières de vente remises avec ce document.</li></ul></div>`;
-  return top+photo+party+`<div class="doc-sec"><table class="doc-t"><thead><tr><th>Désignation</th><th class="n h">Qté</th><th class="n h">Prix unitaire</th><th class="n">Montant</th></tr></thead><tbody>${rows}</tbody></table></div>`+sum+sched+sig+cond+legal;
+  const rest=Math.max(0,total-paidAmt),golfN=(t.days||[]).filter(d=>d.g).length,fac=kind==='facture';
+  const lb=x=>`<span class="dx-lb">${x}</span>`,sh=(k,h)=>`<div class="dx-sh">${lb(k)}<h2>${h}</h2></div>`;
+  const cover=`<div class="doc dx"><div class="dx-cv"><img src="${base}${esc(AGE.img(t.img))}" alt=""><div class="dx-fr"></div>
+   <div class="dx-top"><img src="${base}img/logo-w.png" alt="A Golfing Experience"><span>${T[0]} n° ${esc(num)} · ${fmtD(issued)}</span></div>
+   <div class="dx-tt">${lb(`${esc(D.n)}${D.country&&D.country!==D.n?' · '+esc(D.country):''}`)}<h1>${esc(t.hotel)}</h1><p>Du ${fmtD(t.start)} au ${fmtD(end)} · ${t.nights} nuit${t.nights>1?'s':''} · ${t.pax.g} golfeur${t.pax.g>1?'s':''}${t.pax.n?`, ${t.pax.n} accompagnant${t.pax.n>1?'s':''}`:''}</p></div></div>
+   <div class="dx-seal">${DX_SEAL}${DX_MARK('dx-sm')}</div>
+   <div class="dx-bd">${DX_MARK('dx-wm')}
+   <div class="dx-pt"><div>${lb(fac?'Facturé à':'Préparé pour')}<p><b>${esc(c.first)} ${esc(c.last)}</b>${esc(c.email)}${c.city?'<br>'+esc(c.city):''}</p></div>
+   <div>${lb('Séjour')}<p><b>${esc(t.hotel)}</b>${t.board?esc(t.board):`${t.nights} nuits`}<br>${golfN?`${golfN} parcours réservé${golfN>1?'s':''}`:`${pax} voyageur${pax>1?'s':''}`}</p></div>
+   <div>${lb('Votre conseiller')}<p><b>${esc(adv.n)}</b>04 78 39 48 20<br>Dossier ${esc(t.id)}</p></div></div>`;
+  const FL='<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M3 19V1.5l10 4-10 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const week=!fac&&(t.days||[]).length?`<div class="dx-sec">${sh('Programme','Votre séjour')}<ul class="dx-tl">${t.days.map(d=>{const x=parse(d.d);return `<li class="${d.g?'g':''}"><span class="d"><b class="tn">${x.getDate()}</b>${fmtDS(d.d).split(' ')[0]}</span><span class="p">${d.g?FL:'<em></em>'}</span><span class="x">${esc(String(d.t||'').replace(/, puis départ$/,''))}</span><span class="tee tn">${d.tee?esc(d.tee):''}</span></li>`}).join('')}</ul></div>`:'';
+  const rows=lines.map(l=>`<tr><td><b>${esc(l[0])}</b><small>${l[1]?esc(l[1])+' · ':''}<span class="tn">${l[2]} × ${NB(l[3])}</span></small></td><td class="n m tn">${NB(l[2]*l[3])}</td></tr>`).join('');
+  const detail=`<div class="dx-sec">${sh('Prestations','Le détail')}<table class="dx-t"><tbody>${rows}</tbody></table>${ins.length?`<p class="dx-sub"><span>Sous-total des prestations <b class="tn">${NB(sub)}</b></span>${ins.map(l=>`<span>Assurance annulation <b class="tn">${NB(l[2]*l[3])}</b></span>`).join('')}</p>`:''}</div>`;
+  const totb=`<div class="dx-tot">${lb(fac?'Total de la facture, toutes taxes comprises':'Total du voyage, toutes taxes comprises')}<div class="big tn">${NB(total)}</div><p>${pax} voyageur${pax>1?'s':''} · soit ${ppS(total/Math.max(1,pax))} par personne</p>
+   ${fac?(rest>0?`<p class="due">${paidAmt?`Déjà réglé <b class="tn">${NB(paidAmt)}</b> · `:''}Reste à régler <b class="tn">${NB(rest)}</b> avant le ${fmtD(due)}</p>`:`<p class="due ok">Facture acquittée</p>`):''}</div>
+   <div class="dx-sch"><div>${lb(`Acompte · ${P.pct} %`)}<b class="tn">${NB(depAmt)}</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}`:P.depositDue?`Au plus tard le ${fmtD(P.depositDue)}`:'À la signature'}</small>${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</div>
+   <div>${lb(`Solde · ${100-P.pct} %`)}<b class="tn">${NB(solAmt)}</b><small>${solPaid>=solAmt&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}`:`Avant le ${fmtD(due)}`}</small>${solPaid>=solAmt&&solAmt>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(solAmt-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</div></div>
+   ${P.custom&&P.methods.length?`<p class="dx-mt">Règlement ${P.methods.map(m=>m==='virement'?'par virement bancaire':m==='lien'?'en ligne, par lien sécurisé':m==='cb'?'par carte bancaire':esc(m)).join(' ou ')}.${P.note?' '+esc(P.note):''}</p>`:''}`;
+  const box=(k,h,p,x='')=>`<div class="dx-sig">${DX_MARK('dx-wm')}${lb(k)}<h3>${h}</h3>${x}<p>${p}</p></div>`;
+  const sig=fac?box('Règlement',rest>0?'Réglez en toute sérénité':'Merci, tout est réglé',rest>0?`Par lien de paiement sécurisé depuis votre espace client, ou par virement en rappelant la référence ${esc(t.id)}.`:'Votre carnet de voyage vous attend dans votre espace client.')
+   :t.signed?box('Bon pour accord','Devis signé',`Signé électroniquement par ${esc(t.signed.name)} le ${fmtDL(t.signed.at.slice(0,10))} à ${hm(t.signed.at)} · pour l'agence, ${esc(adv.n)}`,`<div class="ink">${okSig(t.signed.img)?`<img src="${t.signed.img}" alt="Signature de ${esc(t.signed.name)}">`:`<b>${esc(t.signed.name)}</b>`}</div>`)
+   :box('Bon pour accord','Réservez votre séjour',`Signature en ligne depuis votre espace client · offre valable jusqu'au ${fmtD(valid)}, sous réserve de disponibilité`,'<span class="btn">Signer le devis</span>');
+  const cond=`<div class="dx-sec">${sh('À savoir','Conditions')}<ul class="doc-cd"><li>Acompte de ${P.pct} % ${P.depositDue?'au plus tard le '+fmtD(P.depositDue):'à la signature'}, solde ${P.balanceDays} jours avant le départ.</li><li>Les heures de départ sont confirmées à réception de l'acompte.</li><li>Prix calculés pour ${pax} voyageur${pax>1?'s':''} ; un changement de participants peut les modifier.</li><li>Conditions particulières de vente remises avec ce document.</li></ul></div>`;
+  const foot=`<div class="dx-ft">${DX_MARK('dx-fm')}<b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221 · TVA sur la marge, régime des agences de voyages<br>04 78 39 48 20 · agolfingexperience.com</div></div></div>`;
+  return cover+week+detail+totb+sig+cond+foot;
 };
 API.img=x=>!x?'img/hero.webp':/^(https?:|data:|img\/|blob:)/.test(x)?x:`img/${x}.webp`;
 window.AGE=API;
@@ -561,7 +642,7 @@ A.emailHTML=(e,base='')=>{
   const c=A.client(e.clientId)||{first:'',last:'',email:''},t=e.tripId?A.trip(e.tripId):null,M=A.MAILS[e.kind]||['Message',''];
   const img=t?t.img:'couple',D=t?A.DEST[t.dest]||{n:''}:null,adv=(t&&A.TEAM.find(x=>x.id===t.advisor))||A.TEAM.find(x=>x.id==='stephane')||A.TEAM[0];
   const NB=n=>eur(n).replace(/\s€$/,' €');
-  const title=esc(M[0]).replace(/([A-Za-zÀ-ÖØ-öø-ÿ]+)(\s*[!?.]?)$/,'<em>$1</em>$2');
+  const title=esc(M[0]);
   const cta={bienvenue:c.confirmed?'Ouvrir mon espace':'Confirmer mon adresse',devis:'Voir et signer mon devis',signe:'Régler l\'acompte',acompte:'Voir mon voyage',relance:'Régler le solde',relance_acompte:'Régler l\'acompte',solde:'Ouvrir mon carnet',carnet:'Ouvrir mon carnet',demande:'Suivre ma demande',avis:'Donner mon avis'}[e.kind]||'Ouvrir mon espace';
   const k=t?{devis:`Devis ${t.id.replace('AGE','DV')}`,signe:`Devis ${t.id.replace('AGE','DV')}`,acompte:`Facture ${t.id.replace('AGE','FA')}`,solde:`Facture ${t.id.replace('AGE','FA')}`,relance:`Dossier ${t.id}`,relance_acompte:`Devis ${t.id.replace('AGE','DV')}`,carnet:`Carnet ${t.id}`}[e.kind]||`Dossier ${t.id}`:'Votre compte';
   let box='';
@@ -572,34 +653,42 @@ A.emailHTML=(e,base='')=>{
     if(e.kind==='acompte')box+=`<table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Acompte de ${P.pct} %</td><td>Réglé</td></tr><tr><td><i></i>Solde de ${NB(P.balance)}</td><td>avant le ${fmtD(A.dueDate(t))}</td></tr></table>`;
     if(e.kind==='carnet'){const g=t.days.find(d=>d.tee);if(g)box+=`<table class="em-sch" role="presentation"><tr><td><i class="ok"></i>Premier départ : ${esc(g.t.replace(/, puis départ$/,''))}</td><td>${fmtD(g.d)} · ${esc(g.tee)}</td></tr></table>`}
   }else box=`<table class="em-box" role="presentation"><tr><td><small>Votre identifiant</small><b>${esc(c.email)}</b>Espace client A Golfing Experience</td></tr></table>`;
-  return `<div class="em"><div class="em-top"><img src="${base}img/logo-w.png" alt="A Golfing Experience"></div>
+  return `<div class="em"><div class="em-top">${A.docMark('em-wm')}<img src="${base}img/logo-w.png" alt="A Golfing Experience"></div>
   <div class="em-ph"><img src="${base}${esc(AGE.img(img))}" alt="">${t?`<span>${esc(t.hotel)} · ${esc(D.n)}</span>`:''}</div>
   <div class="em-bd"><p class="em-k">${esc(k)}</p><h2>${title}</h2><p>Bonjour ${esc(c.first)},</p><p>${esc(t?M[1].replace(/de 30 %/g,`de ${A.payPlan(t).pct} %`).replace(/30 jours avant le départ/g,`${A.payPlan(t).balanceDays} jours avant le départ`):M[1])}</p>${box}
   <p class="em-c"><a class="em-btn" data-cta="${e.kind}" href="#espace">${cta}</a></p>
   <table class="em-sig" role="presentation"><tr><td class="mo"><span>${esc(adv.n[0])}</span></td><td>À très vite sur les fairways,<br><b>${esc(adv.n)}</b><br><small>A Golfing Experience · 04 78 39 48 20</small></td></tr></table></div>
   <div class="em-ft"><img src="${base}img/logo.png" alt=""><p><b>A Golfing Experience SARL</b> · Lyon · SIREN 523 557 221<br>Vous recevez cet email parce que vous avez un compte sur agolfingexperience.com.</p></div></div>`;
 };
-const EM_CSS=`.em{max-width:600px;margin:0 auto;background:#fff;font:15px/1.65 Lato,Helvetica,Arial,sans-serif;color:#0a1b3f;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(2,26,71,.06),0 24px 60px -34px rgba(2,26,71,.45);text-align:left}
+const EM_CSS=`.em{max-width:600px;margin:0 auto;background:#fff;font:15px/1.65 'Golos Text',Helvetica,Arial,sans-serif;color:#0a1b3f;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(2,26,71,.06),0 24px 60px -34px rgba(2,26,71,.45);text-align:left}
 .em-top{background:#042662;padding:26px 22px 24px;text-align:center;border-bottom:1px solid rgba(255,255,255,.12)}.em-top img{width:150px;height:auto;display:inline-block}
 .em-ph{position:relative;height:210px;overflow:hidden;background:#042662}.em-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .em-ph span{position:absolute;left:0;right:0;bottom:0;padding:26px 40px 14px;background:linear-gradient(transparent,rgba(2,26,71,.75));color:#fff;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 .em-bd{padding:38px 40px 34px}
 .em-k{display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#1652a8;margin:0}.em-k::before{content:"";width:18px;height:1px;background:currentColor}
-.em h2{font:400 32px/1.1 Taviraj,Georgia,serif;color:#042662;margin:12px 0 22px;letter-spacing:-.015em}.em h2 em{font-style:italic;font-weight:300}
+.em h2{font:400 32px/1.1 Marcellus,Georgia,serif;color:#042662;margin:12px 0 22px;letter-spacing:-.015em}.em h2 em{font-style:normal}
 .em-bd>p{margin:0 0 12px;color:#2a3757}
 .em-box{width:100%;border-collapse:collapse;margin:24px 0 8px;border-top:1px solid #042662}
 .em-box td{width:50%;padding:14px 16px 14px 0;font-size:13px;color:#5d6b88;vertical-align:top;border-bottom:1px solid #e3e8f1}
 .em-box small{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#5d6b88;margin-bottom:2px}.em-box b{display:block;color:#042662;font-size:15px}
-.em-n{font:400 22px/1.2 Taviraj,Georgia,serif!important;font-variant-numeric:tabular-nums lining-nums}
+.em-n{font:400 22px/1.2 Marcellus,Georgia,serif!important;font-variant-numeric:tabular-nums lining-nums}
 .em-sch{width:100%;border-collapse:collapse;margin:6px 0 0}.em-sch td{padding:10px 0;font-size:13px;color:#2a3757;border-bottom:1px solid #eef2f8}.em-sch td:last-child{text-align:right;color:#5d6b88;white-space:nowrap}
 .em-sch i{display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid #1652a8;margin-right:10px;vertical-align:1px}.em-sch i.ok{background:#1652a8}
 .em-c{margin:28px 0 30px!important}
 .em-btn{display:inline-block;background:#042662;color:#fff!important;text-decoration:none;font-weight:700;font-size:14.5px;letter-spacing:.02em;padding:16px 30px;border-radius:99px}
 .em-sig{border-collapse:collapse;border-top:1px solid #e3e8f1;width:100%}.em-sig td{padding:20px 0 0;font-size:14px;color:#5d6b88;vertical-align:middle;line-height:1.5}
-.em-sig b{font:italic 300 22px Taviraj,Georgia,serif;color:#042662}.em-sig small{font-size:12px}
-.em-sig .mo{width:62px}.em-sig .mo span{display:block;width:48px;height:48px;border-radius:50%;border:1px solid #9fb3d6;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 40px #eef2f8;text-align:center;font:italic 300 24px/46px Taviraj,Georgia,serif;color:#042662}
+.em-sig b{font:400 22px Marcellus,Georgia,serif;color:#042662}.em-sig small{font-size:12px}
+.em-sig .mo{width:62px}.em-sig .mo span{display:block;width:48px;height:48px;border-radius:50%;border:1px solid #9fb3d6;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 40px #eef2f8;text-align:center;font:400 24px/46px Marcellus,Georgia,serif;color:#042662}
 .em-ft{background:#f4f6fa;padding:22px 40px 24px;text-align:center;font-size:11.5px;line-height:1.7;color:#7b88a3}.em-ft img{width:96px;height:auto;display:inline-block;margin-bottom:8px}.em-ft p{margin:0}.em-ft b{color:#042662}
-@media (max-width:520px){.em-bd{padding:28px 22px 26px}.em h2{font-size:28px}.em-ph{height:170px}.em-ph span{padding:20px 22px 12px}.em-box td{display:block;width:auto}.em-ft{padding:20px 22px}}`;
+@media (max-width:520px){.em-bd{padding:28px 22px 26px}.em h2{font-size:28px}.em-ph{height:170px}.em-ph span{padding:20px 22px 12px}.em-box td{display:block;width:auto}.em-ft{padding:20px 22px}}
+.em-top{position:relative;overflow:hidden}.em-top img{position:relative}.em-wm{position:absolute;width:300px;right:-60px;top:-40px;color:rgba(255,255,255,.08)}
+.em-ph span{padding-bottom:22px!important}.em-ph::before{content:"";position:absolute;inset:10px;border:1px solid rgba(255,255,255,.55);z-index:1}
+.em h2{font:400 27px/1.2 Marcellus,Georgia,serif;letter-spacing:.07em;text-transform:uppercase}
+.em-n{font:500 22px/1.2 'Golos Text',Helvetica,Arial,sans-serif!important}
+.em-btn{border-radius:0;letter-spacing:.16em;text-transform:uppercase;font-size:12px;font-weight:600;padding:17px 30px}
+.em-sig b{font:400 20px Marcellus,Georgia,serif;letter-spacing:.06em;text-transform:uppercase}
+.em-sig .mo span{font:400 22px/46px Marcellus,Georgia,serif}
+`;
 const inj=A.injectDocCSS;A.injectDocCSS=()=>{inj();if(document.getElementById('em-css'))return;const s=document.createElement('style');s.id='em-css';s.textContent=EM_CSS;document.head.appendChild(s)};
 A.confirm=cid=>{const c=A.client(cid);c.confirmed=new Date().toISOString();A.logAct(`${c.first} ${c.last} a confirmé son adresse email`,'compte');A.save()};
 })();
@@ -741,7 +830,7 @@ const CV_CSS=`
 .cvd .cv-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,26,71,.05) 30%,rgba(2,26,71,.82))}
 .cvd .cv-ph>div{position:absolute;z-index:1;left:28px;right:28px;bottom:24px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
 .cvd .cv-ph small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#c7d6f3}
-.cvd .cv-ph b{display:block;font:300 34px/1.05 Taviraj,Georgia,serif;margin-top:6px}
+.cvd .cv-ph b{display:block;font:400 34px/1.05 Marcellus,Georgia,serif;margin-top:6px}
 .cvd .cv-ph span{display:block;font-size:13px;color:#dfe9fb;margin-top:6px}
 .cvd .cv-cd{text-align:right;flex:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 16px}
 .cvd .cv-cd b{font-size:40px;margin:0;line-height:1}.cvd .cv-cd small{letter-spacing:.14em}
@@ -751,14 +840,14 @@ const CV_CSS=`
 .cvd .cv-card b{color:#0a1b3f}
 .cvd .cv-card .h{display:block;font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1652a8;margin-bottom:8px}
 .cvd .cv-fl{display:flex;align-items:center;gap:14px}
-.cvd .cv-fl strong{font:300 30px/1 Taviraj,Georgia,serif;color:#042662;letter-spacing:.02em}
+.cvd .cv-fl strong{font:400 30px/1 Marcellus,Georgia,serif;color:#042662;letter-spacing:.02em}
 .cvd .cv-fl i{flex:1;height:1px;background:repeating-linear-gradient(90deg,#9fb3d6 0 4px,transparent 4px 8px);position:relative}
 .cvd .cv-fl i::after{content:"";position:absolute;right:-2px;top:-3px;width:7px;height:7px;border-radius:50%;background:#1652a8}
 .cvd .cv-meta{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px}
 .cvd .cv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .cvd .cv-chips span{display:inline-block;padding:4px 10px;border-radius:99px;background:#eef2f8;color:#042662;font-size:11.5px;font-weight:700}
 .cvd .cv-day{display:grid;grid-template-columns:64px 1fr;gap:18px;padding:14px 0;border-bottom:1px solid #e9edf3;break-inside:avoid}
-.cvd .cv-day .d b{display:block;font:300 30px/1 Taviraj,Georgia,serif;color:#042662}
+.cvd .cv-day .d b{display:block;font:400 30px/1 Marcellus,Georgia,serif;color:#042662}
 .cvd .cv-day .d small{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5d6b88;margin-top:4px}
 .cvd .cv-day .k{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1652a8}
 .cvd .cv-day ul{list-style:none;margin:6px 0 0;padding:0}
@@ -773,7 +862,7 @@ const CV_CSS=`
 .cvd .cv-t td.n{text-align:right;font-weight:700;color:#042662}
 .cvd .cv-wx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .cvd .cv-wx div{background:#f4f6fa;border-radius:10px;padding:10px 12px}
-.cvd .cv-wx b{display:block;font:300 24px/1 Taviraj,Georgia,serif;color:#042662}
+.cvd .cv-wx b{display:block;font:400 24px/1 Marcellus,Georgia,serif;color:#042662}
 .cvd .cv-wx small{font-size:11px}
 .cvd .cv-ck{list-style:none;padding:0;margin:0;columns:2;column-gap:28px}
 .cvd .cv-ck li{break-inside:avoid;display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:12.5px;color:#0a1b3f}
@@ -794,7 +883,7 @@ A.doc=(t,kind,base='')=>{if(kind!=='carnet')return doc0(t,kind,base);
   const st=s=>s==='ok'?'<em>Confirmé</em>':s==='client'?'<em class="w">Par vos soins</em>':s==='tbc'?'<em class="w">À confirmer</em>':'<em></em>';
   const leg=(x,lbl)=>x&&x.from?`<div class="cv-card"><span class="h">${lbl}</span><div class="cv-fl"><strong>${esc(x.from)}</strong><i></i><strong>${esc(x.to)}</strong></div><div class="cv-meta"><span>Départ <b class="tn">${esc(x.dep||'—')}</b></span><span>Arrivée <b class="tn">${esc(x.arr||'—')}</b></span></div>${x.no?`<div class="cv-meta"><span>Vol ${esc(x.no)}</span></div>`:''}</div>`:'';
   const golf=plan.filter(d=>d.g);
-  return `<div class="doc cvd"><div class="doc-in"><div class="doc-top"><img src="${base}img/logo.png" alt="A Golfing Experience"><div class="k"><b>Carnet <em>de voyage</em></b><span>Dossier <i>${esc(t.id)}</i> · ${sold?'Édition définitive':'Édition provisoire'} du <i>${fmtD(iso(today()))}</i></span></div></div>
+  return `<div class="doc cvd"><div class="doc-in"><div class="doc-top"><img src="${base}img/logo.png" alt="A Golfing Experience"><div class="k"><b>Carnet de voyage</b><span>Dossier <i>${esc(t.id)}</i> · ${sold?'Édition définitive':'Édition provisoire'} du <i>${fmtD(iso(today()))}</i></span></div></div>
   <div class="cv-ph"><img src="${base}${esc(A.img(t.img))}" alt=""><div><div><small>${esc(D.n)}${D.country&&D.country!==D.n?' · '+esc(D.country):''}</small><b>${esc(t.hotel)}</b><span>Du ${fmtDL(t.start)} au ${fmtDL(end)} · ${esc(names)}</span></div>${days>0?`<div class="cv-cd"><b class="tn">${days}</b><small>jour${days>1?'s':''} avant le départ</small></div>`:''}</div></div>
   <div class="doc-pt"><div><p class="doc-lb">Voyageurs</p><p><b>${esc(names)}</b>${t.pax.g} golfeur${t.pax.g>1?'s':''}${t.pax.n?`, ${t.pax.n} accompagnant${t.pax.n>1?'s':''}`:''}${p.idx!=null?`<br>Index ${A.idxFmt(p.idx)}${p.club?' · '+esc(p.club):''}`:''}</p></div>
    <div><p class="doc-lb">Séjour</p><p><b>${t.nights} nuits · ${golf.length} parcours</b>${esc(t.board||'')}<br>${['transfer','cart','insurance'].filter(k=>o[k]).map(k=>({transfer:'Transferts privés',cart:'Voiturettes',insurance:'Assurance annulation'})[k]).join(', ')||'Sans option'}</p></div>
