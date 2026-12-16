@@ -14,10 +14,14 @@ Les clés sont dans la table `age_config` (jamais dans le dépôt).
 
 claude.ai → Paramètres → Connecteurs → Ajouter un connecteur personnalisé → coller l'adresse `…/agolfing-mcp/mcp?key=…`. Sur un plan Team ou Enterprise, c'est un propriétaire de l'organisation qui l'ajoute une fois pour toute l'équipe.
 
-## Outils (20)
+## Outils (24)
 
-Lecture : `tableau_de_bord`, `rechercher`, `lister_reservations`, `voir_voyage`, `voir_client`, `estimer_prix`, `lister_offres`, `activite_recente`.
-Écriture : `creer_devis`, `modifier_voyage`, `modifier_facture`, `changer_statut`, `enregistrer_paiement`, `envoyer_message`, `relancer_solde`, `creer_client`, `modifier_client`, `publier_offre`, `modifier_prix`, `reinitialiser_demo`.
+Lecture : `tableau_de_bord`, `rechercher`, `lister_reservations`, `voir_voyage`, `voir_facture` (avec lien PDF), `voir_client`, `estimer_prix`, `lister_offres`, `equipe`, `activite_recente`.
+Écriture : `creer_devis`, `modifier_voyage`, `modifier_facture`, `changer_statut`, `enregistrer_paiement`, `envoyer_message`, `relancer_solde`, `creer_client`, `modifier_client`, `publier_offre`, `importer_offres` (offres en lot, par exemple lues sur un site partenaire), `modifier_prix`, `inviter_membre`, `reinitialiser_demo`.
+
+## Équipe
+
+Chaque membre a sa propre adresse de connecteur (table `age_team`, clé hors dépôt) : ses actions via Claude sont signées à son nom dans le journal (`who`, `via = 'claude'`). `inviter_membre` crée un membre et son adresse ; `GET /api/team` les liste pour la page « Connecter Claude » du Studio.
 
 Chaque action de Claude est inscrite dans le journal (`age_activity`, `k = 'claude'`) et déclenche le signal temps réel : le site, l'espace client et l'admin ouverts en direct se mettent à jour dans la seconde.
 
