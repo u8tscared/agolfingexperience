@@ -1861,3 +1861,6 @@ body.mg-on #mgs{opacity:1;visibility:visible;transition:opacity .3s ease}
 /* la pilule garde sa largeur à l'ouverture d'un méga-menu (les déclencheurs ne bougent pas sous la souris) */
 #nav.mg:not(.solid) .mb{max-width:1440px}
 #nav:not(.solid) .mgx{max-width:1440px}
+/* Devis express : le calendrier ouvert passe au-dessus des questions suivantes et du carnet de route */
+#qs:has(.qb.op),#qs .q:has(.qb.op){position:relative;z-index:40}
+#qs .qb.op{z-index:41}
