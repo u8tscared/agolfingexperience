@@ -135,6 +135,12 @@ export function deadlines(G, trips = [], { days = 30, now = today() } = {}) {
     if (e.nextDate && e.nextDate >= iso(now) && e.nextDate <= lim && !(G.events || []).some((x) => x.supplierId === e.supplierId && x.at > e.at))
       out.push({ key: `visite:${e.id}`, date: e.nextDate, kind: "visite", supplierId: e.supplierId, title: `${e.kind === "visite" || e.kind === "test" ? "Prochaine visite" : "Relance"} : ${name(e.supplierId)}`, detail: e.title });
   }
+  for (const x of bookingAlerts(G, { now })) {
+    const b = x.b;
+    out.push(x.kind === "relance"
+      ? { key: `resa:${b.id}:${b.remindOn}`, date: b.remindOn, kind: "reservation", tripId: b.tripId, supplierId: b.supplierId, title: `Relancer ${name(b.supplierId)} : pas de réponse à la demande ${b.tripId}`, detail: `Demande envoyée le ${String(b.sentAt || "").slice(0, 10)}` }
+      : { key: `option:${b.id}:${b.optionUntil}`, date: b.optionUntil, kind: "reservation", tripId: b.tripId, supplierId: b.supplierId, title: `Option ${name(b.supplierId)} (${b.tripId}) expire : confirmer ou libérer`, detail: `Option jusqu'au ${b.optionUntil}` });
+  }
   for (const t of trips) {
     const M = G.members.filter((m) => m.tripId === t.id);
     if (!M.length || ["annule", "termine"].includes(t.status)) continue;
@@ -143,6 +149,62 @@ export function deadlines(G, trips = [], { days = 30, now = today() } = {}) {
     if (late.length && due <= lim) out.push({ key: `groupe:${t.id}:${due}`, date: due, kind: "groupe", tripId: t.id, title: `Groupe ${t.id} : ${late.length} participant(s) n'ont pas tout réglé`, detail: late.map((m) => m.name).join(", ") });
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+
+// ---------- demandes de réservation aux fournisseurs ----------
+export const BSTATUS = { a_envoyer: "À envoyer", envoyee: "Envoyée", option: "Option posée", confirmee: "Confirmée", refusee: "Refusée", annulee: "Annulée" };
+const LANG_FR = ["france", "maroc", "belgique", "suisse", "tunisie", "maurice", "luxembourg"];
+export function langFor(sup, contact) {
+  const l = String((contact && contact.lang) || "").toLowerCase().slice(0, 2);
+  if (l === "fr" || l === "en") return l;
+  return LANG_FR.includes(norm((sup && sup.country) || "")) ? "fr" : "en";
+}
+const fdl = (s, lang) => { const x = parse(s); return x.toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); };
+// prépare le mail de demande de réservation (hôtel, golf ou transferts) à partir du dossier
+export function bookingMail({ trip, client, sup, contact, lang, rooms, requests, members = [], sender = {} }) {
+  lang = lang || langFor(sup, contact);
+  const fr = lang === "fr", arr = trip.start, dep = iso(addDays(parse(trip.start), trip.nights || 0));
+  const g = Number((trip.pax && trip.pax.g) || 0), n = Number((trip.pax && trip.pax.n) || 0), pax = g + n || 1;
+  const lead = client ? `${client.first || ""} ${client.last || ""}`.trim() : "";
+  const names = members.length ? members.map((m) => m.name) : lead ? [lead] : [];
+  const nb = rooms || (members.length ? new Set(members.map((m) => m.room).filter(Boolean)).size || Math.ceil(members.length / 2) : trip.room === "single" ? pax : Math.ceil(pax / 2));
+  const roomT = trip.room === "single" ? (fr ? "single" : "single") : fr ? "double" : "double";
+  const isGolf = sup.kind === "golf", isTr = sup.kind === "transport" || sup.kind === "dmc";
+  let tees = (trip.days || []).filter((d) => d.g).map((d) => ({ date: d.d, heure: d.tee || "", parcours: d.t, joueurs: g }));
+  if (isGolf) { const k = norm(sup.name).replace(/\b(golf|club|course|resort)\b/g, "").trim(), own = tees.filter((t) => k && norm(t.parcours).includes(k)); if (own.length) tees = own; }
+  const boardT = !trip.board ? "" : fr ? trip.board.toLowerCase() : ({ "logement et petit dejeuner": "bed & breakfast", "demi pension": "half board", "pension complete": "full board", "all inclusive": "all inclusive", "logement seul": "room only" })[norm(trip.board.split(",")[0])] || trip.board;
+  const who = contact && contact.name ? contact.name.split(" ")[0] : "";
+  const L = [];
+  L.push(fr ? `Bonjour${who ? " " + who : ""},` : `Dear ${who || "reservations team"},`, "");
+  if (isGolf) L.push(fr ? `Merci de bien vouloir réserver les départs suivants pour nos clients (dossier ${trip.id}) :` : `Could you please book the following tee times for our clients (our ref. ${trip.id}):`, "");
+  else L.push(fr ? `Nous souhaitons réserver pour nos clients (dossier ${trip.id}) :` : `We would like to request the following booking for our clients (our ref. ${trip.id}):`, "");
+  if (!isGolf) {
+    L.push(fr ? `• Arrivée : ${fdl(arr, lang)}` : `• Arrival: ${fdl(arr, lang)}`);
+    L.push(fr ? `• Départ : ${fdl(dep, lang)} (${trip.nights} nuits)` : `• Departure: ${fdl(dep, lang)} (${trip.nights} nights)`);
+    if (!isTr) L.push(fr ? `• ${nb} chambre${nb > 1 ? "s" : ""} ${roomT}${boardT ? `, ${boardT}` : ""}` : `• ${nb} ${roomT} room${nb > 1 ? "s" : ""}${boardT ? `, ${boardT}` : ""}`);
+    L.push(fr ? `• ${pax} voyageur${pax > 1 ? "s" : ""}${g ? ` dont ${g} golfeur${g > 1 ? "s" : ""}` : ""}` : `• ${pax} guest${pax > 1 ? "s" : ""}${g ? `, ${g} golfer${g > 1 ? "s" : ""}` : ""}`);
+  }
+  if (names.length) L.push(fr ? `• Nom${names.length > 1 ? "s" : ""} : ${names.slice(0, 20).join(", ")}${names.length > 20 ? "…" : ""}` : `• Guest name${names.length > 1 ? "s" : ""}: ${names.slice(0, 20).join(", ")}${names.length > 20 ? "…" : ""}`);
+  if (tees.length && !isTr) {
+    L.push("", isGolf ? (fr ? "Départs :" : "Tee times:") : fr ? "Départs de golf souhaités (si vous les réservez pour nous) :" : "Requested tee times (if you can book them for us):");
+    tees.forEach((t) => L.push(`• ${fdl(t.date, lang)}${t.heure ? ` ${fr ? "vers" : "around"} ${t.heure}` : ""} · ${t.parcours} · ${t.joueurs} ${fr ? "joueur" : "player"}${t.joueurs > 1 ? "s" : ""}`));
+  }
+  if (requests) L.push("", fr ? `Demandes particulières : ${requests}` : `Special requests: ${requests}`);
+  L.push("", fr ? "Merci de nous confirmer la disponibilité, le tarif net selon notre contrat et votre numéro de confirmation. Si vous ne pouvez que poser une option, indiquez-nous sa date limite." : "Please confirm availability, the net rate as per our agreement and your confirmation number. If you can only hold an option, please let us know until when.");
+  L.push("", fr ? "Bien cordialement," : "Kind regards,", sender.name || "A Golfing Experience", "A Golfing Experience · +33 4 78 39 48 20" + (sender.email ? ` · ${sender.email}` : ""));
+  const subject = fr ? `${isGolf ? "Réservation de départs" : "Demande de réservation"} ${trip.id} · ${lead || "AGE"} · ${fdl(arr, lang)}` : `${isGolf ? "Tee time request" : "Booking request"} ${trip.id} · ${lead || "AGE"} · ${fdl(arr, lang)}`;
+  return { lang, subject, body: L.join("\n"), details: { arrivee: arr, depart: dep, nuits: trip.nights, chambres: isGolf || isTr ? null : nb, type: roomT, voyageurs: pax, golfeurs: g, noms: names, departs: tees, demandes: requests || null } };
+}
+export function mailto(to, subject, body) { return `mailto:${encodeURIComponent(to || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; }
+// demandes à relancer (envoyées sans réponse) et options qui expirent
+export function bookingAlerts(G, { now = today() } = {}) {
+  const N = iso(now), out = [];
+  for (const b of G.bookings || []) {
+    if (b.status === "envoyee" && b.remindOn && b.remindOn <= N) out.push({ b, kind: "relance", date: b.remindOn });
+    if (b.status === "option" && b.optionUntil && b.optionUntil <= iso(addDays(now, 7))) out.push({ b, kind: "option", date: b.optionUntil });
+  }
+  return out;
 }
 
 // ---------- export comptable ----------
@@ -312,5 +374,20 @@ export function gestionSeed(trips = []) {
     E("ev6", "s-albatros", "visite", d(-400), "christie", "Visite d'inspection", "Hôtel correct, chambres un peu datées côté jardin. Bon rapport qualité-prix pour les groupes.", { rating: 3, nextDate: d(10) }),
     E("ev7", "s-druids", "rdv", d(-8), "stephane", "Visio avec Sean Kelly", "Point sur les tarifs été et les départs du matin. Il envoie le contrat signé d'ici vendredi.", { contactId: "ct-s-druids-1" }),
   ];
-  return { suppliers, contracts, rates, allotments, history, costs, spays, members, gpays, tasks, contacts, events };
+  // demandes de réservation envoyées aux hôtels et aux golfs
+  const bookings = [];
+  const B = (id, tripId, supplierId, status, extra = {}) => {
+    const trip = trips.find((t) => t.id === tripId), sup = suppliers.find((s) => s.id === supplierId);
+    if (!trip || !sup) return;
+    const contact = contacts.find((c) => c.supplierId === supplierId && c.main);
+    const tm = members.filter((m) => m.tripId === tripId);
+    const m = bookingMail({ trip, client: extra.client, sup, contact, members: tm, sender: { name: extra.senderName } });
+    bookings.push({ id, tripId, supplierId, contactId: contact ? contact.id : null, status, lang: m.lang, emailTo: contact ? contact.email : "", subject: m.subject, body: m.body, details: m.details, optionUntil: extra.optionUntil || null, confRef: extra.confRef || null, answer: extra.answer || null, sentAt: extra.sent ? extra.sent + "T09:30:00.000Z" : null, answeredAt: extra.answered ? extra.answered + "T15:10:00.000Z" : null, remindOn: extra.remindOn || null, who: extra.who || "sophie", createdAt: (extra.sent || d(0)) + "T09:00:00.000Z" });
+  };
+  B("b1", "AGE-27-0142", "s-penina", "confirmee", { client: { first: "Claire", last: "Martin" }, sent: d(-38), answered: d(-37), confRef: "PEN-48213", answer: "Chambre double vue golf confirmée au tarif contrat, 7 nuits.", senderName: "Sophie" });
+  B("b2", "AGE-27-0142", "s-monterei", "envoyee", { client: { first: "Claire", last: "Martin" }, sent: d(-3), remindOn: d(-1), who: "stephane", senderName: "Stéphane" });
+  B("b3", "AGE-27-0156", "s-kclub", "option", { client: { first: "Golf Club", last: "des Monts d'Or" }, sent: d(-20), answered: d(-19), optionUntil: d(6), answer: "8 chambres en option, release à 45 jours.", who: "steve", senderName: "Steve" });
+  B("b4", "AGE-27-0149", "s-albatros", "a_envoyer", { client: { first: "Thomas", last: "Leroy" }, who: "christie", senderName: "Christie" });
+  B("b5", "AGE-27-0128", "s-wnavarino", "confirmee", { client: { first: "Isabelle", last: "Bernard" }, sent: d(-60), answered: d(-58), confRef: "WCN-77105", answer: "Confirmé, vue mer offerte.", senderName: "Sophie" });
+  return { suppliers, contracts, rates, allotments, history, costs, spays, members, gpays, tasks, contacts, events, bookings };
 }

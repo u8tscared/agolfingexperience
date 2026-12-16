@@ -3,7 +3,7 @@
    Les règles (marge, TVA sur la marge, rappels, export) viennent de gestion-core.mjs,
    partagé avec le serveur MCP : le Studio et Claude calculent exactement la même chose.
    Démo : données locales (localStorage « age.gestion.demo »). Réel : API du serveur MCP. */
-import * as GC from './gestion-core.mjs';
+import * as GC from './gestion-core.mjs?v=1612g4';
 
 (function boot(n = 0) {
   if (window.STUDIO && window.AGE) return init(window.STUDIO);
@@ -36,7 +36,7 @@ const KIC = { hotel: 'gsup', golf: 'flag', dmc: 'pin', transport: 'plane', autre
 
 /* ---------- données : démo locale ou base réelle ---------- */
 const API = 'https://sdeaihcpcqbqxrrbrxmx.supabase.co/functions/v1/agolfing-mcp/api';
-const KEYS = ['suppliers', 'contracts', 'rates', 'allotments', 'history', 'costs', 'spays', 'members', 'gpays', 'tasks', 'contacts', 'events'];
+const KEYS = ['suppliers', 'contracts', 'rates', 'allotments', 'history', 'costs', 'spays', 'members', 'gpays', 'tasks', 'contacts', 'events', 'bookings'];
 const DKEY = 'age.gestion.demo';
 const liveKey = () => { try { return localStorage.getItem('age.live.key') || ''; } catch (e) { return ''; } };
 const isLive = () => !!(A.live && (A.live.on || A.live.wanted));
@@ -46,7 +46,7 @@ let GD = null;
 function demo() {
   if (GD) return GD;
   try { const s = localStorage.getItem(DKEY); if (s) GD = fix(JSON.parse(s)); } catch (e) { GD = null; }
-  if (!GD || !GD.suppliers.length || !GD.contacts.length) { GD = fix(GC.gestionSeed(A.st().trips)); saveDemo(); }
+  if (!GD || !GD.suppliers.length || !GD.contacts.length || !GD.bookings.length) { GD = fix(GC.gestionSeed(A.st().trips)); saveDemo(); }
   return GD;
 }
 function saveDemo() { try { localStorage.setItem(DKEY, JSON.stringify(GD)); } catch (e) { /* stockage plein : la démo reste en mémoire */ } }
@@ -124,6 +124,29 @@ const LOCAL = {
     g.events.unshift(e);
     if (e.nextDate) LOCAL.creer_tache(g, { titre: `${['visite', 'test'].includes(e.kind) ? 'Prochaine visite' : 'Relancer'} ${(g.suppliers.find((x) => x.id === e.supplierId) || {}).name || ''}`, notes: e.title, pour: me().id, echeance: e.nextDate, fournisseur: e.supplierId, kind: 'auto', key: `visite:${e.id}` });
     return e;
+  },
+  demander_reservation(g, a) {
+    const t = A.trip(a.voyage); if (!t) throw new Error('Dossier introuvable');
+    const sup = a.fournisseur ? supOf(g, a.fournisseur) : GC.supplierForHotel(g.suppliers, t.hotel, t.offerId);
+    if (!sup) throw new Error(`Aucune fiche fournisseur pour « ${t.hotel} »`);
+    const C = g.contacts.filter((c) => c.supplierId === sup.id), contact = C.find((c) => c.main && c.email) || C.find((c) => c.email) || C[0];
+    const m = GC.bookingMail({ trip: t, client: A.client(t.clientId), sup, contact, requests: a.demandes, members: g.members.filter((x) => x.tripId === t.id), sender: { name: me().n } });
+    const b = { id: nid('b'), tripId: t.id, supplierId: sup.id, contactId: contact ? contact.id : null, status: 'a_envoyer', lang: m.lang, emailTo: (contact && contact.email) || '', subject: m.subject, body: m.body, details: m.details, optionUntil: null, confRef: null, answer: null, sentAt: null, answeredAt: null, remindOn: null, who: me().id, createdAt: nowISO() };
+    g.bookings.unshift(b); return { demande: b.id };
+  },
+  suivi_reservation(g, a) {
+    const b = g.bookings.find((x) => x.id === a.demande); if (!b) throw new Error('Demande introuvable');
+    const st = a.statut;
+    if (st === 'option' && !a.option_jusqu_au) throw new Error("Indiquez la date limite de l'option");
+    if (st === 'confirmee' && !a.numero_confirmation && !b.confRef) throw new Error("Indiquez le numéro de confirmation de l'hôtel");
+    b.status = st;
+    if (st === 'envoyee') { b.sentAt = b.sentAt || nowISO(); b.remindOn = a.relancer_le || iso(addDays(today(), 2)); }
+    if (['option', 'confirmee', 'refusee'].includes(st)) { b.answeredAt = nowISO(); b.remindOn = null; }
+    if (st === 'option') b.optionUntil = a.option_jusqu_au;
+    if (st === 'confirmee') { b.confRef = a.numero_confirmation || b.confRef; g.costs.filter((c) => c.tripId === b.tripId && c.supplierId === b.supplierId && c.estimated).forEach((c) => { c.estimated = false; c.ref = c.ref || b.confRef; }); }
+    if (a.reponse) b.answer = a.reponse;
+    g.events.unshift({ id: nid('ev'), supplierId: b.supplierId, contactId: b.contactId, kind: 'email', at: T0(), who: me().id, title: `Réservation ${b.tripId} : ${GC.BSTATUS[st].toLowerCase()}${b.confRef && st === 'confirmee' ? ` (n° ${b.confRef})` : ''}`, body: a.reponse || '', rating: null, photos: [], nextDate: null });
+    return b;
   },
   generer_rappels(g, a) {
     const D = GC.deadlines(g, A.st().trips, { days: a.jours || 30 }); let n = 0;
@@ -531,6 +554,65 @@ function download(name, text) {
   setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 1500);
 }
 
+
+/* ======================================================================
+   DEMANDES DE RÉSERVATION AUX HÔTELS ET AUX GOLFS
+   ====================================================================== */
+const BTONE = { a_envoyer: 'w', envoyee: 'b', option: 'w', confirmee: 'ok', refusee: 'r', annulee: '' };
+const bPill = (b, late) => `<span class="pill ${late ? 'r' : BTONE[b.status] || ''} n">${late ? 'À relancer' : esc(GC.BSTATUS[b.status] || b.status)}</span>`;
+function bkRow(g, b, late) {
+  const s = supOf(g, b.supplierId) || {}, t = A.trip(b.tripId), dt = b.details || {};
+  const info = b.status === 'confirmee' ? `n° ${esc(b.confRef || '—')}` : b.status === 'option' ? `option jusqu'au ${fd(b.optionUntil)} (${when(b.optionUntil)})` : b.status === 'envoyee' ? `envoyée ${b.sentAt ? when(String(b.sentAt).slice(0, 10)) : ''}` : b.status === 'a_envoyer' ? `prête, pour ${esc(b.emailTo || 'adresse manquante')}` : '';
+  return `<button type="button" class="task gbk" data-gbk="${esc(b.id)}"><span class="ti ${late ? 'r' : BTONE[b.status] || ''}">${ic(KIC[s.kind] || 'gsup')}</span><div><b>${esc(s.name || b.supplierId)}</b><span>${esc(t ? tclient(t) : b.tripId)} · ${esc(b.tripId)}${dt.arrivee ? ` · ${fds(dt.arrivee)}${dt.chambres ? `, ${plural(dt.chambres, 'chambre')}` : ''}` : ''} · ${info}</span></div>${bPill(b, late)}</button>`;
+}
+function bookings(g) {
+  const B = g.bookings.slice().sort((a, b) => ((a.createdAt || '') < (b.createdAt || '') ? 1 : -1));
+  const AL = GC.bookingAlerts(g), late = new Set(AL.filter((x) => x.kind === 'relance').map((x) => x.b.id));
+  const by = (st) => B.filter((b) => b.status === st);
+  const wait = by('envoyee').filter((b) => !late.has(b.id));
+  const SEC = [['À envoyer', by('a_envoyer'), 'Mail prêt, à envoyer depuis Outlook'], ['À relancer', B.filter((b) => late.has(b.id)), "Pas de réponse de l'hôtel"], ['En attente de réponse', wait, ''], ['Options posées', by('option'), "À confirmer avant la date limite"], ['Confirmées', by('confirmee'), ''], ['Refusées ou annulées', B.filter((b) => ['refusee', 'annulee'].includes(b.status)), '']];
+  return `<section class="kpis">
+   ${kpi('mail', 'À envoyer', `<span class="fig"><span class="nv">${by('a_envoyer').length}</span></span>`, 'Demandes prêtes', '', true)}
+   ${kpi('clock', 'En attente', `<span class="fig"><span class="nv">${by('envoyee').length}</span></span>`, late.size ? `<b>${plural(late.size, 'relance')}</b> à faire` : 'Aucune relance')}
+   ${kpi('galert', 'Options', `<span class="fig"><span class="nv">${by('option').length}</span></span>`, AL.some((x) => x.kind === 'option') ? 'Une option expire cette semaine' : 'Aucune urgence')}
+   ${kpi('check', 'Confirmées', `<span class="fig"><span class="nv">${by('confirmee').length}</span></span>`, 'Avec numéro de confirmation')}
+  </section>
+  <div class="gg2"><div class="gcol">
+   ${SEC.filter((x) => x[1].length).map(([l, L2, sub]) => `<section class="card"><div class="card-h"><div><span class="lbl">${plural(L2.length, 'demande')}</span><h3>${l}</h3></div>${sub ? `<span class="mute sm">${sub}</span>` : ''}</div>${L2.map((b) => bkRow(g, b, late.has(b.id))).join('')}</section>`).join('') || `<section class="card">${empty('mail', 'Aucune demande envoyée aux fournisseurs.')}</section>`}
+  </div><div class="gcol">
+   <section class="card"><div class="card-h"><div><span class="lbl">Nouvelle demande</span><h3>Réserver auprès de l'hôtel</h3></div></div>
+    <p class="mute" style="margin:-4px 0 14px">Le mail est préparé à partir du dossier : dates, chambres, noms des voyageurs, départs de golf, dans la langue du contact de l'hôtel.</p>
+    <button class="btn" data-gnb>${ic('plus', 's')}Préparer une demande</button></section>
+   <section class="card"><div class="card-h"><div><span class="lbl">Avec Claude</span><h3>À demander dans l'app Claude</h3></div></div>
+    <ul class="gbk-ex">${['« Prépare la demande de réservation du dossier Leroy pour l’hôtel et envoie-la depuis Outlook »', '« Le Penina a répondu dans ma boîte mail : enregistre la confirmation »', '« Quelles demandes aux hôtels faut-il relancer ? »', '« Va chercher les nouveaux tarifs reçus par mail ou sur SharePoint et mets à jour les contrats »'].map((x) => `<li>${ic('spark', 's')}<span>${x}</span></li>`).join('')}</ul></section>
+  </div></div>`;
+}
+function bkSheet(g, id) {
+  const b = g.bookings.find((x) => x.id === id); if (!b) return;
+  const s = supOf(g, b.supplierId) || {}, t = A.trip(b.tripId), open = !['confirmee', 'refusee', 'annulee'].includes(b.status);
+  const lateB = GC.bookingAlerts(g).some((x) => x.kind === 'relance' && x.b.id === b.id);
+  const rem = b.lang === 'fr' ? `Bonjour,\n\nNous revenons vers vous au sujet de notre demande de réservation ${b.tripId} (« ${b.subject} »). Pourriez-vous nous confirmer la disponibilité et votre numéro de confirmation ?\n\nMerci d'avance,\n${me().n}\nA Golfing Experience` : `Dear colleague,\n\nFollowing up on our booking request ${b.tripId} ("${b.subject}"). Could you please confirm availability and your confirmation number?\n\nMany thanks,\n${me().n}\nA Golfing Experience`;
+  const mt = GC.mailto(b.emailTo, b.subject, b.body), mr = GC.mailto(b.emailTo, `${b.lang === 'fr' ? 'Relance' : 'Follow-up'} : ${b.subject}`, rem);
+  const nx = b.status === 'a_envoyer' ? 'envoyee' : 'confirmee';
+  sheet(`<form id="gf-bk" data-bk="${esc(b.id)}">${sh(`Demande ${esc(b.tripId)}${t ? ` · ${esc(tclient(t))}` : ''}`, `${esc(s.name || '')} <em>${esc((GC.BSTATUS[b.status] || '').toLowerCase())}</em>`,
+   `<div class="gbk-m"><div class="gbk-r"><span>À</span><b>${esc(b.emailTo || 'adresse manquante : ajoutez le contact')}</b></div><div class="gbk-r"><span>Objet</span><b>${esc(b.subject)}</b></div><pre class="gbk-t">${esc(b.body)}</pre>
+    ${b.answer ? `<p class="gbk-a">${ic('mail', 's')}<span><b>Réponse de l'hôtel</b> ${esc(b.answer)}</span></p>` : ''}${b.confRef ? `<p class="gbk-a ok">${ic('check', 's')}<span><b>Confirmation n° ${esc(b.confRef)}</b></span></p>` : ''}
+    <div class="gbk-x">${b.status === 'a_envoyer' ? `<a class="btn g s" href="${esc(mt)}">${ic('mail', 's')}Ouvrir dans Outlook</a>` : ''}${lateB || b.status === 'envoyee' ? `<a class="btn g s" href="${esc(mr)}">${ic('mail', 's')}Relancer par mail</a>` : ''}<button type="button" class="btn g s" data-gbcp="${esc(b.id)}">${ic('copy', 's')}Copier le texte</button>${t ? `<button type="button" class="btn g s" data-gtrip="${esc(t.id)}">${ic('trips', 's')}Dossier</button>` : ''}</div></div>
+    ${open ? `<div class="gfm" style="margin-top:18px"><label class="field"><span>Nouvelle étape</span><select class="inp" name="st">${['envoyee', 'option', 'confirmee', 'refusee', 'annulee'].map((k) => `<option value="${k}" ${k === nx ? 'selected' : ''}>${GC.BSTATUS[k]}</option>`).join('')}</select></label>
+     <label class="field"><span>N° de confirmation</span><input class="inp" name="nc" placeholder="Si confirmée" value="${esc(b.confRef || '')}"></label>
+     <label class="field"><span>Option jusqu'au</span><input class="inp" type="date" name="ou" value="${esc(b.optionUntil || '')}"></label>
+     <label class="field full"><span>Réponse de l'hôtel (facultatif)</span><input class="inp" name="re" placeholder="Ex. chambre vue mer confirmée"></label></div>` : ''}`,
+   open ? `<button type="button" class="btn g" data-close>Fermer</button><button class="btn">${ic('check', 's')}Enregistrer</button>` : `<button type="button" class="btn g" data-close>Fermer</button>`, true)}</form>`);
+}
+function nbSheet(g) {
+  const T = A.st().trips.filter((t) => !['termine', 'annule'].includes(t.status)).sort((a, b) => (a.start < b.start ? -1 : 1));
+  sheet(`<form id="gf-nb">${sh('Réservations fournisseurs', 'Préparer une demande',
+   `<div class="gfm"><label class="field full"><span>Dossier</span><select class="inp" name="vo" required>${T.map((t) => `<option value="${esc(t.id)}">${esc(tclient(t))} · ${esc(t.hotel || '')} · ${fds(t.start)}</option>`).join('')}</select></label>
+    <label class="field full"><span>Fournisseur</span><select class="inp" name="fo"><option value="">L'hôtel du dossier</option>${g.suppliers.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(GC.KINDS[s.kind] || '')})</option>`).join('')}</select></label>
+    <label class="field full"><span>Demandes particulières</span><textarea class="inp gta" name="de" rows="3" placeholder="Vue mer, lits séparés, arrivée tardive…"></textarea></label></div>`,
+   `<button type="button" class="btn g" data-close>Annuler</button><button class="btn">${ic('pen', 's')}Préparer le mail</button>`)}</form>`);
+}
+
 /* ======================================================================
    enregistrement des pages
    ====================================================================== */
@@ -542,7 +624,8 @@ const ICONS = {
   gcalc: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7v3h-7zM8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/>',
   galert: '<path d="M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.01"/>',
 };
-const MINE = ['suppliers', 'margins', 'spay', 'groups', 'tasks', 'compta'];
+const MINE = ['suppliers', 'bookings', 'margins', 'spay', 'groups', 'tasks', 'compta'];
+const bkDue = () => { const g = isLive() ? L.g : demo(); if (!g) return 0; return g.bookings.filter((b) => b.status === 'a_envoyer').length + GC.bookingAlerts(g).length; };
 const myDue = () => { const g = isLive() ? L.g : demo(); if (!g) return 0; const t0 = T0(); return g.tasks.filter((t) => t.assignee === me().id && t.status !== 'fait' && t.due <= t0).length; };
 const lateSp = () => { const g = isLive() ? L.g : demo(); if (!g) return 0; const t0 = T0(); return g.costs.filter((c) => c.due && c.due < t0 && restOf(g, c) > 0.5).length; };
 
@@ -550,6 +633,8 @@ S.register({ id: 'suppliers', label: 'Fournisseurs', icon: 'gsup', group: 'Gesti
   title: () => { const g = isLive() ? L.g : demo(), s = supSel && g && supOf(g, supSel); return s ? esc(s.name) : 'Fournisseurs'; },
   tact: () => (supSel ? `<button class="btn g" data-gsup="">${ic('back', 's')}Tous les fournisseurs</button>` : ''),
   view: page((g) => { const s = supSel && supOf(g, supSel); if (supSel && !s) supSel = null; return s ? supDetail(g, s) : supList(g); }) });
+S.register({ id: 'bookings', label: 'Demandes hôtels', icon: 'mail', group: 'Gestion', kicker: 'Gestion', title: () => 'Demandes <em>aux hôtels</em>', view: page(bookings), count: bkDue,
+  tact: () => (isLive() && !L.g) ? '' : `<button class="btn" data-gnb>${ic('plus', 's')}Nouvelle demande</button>` });
 S.register({ id: 'margins', label: 'Marges', icon: 'gpct', group: 'Gestion', kicker: 'Gestion', title: () => 'Marges <em>et TVA</em>', view: page(margins) });
 S.register({ id: 'spay', label: 'Paiements', icon: 'gbill', group: 'Gestion', kicker: 'Gestion', title: () => 'Paiements <em>fournisseurs</em>', view: page(spay), count: lateSp });
 S.register({ id: 'groups', label: 'Groupes', icon: 'team', group: 'Gestion', kicker: 'Gestion', title: () => 'Voyages <em>de groupe</em>', view: page(groups) });
@@ -561,7 +646,7 @@ S.register({ id: 'compta', label: 'Comptabilité', icon: 'gcalc', group: 'Gestio
 const onMine = () => MINE.includes(S.view());
 document.addEventListener('click', (e) => {
   if (!S.me()) return;
-  const b = e.target.closest('[data-gev],[data-gsup],[data-gsk],[data-gsupgo],[data-gtrip],[data-gpay],[data-gmt],[data-gpp],[data-gtk],[data-gtf],[data-gnt],[data-ggen],[data-gck],[data-gcp],[data-gdl],[data-gal],[data-gretry],[data-greset],[data-greset-ok]');
+  const b = e.target.closest('[data-gev],[data-gsup],[data-gsk],[data-gsupgo],[data-gtrip],[data-gpay],[data-gmt],[data-gpp],[data-gtk],[data-gtf],[data-gnt],[data-ggen],[data-gck],[data-gcp],[data-gdl],[data-gal],[data-gretry],[data-greset],[data-greset-ok],[data-gbk],[data-gnb],[data-gbcp]');
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.gtrip) { closeAll(); openTrip(d.gtrip); return; }
@@ -569,6 +654,9 @@ document.addEventListener('click', (e) => {
   if (d.gretry !== undefined) { L.state = 'idle'; L.err = ''; loadLive(); return; }
   const g = isLive() ? L.g : demo(); if (!g) return;
   if (d.gev) { evSheet(g, d.gev); return; }
+  if (d.gbk) { bkSheet(g, d.gbk); return; }
+  if (d.gnb !== undefined) { nbSheet(g); return; }
+  if (d.gbcp) { const x = g.bookings.find((y) => y.id === d.gbcp); if (x && navigator.clipboard) navigator.clipboard.writeText(`${x.subject}\n\n${x.body}`).then(() => toast('Texte copié', 'copy'), () => toast('Copie impossible', 'x')); return; }
   if (d.gpay) { paySheet(g, d.gpay); return; }
   if (d.gmt) { marginSheet(g, d.gmt); return; }
   if (d.gpp) { groupSheet(g, d.gpp, d.gmem); return; }
@@ -600,6 +688,18 @@ document.addEventListener('submit', async (e) => {
   const f = e.target; if (!f.id || !f.id.startsWith('gf-')) return;
   e.preventDefault();
   const btn = f.querySelector('button:not([type=button])');
+  if (f.id === 'gf-nb') {
+    const args = { voyage: f.vo.value }; if (f.fo.value) args.fournisseur = f.fo.value; if (f.de.value.trim()) args.demandes = f.de.value.trim();
+    const r = await run('demander_reservation', args, 'Demande préparée : relisez-la puis envoyez-la', btn);
+    if (r) { closeSheet(); const g = isLive() ? L.g : demo(); if (S.view() !== 'bookings') S.go('bookings'); setTimeout(() => bkSheet(g, r.demande), 60); }
+    return;
+  }
+  if (f.id === 'gf-bk') {
+    const st = f.st.value, args = { demande: f.dataset.bk, statut: st };
+    if (f.nc.value.trim()) args.numero_confirmation = f.nc.value.trim(); if (f.ou.value) args.option_jusqu_au = f.ou.value; if (f.re.value.trim()) args.reponse = f.re.value.trim();
+    if (await run('suivi_reservation', args, st === 'confirmee' ? 'Réservation confirmée' : st === 'envoyee' ? 'Demande notée comme envoyée : relance dans 2 jours' : `Demande : ${GC.BSTATUS[st].toLowerCase()}`, btn)) closeSheet();
+    return;
+  }
   if (f.id === 'gf-ev') {
     const ti = f.ti.value.trim(); if (!ti) { toast('Donnez un titre', 'x'); return; }
     const args = { fournisseur: f.dataset.sup, type: f.ty.value, titre: ti, date: f.dt.value || undefined };

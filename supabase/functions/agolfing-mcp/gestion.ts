@@ -4,7 +4,7 @@
 // Les règles de calcul sont dans assets/gestion-core.mjs, partagé avec le Studio.
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as GC from "../../../assets/gestion-core.mjs";
-import { SCHEMA } from "./gestion-schema.ts";
+import { SCHEMA, SCHEMA_RESA } from "./gestion-schema.ts";
 
 type Ctx = {
   sql: any; me: () => { who: string | null; n: string }; actor: AsyncLocalStorage<any>;
@@ -50,8 +50,9 @@ const MAP: Record<string, [string, string, string?][]> = {
   age_tasks: [["id", "id"], ["title", "title"], ["notes", "notes"], ["assignee", "assignee"], ["trip_id", "tripId"], ["client_id", "clientId"], ["supplier_id", "supplierId"], ["due", "due", "d"], ["remind_at", "remindAt", "t"], ["priority", "priority"], ["status", "status"], ["kind", "kind"], ["created_by", "createdBy"], ["created_at", "createdAt", "t"], ["done_at", "doneAt", "t"], ["done_by", "doneBy"]],
   age_supplier_contacts: [["id", "id"], ["supplier_id", "supplierId"], ["name", "name"], ["role", "role"], ["email", "email"], ["phone", "phone"], ["mobile", "mobile"], ["lang", "lang"], ["main", "main"], ["notes", "notes"], ["pos", "pos"]],
   age_supplier_events: [["id", "id"], ["supplier_id", "supplierId"], ["contact_id", "contactId"], ["kind", "kind"], ["at", "at", "d"], ["who", "who"], ["title", "title"], ["body", "body"], ["rating", "rating"], ["photos", "photos"], ["next_date", "nextDate", "d"]],
+  age_supplier_bookings: [["id", "id"], ["trip_id", "tripId"], ["supplier_id", "supplierId"], ["contact_id", "contactId"], ["status", "status"], ["lang", "lang"], ["email_to", "emailTo"], ["subject", "subject"], ["body", "body"], ["details", "details"], ["option_until", "optionUntil", "d"], ["conf_ref", "confRef"], ["answer", "answer"], ["sent_at", "sentAt", "t"], ["answered_at", "answeredAt", "t"], ["remind_on", "remindOn", "d"], ["who", "who"], ["created_at", "createdAt", "t"]],
 };
-const KEY: Record<string, string> = { age_suppliers: "suppliers", age_contracts: "contracts", age_rates: "rates", age_allotments: "allotments", age_price_history: "history", age_trip_costs: "costs", age_supplier_payments: "spays", age_group_members: "members", age_group_payments: "gpays", age_tasks: "tasks", age_supplier_contacts: "contacts", age_supplier_events: "events" };
+const KEY: Record<string, string> = { age_suppliers: "suppliers", age_contracts: "contracts", age_rates: "rates", age_allotments: "allotments", age_price_history: "history", age_trip_costs: "costs", age_supplier_payments: "spays", age_group_members: "members", age_group_payments: "gpays", age_tasks: "tasks", age_supplier_contacts: "contacts", age_supplier_events: "events", age_supplier_bookings: "bookings" };
 const d10 = (v: any) => (v == null ? null : v instanceof Date ? GC.iso(new Date(v.getTime() + 12 * 3600e3)) : String(v).slice(0, 10));
 function out(table: string, r: any) {
   const o: any = {};
@@ -60,7 +61,7 @@ function out(table: string, r: any) {
 }
 function row(table: string, o: any, sql: any) {
   const r: any = {};
-  for (const [c, k] of MAP[table]) if (o[k] !== undefined && !(c === "id" && table === "age_price_history")) r[c] = c === "contact" || c === "photos" ? sql.json(o[k] ?? (c === "photos" ? [] : {})) : c === "offer_ids" ? sql.array(o[k] ?? []) : o[k];
+  for (const [c, k] of MAP[table]) if (o[k] !== undefined && !(c === "id" && table === "age_price_history")) r[c] = c === "contact" || c === "photos" || c === "details" ? sql.json(o[k] ?? (c === "photos" ? [] : {})) : c === "offer_ids" ? sql.array(o[k] ?? []) : o[k];
   return r;
 }
 
@@ -87,6 +88,8 @@ export function makeGestion(X: Ctx) {
     if (ready) return;
     const r = await sql`select to_regclass('public.age_supplier_events') as t`;
     if (!r[0].t) await sql.unsafe(SCHEMA);
+    const b = await sql`select to_regclass('public.age_supplier_bookings') as t`;
+    if (!b[0].t) await sql.unsafe(SCHEMA_RESA);
     ready = true;
   }
   // ---------- chargement ----------
@@ -219,7 +222,7 @@ export function makeGestion(X: Ctx) {
         destination: str("Destination du site si elle existe (algarve, maurice, irlande, grece…)"), lieu: str("Ville, région"), pays: str(""), etoiles: int(""), site_web: str(""),
         contact_nom: str("Personne qui a envoyé ou signé le contrat"), contact_role: str(""), contact_email: str(""), contact_telephone: str(""),
         saison: str("Nom du contrat, ex. « Saison 2027 »"), valide_du: str("AAAA-MM-JJ"), valide_au: str("AAAA-MM-JJ"), signe_le: str("AAAA-MM-JJ"),
-        devise: str("EUR, GBP, USD, MUR…"), source: str("pdf, email, web ou manuel", { enum: ["pdf", "email", "web", "manuel"] }), source_ref: str("Nom du fichier, objet du mail ou adresse de la page"),
+        devise: str("EUR, GBP, USD, MUR…"), source: str("pdf, email, sharepoint (fichier SharePoint ou OneDrive), excel, web ou manuel", { enum: ["pdf", "email", "sharepoint", "excel", "web", "manuel"] }), source_ref: str("Nom du fichier, objet du mail ou adresse de la page"),
         release_jours: int("Délai de release par défaut (jours avant l'arrivée)"), annulation: str("Conditions d'annulation"), paiement: str("Conditions de paiement au fournisseur"), conditions: str("Autres conditions (enfants, suppléments, offres spéciales, gratuités…)"),
         tarifs: arr("Tous les tarifs nets du contrat", S({ prestation: str("Type de chambre, green fee, transfert…"), unite: str("nuit_chambre, nuit_personne, green_fee, forfait ou personne", { enum: ["nuit_chambre", "nuit_personne", "green_fee", "forfait", "personne"] }), pension: str("Petit-déjeuner, Demi-pension…"), du: str("AAAA-MM-JJ"), au: str("AAAA-MM-JJ"), net: numb("Prix net agence"), public: numb("Prix public (rack) si indiqué"), min_nuits: int(""), notes: str("") }, ["prestation", "net"])),
         allotements: arr("Chambres bloquées", S({ prestation: str(""), du: str("AAAA-MM-JJ"), au: str("AAAA-MM-JJ"), chambres: int(""), release_jours: int("") }, ["prestation", "du", "au", "chambres"])),
@@ -633,11 +636,111 @@ export function makeGestion(X: Ctx) {
   }
 
   // ---------- démonstration ----------
+  // ---------- demandes de réservation aux fournisseurs ----------
+  const BST = ["a_envoyer", "envoyee", "option", "confirmee", "refusee", "annulee"];
+  const bTxt = (G: any, b: any) => `${b.id} · ${b.tripId} · ${supName(G, b.supplierId)} · ${(GC.BSTATUS as any)[b.status] ?? b.status}${b.confRef ? ` n° ${b.confRef}` : ""}${b.optionUntil && b.status === "option" ? ` jusqu'au ${fd(b.optionUntil)}` : ""}${b.sentAt ? ` · envoyée le ${fd(b.sentAt)}` : ""}${b.status === "envoyee" && b.remindOn ? ` · relance le ${fd(b.remindOn)}` : ""}`;
+  async function findBooking(a: any, G: any) {
+    if (a.demande) { const b = G.bookings.find((x: any) => x.id === a.demande); if (!b) throw new Error(`Demande « ${a.demande} » introuvable. Voir reservations_fournisseurs.`); return b; }
+    if (!a.voyage) throw new Error("Donnez la demande (identifiant) ou le voyage et le fournisseur.");
+    const t = await X.findTrip(a.voyage);
+    let L = G.bookings.filter((x: any) => x.tripId === t.id && !["annulee"].includes(x.status));
+    if (a.fournisseur) { const s = await findSupplier(a.fournisseur, G); L = L.filter((x: any) => x.supplierId === s.id); }
+    if (L.length === 1) return L[0];
+    if (!L.length) throw new Error(`Aucune demande de réservation pour ${t.id}${a.fournisseur ? ` chez ${a.fournisseur}` : ""}. Voir demander_reservation.`);
+    throw new Error(`Plusieurs demandes pour ${t.id} : ${L.map((b: any) => bTxt(G, b)).join(" ; ")}. Précisez la demande.`);
+  }
+  const plusDays = (n: number) => GC.iso(GC.addDays(new Date(), n));
+  tools.push(
+    {
+      name: "demander_reservation", title: "Préparer la demande de réservation à l'hôtel, au golf ou au transfériste", annotations: RW,
+      description: "Prépare le mail de demande de réservation d'un dossier pour un fournisseur (hôtel par défaut : celui du voyage ; ou un golf pour les départs, ou un transfériste) : dates, chambres, voyageurs, noms (participants s'il s'agit d'un groupe), départs de golf, demandes particulières, dans la langue du contact (français ou anglais). La demande est enregistrée « à envoyer » avec le destinataire, l'objet et le texte. Pour l'envoyer : utilise le connecteur Outlook ou Gmail de l'agence avec exactement ce destinataire, cet objet et ce texte (après accord du membre de l'équipe), puis appelle suivi_reservation avec statut=envoyee. envoyee=true enregistre directement que le mail est parti (envoi fait par ailleurs).",
+      inputSchema: S({ voyage: TR, fournisseur: str("Hôtel, golf ou transfériste (par défaut : l'hôtel du voyage)"), contact: str("Nom du contact du fournisseur (par défaut : le contact principal)"), langue: str("fr ou en (par défaut selon le pays et le contact)", { enum: ["fr", "en"] }), chambres: int("Nombre de chambres (calculé sinon)"), demandes: str("Demandes particulières (vue, lits séparés, arrivée tardive, voiturettes, régime…), écrites dans la langue du mail"), envoyee: bool("true si le mail est déjà parti") }, ["voyage"]),
+      run: async (a: any) => {
+        const t = await X.findTrip(a.voyage), G = await loadG();
+        const sup = a.fournisseur ? await findSupplier(a.fournisseur, G) : GC.supplierForHotel(G.suppliers, t.hotel, t.offerId);
+        if (!sup) throw new Error(`Aucune fiche fournisseur pour l'hôtel « ${t.hotel} ». Créez-la avec enregistrer_contrat ou modifier_fournisseur, ou précisez le fournisseur.`);
+        const C = G.contacts.filter((c: any) => c.supplierId === sup.id);
+        const contact = a.contact ? C.find((c: any) => nrm(c.name).includes(nrm(a.contact))) : C.find((c: any) => c.main && c.email) ?? C.find((c: any) => c.email) ?? C[0];
+        if (a.contact && !contact) throw new Error(`Contact « ${a.contact} » inconnu chez ${sup.name} : ${C.map((c: any) => c.name).join(", ") || "aucun contact"} (contacts_fournisseur pour en ajouter).`);
+        const cl = (await sql`select first, last from age_clients where id = ${t.clientId}`)[0];
+        const T = await X.team(), w = who(), m = T.find((x: any) => x.id === w);
+        const M = G.members.filter((x: any) => x.tripId === t.id);
+        const mail = GC.bookingMail({ trip: t, client: cl, sup, contact, lang: a.langue, rooms: a.chambres, requests: a.demandes, members: M, sender: { name: m?.n ?? "A Golfing Experience", email: m?.email ?? "" } });
+        const to = contact?.email || sup.contact?.email || "";
+        const sent = !!a.envoyee;
+        const b = { id: rid("b"), tripId: t.id, supplierId: sup.id, contactId: contact?.id ?? null, status: sent ? "envoyee" : "a_envoyer", lang: mail.lang, emailTo: to, subject: mail.subject, body: mail.body, details: mail.details, sentAt: sent ? new Date().toISOString() : null, remindOn: sent ? plusDays(2) : null, who: w };
+        await sql`insert into age_supplier_bookings ${sql(row("age_supplier_bookings", b, sql))}`;
+        await glog(`Claude a ${sent ? "envoyé" : "préparé"} la demande de réservation ${t.id} pour ${sup.name}`, t.id);
+        return { demande: b.id, statut: (GC.BSTATUS as any)[b.status], fournisseur: sup.name, a: to || "(pas d'adresse : ajoutez-la avec contacts_fournisseur)", contact: contact ? `${contact.name}${contact.role ? `, ${contact.role}` : ""}` : null, objet: mail.subject, message: mail.body, details: mail.details, a_faire: sent ? "Relance prévue dans 2 jours sans réponse. Quand l'hôtel répond : suivi_reservation (confirmee avec le numéro, option avec la date limite, ou refusee)." : "Montre ce mail au membre de l'équipe ; après son accord, envoie-le avec le connecteur Outlook ou Gmail (même destinataire, objet et texte), puis suivi_reservation avec statut=envoyee." };
+      },
+    },
+    {
+      name: "suivi_reservation", title: "Mettre à jour une demande de réservation (envoyée, option, confirmée…)", annotations: RW,
+      description: "Enregistre l'étape d'une demande de réservation fournisseur : envoyee (le mail est parti : relance prévue à 2 jours), option (l'hôtel pose une option : donner option_jusqu_au), confirmee (donner le numéro de confirmation de l'hôtel : les coûts estimés de ce fournisseur pour le dossier passent en confirmés), refusee ou annulee. Repérer la demande par son identifiant, ou par voyage + fournisseur. reponse = résumé de la réponse de l'hôtel (mail lu dans Outlook ou Gmail).",
+      inputSchema: S({ demande: str("Identifiant de la demande (b…)"), voyage: TR, fournisseur: FOURN, statut: str("Nouvelle étape", { enum: BST.slice(1) }), numero_confirmation: str("Numéro de confirmation de l'hôtel"), option_jusqu_au: str("Date limite de l'option (AAAA-MM-JJ)"), reponse: str("Résumé de la réponse du fournisseur"), relancer_le: str("Date de relance (AAAA-MM-JJ)") }, ["statut"]),
+      run: async (a: any) => {
+        const G = await loadG(), b = await findBooking(a, G), st = a.statut;
+        const now = new Date().toISOString();
+        const upd: any = { status: st, updated_at: now };
+        if (st === "envoyee") { upd.sent_at = b.sentAt ? new Date(b.sentAt) : now; upd.remind_on = optDate(a.relancer_le, "relancer_le") ?? plusDays(2); }
+        if (["option", "confirmee", "refusee"].includes(st)) { upd.answered_at = now; upd.remind_on = null; }
+        if (st === "option") { const d = optDate(a.option_jusqu_au, "option_jusqu_au"); if (!d) throw new Error("Pour une option, donnez option_jusqu_au (date limite de l'hôtel)."); upd.option_until = d; }
+        if (st === "confirmee") { if (!a.numero_confirmation && !b.confRef) throw new Error("Donnez le numéro de confirmation de l'hôtel (numero_confirmation)."); upd.conf_ref = a.numero_confirmation ?? b.confRef; }
+        if (a.reponse) upd.answer = a.reponse;
+        await sql`update age_supplier_bookings set ${sql(upd)} where id = ${b.id}`;
+        let couts = 0;
+        if (st === "confirmee") couts = (await sql`update age_trip_costs set estimated = false, ref = coalesce(ref, ${upd.conf_ref}) where trip_id = ${b.tripId} and supplier_id = ${b.supplierId} and estimated returning id`).length;
+        if (st !== "envoyee") await sql`update age_tasks set status = 'fait', done_at = now(), done_by = ${who()} where auto_key like ${"resa:" + b.id + ":%"} and status <> 'fait'`;
+        const sn = supName(G, b.supplierId);
+        if (st === "option") await addTask({ title: `Option ${sn} (${b.tripId}) : confirmer ou libérer`, notes: a.reponse ?? null, assignee: b.who, tripId: b.tripId, supplierId: b.supplierId, due: GC.iso(GC.addDays(GC.parse(upd.option_until), -2)), priority: "haute", kind: "auto", autoKey: `option:${b.id}:${upd.option_until}` });
+        await sql`insert into age_supplier_events ${sql(row("age_supplier_events", { id: rid("ev"), supplierId: b.supplierId, contactId: b.contactId, kind: "email", at: today(), who: who(), title: `Réservation ${b.tripId} : ${(GC.BSTATUS as any)[st].toLowerCase()}${upd.conf_ref ? ` (n° ${upd.conf_ref})` : ""}`, body: a.reponse ?? null, photos: [] }, sql))}`;
+        await glog(`Claude a noté la réservation ${b.tripId} chez ${sn} : ${(GC.BSTATUS as any)[st].toLowerCase()}${upd.conf_ref ? ` n° ${upd.conf_ref}` : ""}`, b.tripId);
+        const G2 = await loadG();
+        return { demande: bTxt(G2, G2.bookings.find((x: any) => x.id === b.id)), couts_confirmes: couts || undefined };
+      },
+    },
+    {
+      name: "reservations_fournisseurs", title: "Suivi des demandes de réservation aux hôtels et golfs", annotations: RO,
+      description: "Liste les demandes de réservation envoyées aux fournisseurs, par dossier ou par statut, avec celles à relancer (envoyées sans réponse) et les options qui expirent. Pour une relance, donne le texte prêt à envoyer (à envoyer avec Outlook ou Gmail, puis suivi_reservation avec statut=envoyee et relancer_le). texte=true renvoie le mail complet de chaque demande.",
+      inputSchema: S({ voyage: TR, fournisseur: FOURN, statut: str("Filtrer par statut", { enum: BST }), texte: bool("Renvoyer le texte complet des mails") }),
+      run: async (a: any) => {
+        const G = await loadG();
+        let L = G.bookings.slice().sort((x: any, y: any) => (x.createdAt < y.createdAt ? 1 : -1));
+        if (a.voyage) { const t = await X.findTrip(a.voyage); L = L.filter((b: any) => b.tripId === t.id); }
+        if (a.fournisseur) { const s = await findSupplier(a.fournisseur, G); L = L.filter((b: any) => b.supplierId === s.id); }
+        if (a.statut) L = L.filter((b: any) => b.status === a.statut);
+        const A = GC.bookingAlerts(G).filter((x: any) => L.includes(x.b));
+        const reminder = (b: any) => b.lang === "fr" ? `Bonjour,\n\nNous revenons vers vous au sujet de notre demande de réservation ${b.tripId} envoyée le ${fd(b.sentAt)} (objet : « ${b.subject} »). Pourriez-vous nous confirmer la disponibilité et votre numéro de confirmation ?\n\nMerci d'avance,\nA Golfing Experience` : `Dear colleague,\n\nFollowing up on our booking request ${b.tripId} sent on ${new Date(b.sentAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} (subject: "${b.subject}"). Could you please confirm availability and your confirmation number?\n\nMany thanks,\nA Golfing Experience`;
+        return {
+          demandes: L.map((b: any) => (a.texte ? { resume: bTxt(G, b), a: b.emailTo, objet: b.subject, message: b.body, reponse: b.answer ?? undefined } : bTxt(G, b))),
+          a_envoyer: L.filter((b: any) => b.status === "a_envoyer").map((b: any) => ({ demande: b.id, a: b.emailTo, objet: b.subject })),
+          a_relancer: A.filter((x: any) => x.kind === "relance").map((x: any) => ({ demande: x.b.id, a: x.b.emailTo, objet: `${x.b.lang === "fr" ? "Relance" : "Follow-up"} : ${x.b.subject}`, message: reminder(x.b) })),
+          options_qui_expirent: A.filter((x: any) => x.kind === "option").map((x: any) => `${bTxt(G, x.b)} : confirmer (suivi_reservation statut=confirmee) ou libérer (annulee)`),
+        };
+      },
+    },
+    {
+      name: "tarifs_a_mettre_a_jour", title: "Fournisseurs dont il faut récupérer les nouveaux tarifs", annotations: RO,
+      description: "Liste les fournisseurs dont le contrat expire bientôt, est expiré ou absent, avec l'adresse des contacts et les mots-clés à chercher dans la messagerie (Outlook, Gmail) ou dans SharePoint / OneDrive pour retrouver la nouvelle grille tarifaire. Ensuite : lis le mail ou le fichier (PDF, Excel, Word), puis enregistrer_contrat (source email ou sharepoint, source_ref = objet du mail ou chemin du fichier).",
+      inputSchema: S({ jours: int("Horizon en jours (90 par défaut)") }),
+      run: async (a: any) => {
+        const G = await loadG(), lim = plusDays(a.jours ?? 90), now = today();
+        return G.suppliers.map((s: any) => {
+          const K = G.contracts.filter((k: any) => k.supplierId === s.id && k.status === "actif").sort((x: any, y: any) => ((x.to || "") < (y.to || "") ? 1 : -1))[0];
+          const why = !K ? "aucun contrat actif" : K.to && K.to < now ? `contrat expiré le ${fd(K.to)}` : K.to && K.to <= lim ? `contrat ${K.season} valable jusqu'au ${fd(K.to)}` : null;
+          if (!why) return null;
+          const C = G.contacts.filter((c: any) => c.supplierId === s.id && c.email);
+          return { fournisseur: s.name, raison: why, contacts: C.map((c: any) => `${c.name} <${c.email}>`), chercher: [s.name, ...C.map((c: any) => c.email), "tarifs", "rates", "contrat", "contract", String(new Date().getFullYear() + 1)].filter(Boolean) };
+        }).filter(Boolean);
+      },
+    },
+  );
+
   async function reseed(trips: any[]) {
     await ensure();
     const G: any = GC.gestionSeed(trips);
     await sql.begin(async (tx: any) => {
-      for (const t of ["age_supplier_events", "age_supplier_contacts", "age_tasks", "age_group_payments", "age_group_members", "age_supplier_payments", "age_trip_costs", "age_price_history", "age_allotments", "age_rates", "age_contracts", "age_suppliers"]) await tx`delete from ${tx(t)}`;
+      for (const t of ["age_supplier_bookings", "age_supplier_events", "age_supplier_contacts", "age_tasks", "age_group_payments", "age_group_members", "age_supplier_payments", "age_trip_costs", "age_price_history", "age_allotments", "age_rates", "age_contracts", "age_suppliers"]) await tx`delete from ${tx(t)}`;
       const ins = async (t: string, L: any[], f: (o: any) => any = (o) => o) => { for (const o of L) await tx`insert into ${tx(t)} ${tx(row(t, f(o), tx))}`; };
       await ins("age_suppliers", G.suppliers);
       await ins("age_contracts", G.contracts);
@@ -651,6 +754,7 @@ export function makeGestion(X: Ctx) {
       await ins("age_tasks", G.tasks);
       await ins("age_supplier_contacts", G.contacts);
       await ins("age_supplier_events", G.events);
+      await ins("age_supplier_bookings", G.bookings || []);
     });
   }
 
@@ -677,4 +781,6 @@ Gestion (fournisseurs, marges, groupes, tâches, comptabilité) :
 - Marge : marge et couts_dossier (estimer=true calcule les coûts depuis les contrats) ; paiements dus aux fournisseurs : paiements_fournisseurs puis payer_fournisseur.
 - Groupes : participants_groupe, voir_groupe, paiement_participant, relancer_participants.
 - Tâches : creer_tache, lister_taches, modifier_tache ; generer_rappels crée les rappels d'échéances. tableau_gestion résume tout.
+- Réservations fournisseurs : demander_reservation prépare le mail à l'hôtel, au golf ou au transfériste (dates, chambres, noms, départs) ; montre-le, envoie-le avec le connecteur Outlook ou Gmail de l'agence après accord, puis suivi_reservation (envoyee, puis option, confirmee avec le numéro de l'hôtel, ou refusee). reservations_fournisseurs liste ce qui est à envoyer, à relancer (texte de relance prêt) et les options qui expirent. Quand une réponse d'hôtel arrive dans la messagerie, lis-la et enregistre-la avec suivi_reservation.
+- Prix et offres reçus par mail ou sur SharePoint : tarifs_a_mettre_a_jour dit quels fournisseurs relancer et quoi chercher ; cherche le mail (Outlook, Gmail) ou le fichier (SharePoint, OneDrive : PDF, Excel, Word), lis-le en entier, puis enregistrer_contrat avec source=email ou sharepoint et source_ref (objet du mail ou chemin du fichier). Une offre spéciale d'un hôtel (« 7 = 6 », early booking) va dans conditions du contrat et peut devenir une offre du site avec publier_offre, après accord.
 - Comptabilité : export_comptable (TVA sur la marge) et donne les liens de téléchargement.`;
