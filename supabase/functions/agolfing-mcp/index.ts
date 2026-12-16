@@ -9,12 +9,13 @@ const { DEST, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDay
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 });
 // Clés d'accès et réglages : table age_config (pas de secret dans le code)
-let MCP_KEY = "", SITE_KEY = "", SITE_URL = "", cfgAt = 0;
+let MCP_KEY = "", SITE_KEY = "", SITE_URL = "", RT: any = null, cfgAt = 0;
 async function loadConfig() {
   if (Date.now() - cfgAt < 60_000) return;
   const rows = await sql`select key, value from age_config`;
   const c = Object.fromEntries(rows.map((r: any) => [r.key, r.value]));
-  MCP_KEY = c.mcp_key ?? ""; SITE_KEY = c.site_key ?? ""; SITE_URL = c.site_url ?? ""; cfgAt = Date.now();
+  MCP_KEY = c.mcp_key ?? ""; SITE_KEY = c.site_key ?? ""; SITE_URL = c.site_url ?? "";
+  RT = c.rt_ws && c.rt_anon ? { ws: c.rt_ws, anon: c.rt_anon } : null; cfgAt = Date.now();
 }
 
 const CORS = {
@@ -38,6 +39,7 @@ async function hash(clientId: string, pw: string) {
 // ---------- lecture ----------
 function tripFromRow(r: any, lines: any[], pays: any[], msgs: any[]) {
   const t: any = {
+    ...(r.extra || {}),
     id: r.id, clientId: r.client_id, dest: r.dest, hotel: r.hotel, img: r.img, offerId: r.offer_id,
     start: iso(new Date(r.start)), nights: r.nights, tours: r.tours, std: r.std, pax: r.pax, room: r.room, board: r.board,
     basePP: num(r.base_pp), opts: r.opts, days: r.days, total: num(r.total), status: r.status, advisor: r.advisor,
@@ -62,7 +64,7 @@ async function loadTrips(where = sql`true`) {
 }
 const loadTrip = async (id: string) => (await loadTrips(sql`id = ${id}`))[0];
 
-const clientOut = (c: any) => ({ id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx, since: new Date(c.since).toISOString(), ...(c.is_group ? { group: 1 } : {}), confirmed: c.confirmed });
+const clientOut = (c: any) => ({ ...(c.extra || {}), id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx, since: new Date(c.since).toISOString(), ...(c.is_group ? { group: 1 } : {}), confirmed: c.extra?.confirmedAt ?? c.confirmed });
 
 async function loadState() {
   const [offers, clients, trips, emails, activity, seqr] = await Promise.all([
@@ -80,7 +82,7 @@ async function loadState() {
     trips,
     emails: emails.map((e: any) => ({ id: e.id, tripId: e.trip_id ?? undefined, clientId: e.client_id, kind: e.kind, at: new Date(e.at).toISOString() })),
     activity: activity.map((a: any) => ({ at: new Date(a.at).toISOString(), text: a.text, k: a.k, tripId: a.trip_id ?? undefined })),
-    seq: seqr[0].n, claude: true,
+    seq: seqr[0].n, claude: true, realtime: RT,
   };
 }
 
@@ -233,7 +235,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "voyages_lister", title: "Lister les voyages", annotations: RO,
+    name: "lister_reservations", title: "Lister les voyages", annotations: RO,
     description: "Liste les dossiers de voyage, avec filtres facultatifs par statut, conseiller ou période de départ.",
     inputSchema: S({
       statut: str("Filtrer par statut", { enum: STATUTS }),
@@ -251,7 +253,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "voyage_fiche", title: "Fiche complète d'un voyage", annotations: RO,
+    name: "voir_voyage", title: "Fiche complète d'un voyage", annotations: RO,
     description: "Tout le dossier d'un voyage : client, dates, facture ligne par ligne, paiements, reste à régler, programme jour par jour, messages, emails envoyés. Accepte la référence (AGE-27-0142) ou le nom du client.",
     inputSchema: S({ voyage: str("Référence du voyage ou nom du client") }, ["voyage"]),
     run: async ({ voyage }) => {
@@ -260,7 +262,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "client_fiche", title: "Fiche client", annotations: RO,
+    name: "voir_client", title: "Fiche client", annotations: RO,
     description: "Coordonnées d'un client et l'historique de ses voyages.",
     inputSchema: S({ client: str("Nom, email ou identifiant du client") }, ["client"]),
     run: async ({ client }) => {
@@ -270,7 +272,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "client_creer", title: "Créer un client", annotations: RW,
+    name: "creer_client", title: "Créer un client", annotations: RW,
     description: "Crée une fiche client (il pourra ensuite activer son espace en ligne avec son email).",
     inputSchema: S({ prenom: str("Prénom (ou nom du club pour un groupe)"), nom: str("Nom"), email: str("Email"), telephone: str("Téléphone"), ville: str("Ville"), index: str("Index de golf"), groupe: { type: "boolean", description: "Club ou groupe" } }, ["prenom", "nom", "email"]),
     run: async (a) => {
@@ -282,7 +284,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "client_modifier", title: "Modifier un client", annotations: RW,
+    name: "modifier_client", title: "Modifier un client", annotations: RW,
     description: "Met à jour les coordonnées ou les notes internes d'un client.",
     inputSchema: S({ client: str("Nom, email ou identifiant"), prenom: str(""), nom: str(""), email: str(""), telephone: str(""), ville: str(""), index: str("Index de golf"), notes: str("Notes internes (préférences, habitudes…)") }, ["client"]),
     run: async (a) => {
@@ -312,7 +314,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "voyage_creer", title: "Créer un voyage / un devis", annotations: RW,
+    name: "creer_devis", title: "Créer un voyage / un devis", annotations: RW,
     description: "Crée un dossier de voyage pour un client, calcule le devis avec la grille du site et génère le programme jour par jour. Statut « devis » : le devis apparaît aussitôt dans l'espace client, prêt à signer.",
     inputSchema: S({
       client: str("Nom, email ou identifiant du client"), depart: str("Date de départ AAAA-MM-JJ"),
@@ -334,7 +336,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "voyage_modifier", title: "Modifier un voyage", annotations: RW,
+    name: "modifier_voyage", title: "Modifier un voyage", annotations: RW,
     description: "Change les paramètres d'un voyage (dates, nuits, parcours, voyageurs, chambre, options, hôtel, conseiller, notes). Le prix et le programme sont recalculés, sauf si la facture a des lignes modifiées à la main (elles sont alors conservées).",
     inputSchema: S({
       voyage: str("Référence ou nom du client"), depart: str("AAAA-MM-JJ"), nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""),
@@ -363,12 +365,12 @@ const TOOLS: Tool[] = [
       const c = await clientById(t.clientId);
       const after = totalOf(linesOf(t));
       await log(`Claude a modifié le voyage ${t.id} (${c.first} ${c.last})${after !== before ? ` : ${eur(before)} → ${eur(after)}` : ""}`, t.id);
-      return { ok: true, avertissement: t.invoiceLines ? "La facture a des lignes personnalisées : elles n'ont pas été recalculées. Utilisez facture_modifier (action recalculer) pour revenir au calcul automatique." : undefined, ...detail(await loadTrip(t.id), c) };
+      return { ok: true, avertissement: t.invoiceLines ? "La facture a des lignes personnalisées : elles n'ont pas été recalculées. Utilisez modifier_facture (action recalculer) pour revenir au calcul automatique." : undefined, ...detail(await loadTrip(t.id), c) };
     },
   },
   {
-    name: "facture_modifier", title: "Modifier la facture (ou le devis) d'un voyage", annotations: RW,
-    description: "Modifie les lignes de la facture / du devis d'un voyage : ajouter une prestation, changer un prix ou une quantité, supprimer une ligne, accorder une remise, ou revenir au calcul automatique. Le total, l'acompte et le reste à régler suivent, et l'espace client du voyageur se met à jour immédiatement. Les numéros de ligne sont ceux de voyage_fiche.",
+    name: "modifier_facture", title: "Modifier la facture (ou le devis) d'un voyage", annotations: RW,
+    description: "Modifie les lignes de la facture / du devis d'un voyage : ajouter une prestation, changer un prix ou une quantité, supprimer une ligne, accorder une remise, ou revenir au calcul automatique. Le total, l'acompte et le reste à régler suivent, et l'espace client du voyageur se met à jour immédiatement. Les numéros de ligne sont ceux de voir_voyage.",
     inputSchema: S({
       voyage: str("Référence ou nom du client"),
       ajouter: { type: "array", description: "Lignes à ajouter", items: S({ prestation: str("Libellé"), detail: str("Précision affichée sous le libellé"), quantite: { type: "number" }, prix_unitaire: { type: "number", description: "€ TTC" } }, ["prestation", "prix_unitaire"]) },
@@ -419,7 +421,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "statut_changer", title: "Changer le statut d'un voyage", annotations: RW,
+    name: "changer_statut", title: "Changer le statut d'un voyage", annotations: RW,
     description: "Fait avancer un dossier : demande → devis → signe → acompte → solde → voyage → termine (ou annule). L'email correspondant est enregistré.",
     inputSchema: S({ voyage: str("Référence ou nom du client"), statut: str("Nouveau statut", { enum: STATUTS }), signe_par: str("Nom du signataire, si passage à « signe »") }, ["voyage", "statut"]),
     run: async (a) => {
@@ -436,7 +438,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "paiement_enregistrer", title: "Enregistrer un paiement", annotations: RW,
+    name: "enregistrer_paiement", title: "Enregistrer un paiement", annotations: RW,
     description: "Enregistre un acompte, le solde ou un autre règlement (virement, chèque, carte). Sans montant : 30 % du total pour l'acompte, le reste dû pour le solde. Le statut du voyage et l'espace client suivent.",
     inputSchema: S({ voyage: str("Référence ou nom du client"), type: str("acompte, solde ou autre", { enum: ["acompte", "solde", "autre"] }), montant: { type: "number" }, moyen: str("Carte bancaire, Virement, Chèque…") }, ["voyage", "type"]),
     run: async (a) => {
@@ -456,7 +458,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "message_envoyer", title: "Écrire au client dans son espace", annotations: RW,
+    name: "envoyer_message", title: "Écrire au client dans son espace", annotations: RW,
     description: "Publie un message de l'agence dans le fil de discussion du voyage, visible tout de suite dans l'espace client.",
     inputSchema: S({ voyage: str("Référence ou nom du client"), texte: str("Le message, tel qu'il sera lu par le client"), de: str("Conseiller qui signe : stephane, sophie, christie ou steve") }, ["voyage", "texte"]),
     run: async (a) => {
@@ -483,7 +485,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "offres_lister", title: "Lister les offres", annotations: RO,
+    name: "lister_offres", title: "Lister les offres", annotations: RO,
     description: "Les offres spéciales publiées sur le site, avec leur prix et leur date d'expiration (y compris les expirées).",
     inputSchema: S({ expirees_seulement: { type: "boolean" } }),
     run: async (a) => {
@@ -493,7 +495,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "offre_modifier", title: "Modifier ou créer une offre", annotations: RW,
+    name: "publier_offre", title: "Modifier ou créer une offre", annotations: RW,
     description: "Met à jour une offre du site (prix, date de fin, étiquette, publication) ou en crée une nouvelle si l'id n'existe pas. Le site public change aussitôt.",
     inputSchema: S({ id: str("Identifiant (o1…) ; nouveau pour créer"), nom: str("Nom de l'hôtel / de l'offre"), lieu: str(""), destination: str("algarve, maurice, irlande, grece, normandie, maroc ou garde"), prix: { type: "number", description: "À partir de, par golfeur" }, nuits: int(""), golf: str("ex. 5 green fees"), formule: str("ex. Demi-pension"), image: str("Nom d'image (penina, anahita, kclub…)"), etiquette: str(""), categorie: str("soleil, monde, links, douceur, weekend"), jusqu_au: str("AAAA-MM-JJ"), publiee: { type: "boolean" } }, ["id"]),
     run: async (a) => {
@@ -513,6 +515,19 @@ const TOOLS: Tool[] = [
     },
   },
   {
+    name: "modifier_prix", title: "Modifier le prix d'une offre", annotations: RW,
+    description: "Change le prix (et si besoin la date de fin) d'une offre du site. Le site public change aussitôt.",
+    inputSchema: S({ offre: str("Identifiant (o1…) ou nom de l'hôtel"), prix: { type: "number", description: "Nouveau prix à partir de, par golfeur" }, jusqu_au: str("Nouvelle date de fin AAAA-MM-JJ") }, ["offre", "prix"]),
+    run: async (a) => {
+      const o = (await sql`select * from age_offers where id = ${a.offre} or name ilike ${"%" + a.offre + "%"} limit 2`);
+      if (o.length !== 1) throw new Error(o.length ? "Plusieurs offres correspondent, donnez l'identifiant." : `Offre « ${a.offre} » introuvable.`);
+      const before = num(o[0].price) as number;
+      await sql`update age_offers set ${sql(a.jusqu_au ? { price: a.prix, until: a.jusqu_au } : { price: a.prix })} where id = ${o[0].id}`;
+      await log(`Claude a changé le prix de ${o[0].name} : ${eur(before)} → ${eur(a.prix)}`, null, "offre");
+      return { ok: true, offre: o[0].name, avant: eur(before), apres: eur(a.prix), jusqu_au: a.jusqu_au ? fmtD(a.jusqu_au) : undefined };
+    },
+  },
+  {
     name: "activite_recente", title: "Activité récente", annotations: RO,
     description: "Le journal de l'agence : demandes, signatures, paiements, messages, modifications faites par l'équipe ou par Claude.",
     inputSchema: S({ nombre: int("Combien d'évènements (20 par défaut)"), voyage: str("Limiter à un voyage") }),
@@ -522,7 +537,7 @@ const TOOLS: Tool[] = [
     },
   },
   {
-    name: "demo_reinitialiser", title: "Réinitialiser les données de démonstration", annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    name: "reinitialiser_demo", title: "Réinitialiser les données de démonstration", annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     description: "Efface toutes les données et recharge les clients, voyages et offres de démonstration (dates recalées sur aujourd'hui). À n'utiliser que si on le demande explicitement.",
     inputSchema: S({ confirmer: { type: "boolean", description: "Doit valoir true" } }, ["confirmer"]),
     run: async (a) => {
@@ -559,7 +574,8 @@ async function reseed() {
   await sql.begin(async (tx: any) => {
     await tx`delete from age_activity`; await tx`delete from age_emails`; await tx`delete from age_messages`; await tx`delete from age_payments`;
     await tx`delete from age_trip_lines`; await tx`delete from age_trips`; await tx`delete from age_offers`; await tx`delete from age_clients`;
-    for (const c of s.clients) await tx`insert into age_clients ${tx({ id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx || "", is_group: !!c.group, confirmed: true, since: c.since, pw_hash: await hash(c.id, c.pw) })}`;
+    const ck = ["id", "first", "last", "email", "phone", "city", "idx", "group", "confirmed", "since", "pw"];
+    for (const c of s.clients) await tx`insert into age_clients ${tx({ extra: tx.json(Object.fromEntries(Object.entries(c).filter(([k]) => !ck.includes(k)))), id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone, city: c.city, idx: c.idx || "", is_group: !!c.group, confirmed: true, since: c.since, pw_hash: await hash(c.id, c.pw) })}`;
     await tx`insert into age_offers ${tx(s.offers.map((o: any) => ({ id: o.id, name: o.name, place: o.place, dest: o.dest, price: o.price, nights: o.nights, golf: o.golf, board: o.board, img: o.img, cat: o.cat, tag: o.tag, until: o.until, published: true })))}`;
     for (const t of s.trips) {
       await tx`insert into age_trips ${tx({ id: t.id, client_id: t.clientId, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: tx.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: tx.json(t.opts), days: tx.json(t.days), total: t.total, status: t.status, advisor: t.advisor, signed: t.signed ? tx.json(t.signed) : null, callback: t.callback ? tx.json(t.callback) : null, created: t.created })}`;
@@ -575,7 +591,9 @@ async function reseed() {
 async function siteSync(body: any) {
   const up = body ?? {};
   for (const c of up.clients ?? []) {
-    const row: any = { id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone ?? "", city: c.city ?? "", idx: c.idx ?? "", is_group: !!c.group, confirmed: !!c.confirmed, since: c.since ?? new Date().toISOString() };
+    const known = ["id", "first", "last", "email", "phone", "city", "idx", "group", "confirmed", "since", "pw"];
+    const extra = Object.fromEntries(Object.entries(c).filter(([k]) => !known.includes(k)));
+    const row: any = { id: c.id, first: c.first, last: c.last, email: c.email, phone: c.phone ?? "", city: c.city ?? "", idx: c.idx ?? "", is_group: !!c.group, confirmed: !!c.confirmed, since: c.since ?? new Date().toISOString(), extra: sql.json({ ...extra, ...(typeof c.confirmed === "string" ? { confirmedAt: c.confirmed } : {}) }) };
     if (c.pw) row.pw_hash = await hash(c.id, c.pw);
     await sql`insert into age_clients ${sql(row)} on conflict (id) do update set ${sql(row, Object.keys(row).filter((k) => k !== "id" && k !== "since"))}`;
   }
@@ -584,7 +602,9 @@ async function siteSync(body: any) {
     await sql`insert into age_offers ${sql(row)} on conflict (id) do update set ${sql(row, Object.keys(row).filter((k) => k !== "id"))}`;
   }
   for (const t of up.trips ?? []) {
-    const row: any = { id: t.id, client_id: t.clientId, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board ?? null, base_pp: t.basePP, opts: sql.json(t.opts || {}), days: sql.json(t.days || []), total: t.total, status: t.status, advisor: t.advisor, signed: t.signed ? sql.json(t.signed) : null, callback: t.callback ? sql.json(t.callback) : null, created: t.created };
+    const knownT = ["id", "clientId", "dest", "hotel", "img", "offerId", "start", "nights", "tours", "std", "pax", "room", "board", "basePP", "opts", "days", "total", "status", "advisor", "signed", "callback", "created", "payments", "messages", "invoiceLines", "notes"];
+    const extraT = Object.fromEntries(Object.entries(t).filter(([k]) => !knownT.includes(k)));
+    const row: any = { extra: sql.json(extraT), id: t.id, client_id: t.clientId, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board ?? null, base_pp: t.basePP, opts: sql.json(t.opts || {}), days: sql.json(t.days || []), total: t.total, status: t.status, advisor: t.advisor, signed: t.signed ? sql.json(t.signed) : null, callback: t.callback ? sql.json(t.callback) : null, created: t.created };
     await sql.begin(async (tx: any) => {
       await tx`insert into age_trips ${tx(row)} on conflict (id) do update set ${tx(row, Object.keys(row).filter((k) => k !== "id" && k !== "created"))}`;
       const pays = t.payments ?? [];
@@ -610,7 +630,7 @@ const INSTRUCTIONS = `Serveur de l'agence A Golfing Experience (voyages de golf 
 Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve). Les données sont réelles et partagées en direct avec le site, l'espace client et l'admin : toute modification est visible aussitôt par le client.
 - Commence par tableau_de_bord quand on te demande où en est l'agence.
 - On peut désigner un voyage par sa référence (AGE-27-0142) ou par le nom du client.
-- Avant de modifier une facture, regarde voyage_fiche pour connaître les numéros de ligne, puis utilise facture_modifier.
+- Avant de modifier une facture, regarde voir_voyage pour connaître les numéros de ligne, puis utilise modifier_facture.
 - Les montants sont en euros TTC (TVA sur la marge). Acompte 30 % à la signature, solde 30 jours avant le départ.
 - Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).`;
 
