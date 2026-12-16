@@ -2,7 +2,8 @@
    Démo : les données vivent dans le navigateur (localStorage) et se synchronisent
    en direct entre les onglets. En production, ce fichier devient l'API (et le serveur MCP). */
 (function(){
-const K='age.platform.v2';
+let MODE='demo';try{MODE=localStorage.getItem('age.mode')||'demo'}catch(e){}
+const K=MODE==='live'?'age.platform.live':'age.platform.v2';
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
@@ -119,11 +120,13 @@ function seed(){
 let mem=null,ls=null;try{ls=window.localStorage;ls.setItem('age.t','1');ls.removeItem('age.t')}catch(e){ls=null}
 let bc=null;try{bc=new BroadcastChannel('age')}catch(e){}
 const subs=new Set();
-function load(){if(mem)return mem;try{const s=ls&&ls.getItem(K);if(s){mem=JSON.parse(s);return mem}}catch(e){}mem=seed();save(true);return mem}
+function blank(){return{v:2,offers:OFFERS.map(o=>({...o,published:true})),clients:[],trips:[],emails:[],activity:[{at:nowISO(),text:'Plateforme ouverte en version réelle',k:'statut'}],session:null,seq:200,claude:true}}
+function load(){if(mem)return mem;try{const s=ls&&ls.getItem(K);if(s){mem=JSON.parse(s);return mem}}catch(e){}mem=MODE==='live'?blank():seed();save(true);return mem}
 function save(quiet){try{ls&&ls.setItem(K,JSON.stringify(mem))}catch(e){}if(!quiet){try{bc&&bc.postMessage('u')}catch(e){}subs.forEach(f=>f(mem))}}
 function reload(){mem=null;load();subs.forEach(f=>f(mem))}
 addEventListener('storage',e=>{if(e.key===K)reload()});
-if(bc)bc.onmessage=()=>reload();
+if(bc)bc.onmessage=e=>{if(e.data==='mode')location.reload();else reload()};
+addEventListener('storage',e=>{if(e.key==='age.mode')location.reload()});
 
 const st=()=>load();
 const client=id=>st().clients.find(c=>c.id===id);
@@ -160,7 +163,9 @@ const API={
   clearCallback(id){trip(id).callback=null;save()},
   remind(id){const t=trip(id);mail(t,'relance');log(`Relance du solde envoyée pour ${id}`,'email',id);save()},
   updateOffer(id,patch){Object.assign(st().offers.find(o=>o.id===id),patch);save()},
-  reset(){mem=seed();save()},
+  reset(){mem=MODE==='live'?blank():seed();save()},
+  mode:()=>MODE,
+  setMode(m){try{localStorage.setItem('age.mode',m)}catch(e){}try{bc&&bc.postMessage('mode')}catch(e){}location.reload()},
   logAct:log,save
 };
 
@@ -209,7 +214,7 @@ const DOC_CSS=`
 `;
 API.injectDocCSS=()=>{if(document.getElementById('doc-css'))return;const s=document.createElement('style');s.id='doc-css';s.textContent=DOC_CSS;document.head.appendChild(s)};
 API.doc=(t,kind,base='')=>{
-  const c=client(t.clientId),D=DEST[t.dest],q=quote(t),end=iso(addDays(parse(t.start),t.nights)),adv=TEAM.find(x=>x.id===t.advisor);
+  const c=client(t.clientId),D=DEST[t.dest],q=t.invoiceLines?(()=>{const tot=t.invoiceLines.reduce((a,l)=>a+l[2]*l[3],0);return{lines:t.invoiceLines,total:tot,deposit:Math.round(tot*.3)}})():quote(t),end=iso(addDays(parse(t.start),t.nights)),adv=TEAM.find(x=>x.id===t.advisor);
   const title={devis:'Devis',facture:'Facture',carnet:'Carnet de voyage'}[kind];
   const num=kind==='facture'?t.id.replace('AGE','FA'):kind==='devis'?t.id.replace('AGE','DV'):t.id;
   const head=`<div class="doc"><div class="doc-hd"><img src="${base}img/logo-w.png" alt="A Golfing Experience"><div class="k"><b>${title}</b><span>N° ${esc(num)} · ${fmtD(t.created.slice(0,10))}</span></div></div>
