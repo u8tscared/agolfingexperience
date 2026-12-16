@@ -31,6 +31,40 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
 const num = (v: unknown) => (v === null || v === undefined ? v : Number(v));
 const ADV = (id: string) => TEAM.find((t: any) => t.id === id)?.n ?? id;
 const DN = (d: string) => DEST[d]?.n ?? d;
+if (SL && !SL.annule) SL.annule = "Annulé";
+const nrm = (x: unknown) => String(x ?? "").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[’']/g, " ").replace(/\s+/g, " ").trim();
+const need = (v: unknown, what: string) => { if (v === undefined || v === null || String(v).trim() === "") throw new Error(`Il manque ${what}.`); return String(v); };
+// destination : code (algarve), nom (« Île Maurice ») ou lieu approchant
+function destOf(x: unknown) {
+  const q = nrm(x);
+  if (!q) return undefined;
+  if (DEST[q]) return q;
+  const k = Object.keys(DEST).find((k) => nrm(k) === q || nrm(DEST[k].n) === q) ?? Object.keys(DEST).find((k) => nrm(DEST[k].n).includes(q) || q.includes(nrm(DEST[k].n)));
+  if (!k) throw new Error(`Destination « ${x} » inconnue. Destinations : ${Object.keys(DEST).map((k) => `${k} (${DEST[k].n})`).join(", ")}.`);
+  return k;
+}
+// date AAAA-MM-JJ stricte
+function dateArg(x: unknown, what = "la date") {
+  const v = String(x ?? "").trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  const d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (!m || !d || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) throw new Error(`${what} doit être au format AAAA-MM-JJ (reçu « ${v} »).`);
+  return v;
+}
+async function findOffer(q: unknown) {
+  const v = need(q, "l'offre (identifiant ou nom de l'hôtel)");
+  const all = await sql`select * from age_offers order by id`;
+  const byId = all.find((o: any) => o.id === v || nrm(o.id) === nrm(v));
+  if (byId) return byId;
+  const n = nrm(v);
+  const exact = all.filter((o: any) => nrm(o.name) === n);
+  if (exact.length === 1) return exact[0];
+  const part = all.filter((o: any) => nrm(o.name).includes(n) || n.includes(nrm(o.name)));
+  if (part.length === 1) return part[0];
+  if (part.length > 1) throw new Error(`Plusieurs offres correspondent à « ${v} » : ${part.map((o: any) => `${o.name} (${o.id})`).join(", ")}. Précisez.`);
+  throw new Error(`Offre « ${v} » introuvable. Voir lister_offres.`);
+}
+const DEST_HELP = () => Object.keys(DEST).join(", ");
 
 async function hash(clientId: string, pw: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`age:${clientId}:${pw}`));
@@ -84,13 +118,14 @@ const OFFER_KNOWN = ["id", "name", "place", "dest", "price", "nights", "golf", "
 const offerRow = (o: any) => ({ id: o.id, name: o.name, place: o.place ?? null, dest: o.dest, price: o.price, nights: o.nights ?? 7, golf: o.golf ?? null, board: o.board ?? null, img: o.img ?? null, cat: o.cat ?? null, tag: o.tag ?? null, until: o.until || null, published: o.published !== false, url: o.url || null, description: o.description || null, valid_from: o.from || null, valid_to: o.to || null, inclus: o.inclus || null, extra: sql.json(Object.fromEntries(Object.entries(o).filter(([k]) => !OFFER_KNOWN.includes(k)))) });
 
 async function loadState() {
-  const [offers, clients, trips, emails, activity, seqr] = await Promise.all([
+  const [offers, clients, trips, emails, activity, seqr, content] = await Promise.all([
     sql`select * from age_offers order by id`,
     sql`select * from age_clients order by since`,
     loadTrips(),
     sql`select * from age_emails order by at desc limit 200`,
     sql`select * from age_activity order by at desc limit 80`,
     sql`select coalesce(max((regexp_match(id, '(\\d+)$'))[1]::int), 157) as n from age_trips`,
+    sql`select key, value from age_content`.catch(() => []),
   ]);
   return {
     v: 2, live: true,
@@ -101,6 +136,7 @@ async function loadState() {
     emails: emails.map((e: any) => ({ id: e.id, tripId: e.trip_id ?? undefined, clientId: e.client_id, kind: e.kind, at: new Date(e.at).toISOString() })),
     activity: activity.map((a: any) => ({ at: new Date(a.at).toISOString(), text: a.text, k: a.k, tripId: a.trip_id ?? undefined, who: a.who ?? undefined, via: a.via ?? undefined })),
     seq: seqr[0].n, claude: true, realtime: RT,
+    content: Object.fromEntries(content.map((r: any) => [r.key, r.value])),
   };
 }
 
@@ -118,6 +154,12 @@ function payPlan(t: any) {
   const pct = tot ? Math.round(deposit / tot * 100) : +p.depositPct || 0;
   const paid = paidOf(t);
   return { custom: !!t.pay, pct, deposit, balance: Math.max(0, tot - deposit), depositDue: p.depositDue || null, balanceDue: dueOf(t), balanceDays: +p.balanceDays || 0, methods: p.methods || [], link: p.link || null, note: p.note || "", paid, rest: Math.max(0, tot - paid), total: tot };
+}
+// un voyage soldé dont le total augmente redevient « acompte réglé » (il réapparaît dans les soldes à relancer)
+function statusAfter(t: any) {
+  if (t.status !== "solde") return t.status;
+  const tot = totalOf(linesOf(t)), paid = paidOf(t);
+  return paid >= tot ? "solde" : paid > 0 ? "acompte" : "signe";
 }
 const METHODS: Record<string, string> = { virement: "Virement", lien: "Lien de paiement", cb: "Carte bancaire" };
 const payOut = (t: any) => {
@@ -212,8 +254,19 @@ const actLine = (r: any) => {
 // ---------- écritures ----------
 async function log(text: string, tripId: string | null, k = "claude") {
   const a = me();
-  await sql`insert into age_activity (trip_id, k, text, who, via) values (${tripId}, ${k}, ${a.who === "claude" ? text : text.replace(/^Claude /, `${a.n} `)}, ${a.who}, 'claude')`;
+  await sql`insert into age_activity (trip_id, k, text, who, via) values (${tripId}, ${k}, ${a.who === "claude" ? text : text.replace(/\bClaude\b/, a.n)}, ${a.who}, 'claude')`;
 }
+// qui signe un message à un client : la personne connectée si c'est un membre de l'équipe, sinon le conseiller du voyage
+const signer = (t: any, de?: string) => {
+  if (de) {
+    const id = nrm(de);
+    const m = TEAMS.find((x: any) => x.id === id || nrm(x.n) === id) ?? TEAM.find((x: any) => x.id === id || nrm(x.n) === id);
+    if (!m) throw new Error(`« ${de} » ne fait pas partie de l'équipe (${TEAMS.map((x: any) => x.n).join(", ")}).`);
+    return m.id;
+  }
+  const w = me().who;
+  return w && w !== "claude" && !w.startsWith("client:") ? w : t.advisor;
+};
 async function mail(tripId: string | null, clientId: string, kind: string) {
   await sql`insert into age_emails (id, trip_id, client_id, kind) values (${"e" + crypto.randomUUID().slice(0, 8)}, ${tripId}, ${clientId}, ${kind})`;
 }
@@ -239,36 +292,47 @@ async function newTripId() {
 
 // ---------- recherche souple ----------
 async function findClient(q: string) {
-  const s = `%${q.trim()}%`;
-  const r = await sql`select * from age_clients where id = ${q} or email ilike ${s} or (first || ' ' || last) ilike ${s} or (last || ' ' || first) ilike ${s} or last ilike ${s} order by since limit 5`;
-  if (!r.length) throw new Error(`Aucun client ne correspond à « ${q} ».`);
-  if (r.length > 1 && !r.some((c: any) => c.id === q)) {
-    const exact = r.filter((c: any) => `${c.first} ${c.last}`.toLowerCase() === q.toLowerCase().trim());
-    if (exact.length === 1) return exact[0];
-    throw new Error(`Plusieurs clients correspondent à « ${q} » : ${r.map((c: any) => `${c.first} ${c.last} (${c.id})`).join(", ")}. Précisez.`);
-  }
-  return r.find((c: any) => c.id === q) ?? r[0];
+  const v = need(q, "le client (nom, email ou identifiant)");
+  const all = await sql`select * from age_clients order by since`;
+  const n = nrm(v);
+  const byId = all.find((c: any) => c.id === v || nrm(c.email) === n);
+  if (byId) return byId;
+  const full = (c: any) => nrm(`${c.first} ${c.last}`), rev = (c: any) => nrm(`${c.last} ${c.first}`);
+  const exact = all.filter((c: any) => full(c) === n || rev(c) === n);
+  if (exact.length === 1) return exact[0];
+  const r = all.filter((c: any) => full(c).includes(n) || rev(c).includes(n) || nrm(c.email).includes(n) || nrm(c.last) === n);
+  if (!r.length) throw new Error(`Aucun client ne correspond à « ${v} ».`);
+  if (r.length > 1) throw new Error(`Plusieurs clients correspondent à « ${v} » : ${r.slice(0, 6).map((c: any) => `${c.first} ${c.last} (${c.id})`).join(", ")}. Précisez.`);
+  return r[0];
 }
 async function findTrip(q: string) {
-  const id = q.trim().toUpperCase();
+  const v = need(q, "le voyage (référence ou nom du client)");
+  const id = v.trim().toUpperCase();
   let t = await loadTrip(id);
   if (!t) {
-    const m = await sql`select id from age_trips where id ilike ${"%" + q.trim()}`;
+    const m = await sql`select id from age_trips where id ilike ${"%" + v.trim()}`;
     if (m.length === 1) t = await loadTrip(m[0].id);
   }
-  if (!t) {
-    // par nom de client : le voyage à venir le plus proche
-    const c = await findClient(q).catch(() => null);
-    if (c) {
-      const ts = (await loadTrips(sql`client_id = ${c.id} and status not in ('termine','annule')`));
-      const booked = ts.filter((x: any) => ["signe", "acompte", "solde", "voyage"].includes(x.status));
-      if (ts.length === 1) t = ts[0];
-      else if (booked.length === 1) t = booked[0];
-      else if (ts.length > 1) throw new Error(`${c.first} ${c.last} a plusieurs voyages : ${ts.map((x: any) => `${x.id} (${x.hotel}, ${fmtD(x.start)})`).join(", ")}. Lequel ?`);
-    }
+  if (t) return t;
+  // par nom de client, éventuellement précisé par l'hôtel ou la destination (« Claire Martin Irlande »)
+  const all = await sql`select * from age_clients`;
+  const n = nrm(v);
+  const cs = all.filter((c: any) => n.includes(nrm(`${c.first} ${c.last}`)) || n.includes(nrm(`${c.last} ${c.first}`)) || nrm(`${c.first} ${c.last}`).includes(n));
+  const c = cs.length === 1 ? cs[0] : cs.length ? null : await findClient(v).catch(() => null);
+  if (cs.length > 1) throw new Error(`Plusieurs clients correspondent à « ${v} » : ${cs.map((x: any) => `${x.first} ${x.last}`).join(", ")}. Précisez.`);
+  if (!c) throw new Error(`Voyage « ${v} » introuvable. Donnez la référence (ex. AGE-27-0142) ou le nom du client.`);
+  const ts = await loadTrips(sql`client_id = ${c.id}`);
+  const rest = nrm(v).replace(nrm(`${c.first} ${c.last}`), "").replace(nrm(`${c.last} ${c.first}`), "").trim();
+  const words = rest.split(" ").filter((w) => w.length > 2);
+  let pool = ts.filter((x: any) => !["termine", "annule"].includes(x.status));
+  if (words.length) {
+    const hit = ts.filter((x: any) => words.every((w) => nrm(`${x.hotel} ${x.dest} ${DN(x.dest)} ${x.id}`).includes(w)));
+    if (hit.length) pool = hit;
   }
-  if (!t) throw new Error(`Voyage « ${q} » introuvable. Donnez la référence (ex. AGE-27-0142) ou le nom du client.`);
-  return t;
+  if (!pool.length) pool = ts;
+  if (pool.length === 1) return pool[0];
+  if (!pool.length) throw new Error(`${c.first} ${c.last} n'a aucun voyage.`);
+  throw new Error(`${c.first} ${c.last} a plusieurs voyages : ${pool.map((x: any) => `${x.id} (${x.hotel}, ${DN(x.dest)}, ${fmtD(x.start)}, ${SL[x.status] ?? x.status})`).join(" ; ")}. Lequel ? Donnez la référence.`);
 }
 const clientById = async (id: string) => (await sql`select * from age_clients where id = ${id}`)[0];
 
@@ -289,9 +353,67 @@ const OFFER_PROPS: Record<string, any> = {
   description: str("Texte de présentation de l'offre"), lien_hotel: str("Adresse web de l'hôtel ou du partenaire"), image: str("Image (penina, anahita, kclub…) ou adresse d'une photo"),
   etiquette: str("Badge affiché, ex. Nouveauté"), categorie: str("soleil, monde, links, douceur ou weekend"),
   sejours_du: str("Début de validité des séjours AAAA-MM-JJ"), sejours_au: str("Fin de validité des séjours AAAA-MM-JJ"), jusqu_au: str("Offre en vente jusqu'au AAAA-MM-JJ"), publiee: { type: "boolean", description: "false pour retirer du site" },
+  etoiles: int("Nombre d'étoiles de l'hôtel"), exclus: str("Ce qui n'est pas inclus, en une phrase (éléments séparés par « · »)"),
+  services: { type: "array", items: { type: "string" }, description: "Services de l'hôtel, ex. « 188 chambres », « Spa », « Piscine » (remplace la liste)" },
+  photos: { type: "array", items: { type: "string" }, description: "Adresses des photos de la galerie, dans l'ordre (remplace la liste ; la première sert aussi d'image si image est vide)" },
+  parcours: { type: "array", description: "Parcours de golf proches (remplace la liste), le plus proche d'abord", items: S({ nom: str("Nom du parcours"), distance_km: { type: "number", description: "0 = sur place" }, par: int(""), longueur_m: int("Longueur en mètres"), trous: int("Nombre de trous si différent de 18") }, ["nom"]) },
+  periodes: { type: "array", description: "Tarifs par période (remplace la liste) ; le plus bas sert de prix « à partir de » si prix est absent", items: S({ du: str("AAAA-MM-JJ"), au: str("AAAA-MM-JJ"), prix: { type: "number", description: "€ par golfeur" } }, ["du", "au", "prix"]) },
+  chambres: { type: "array", description: "Types de chambres (remplace la liste)", items: S({ nom: str("ex. Chambre double vue golf"), surface_m2: { type: "number" }, vue: str(""), lits: str("ex. Grand lit ou lits jumeaux"), capacite: int("Personnes max"), description: str(""), photo: str("Adresse d'une photo"), supplement: { type: "number", description: "Supplément par nuit et par personne en €, 0 si chambre de base" } }, ["nom"]) },
+  gps: S({ lat: { type: "number" }, lng: { type: "number" } }, ["lat", "lng"]),
+  page: str("Adresse de la fiche sur l'ancien site agolfingexperience.com"),
+  rubriques: { type: "array", items: { type: "string", enum: ["luxe", "plage", "spa", "weekend"] } }, offre_speciale: { type: "boolean", description: "Mettre en avant parmi les offres spéciales" },
 };
+const fmtCourse = (c: any) => `${c.nom} — ${!c.distance_km ? "sur place" : `${String(Math.round(c.distance_km * 10) / 10).replace(".", ",")} km`}${c.trous && c.trous !== 18 ? ` · ${c.trous} trous` : ""}${c.par ? ` · par ${c.par}` : ""}${c.longueur_m ? ` · ${String(c.longueur_m).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} m` : ""}`;
+const parseCourse = (x: string) => {
+  const [nom, rest = ""] = String(x).split(/\s+—\s+/);
+  const parts = rest.split(" · ");
+  const o: any = { nom };
+  for (const p of parts) {
+    if (/sur place/.test(p)) o.distance_km = 0;
+    else if (/km$/.test(p)) o.distance_km = parseFloat(p.replace(",", "."));
+    else if (/^par /.test(p)) o.par = parseInt(p.slice(4));
+    else if (/trous$/.test(p)) o.trous = parseInt(p);
+    else if (/ m$/.test(p)) o.longueur_m = parseInt(p.replace(/\s/g, ""));
+  }
+  return o;
+};
+// champs d'une offre rangés dans extra (mêmes noms que assets/store.js)
+function offerExtra(a: any) {
+  const e: any = {};
+  if (a.etoiles !== undefined) e.stars = a.etoiles;
+  if (a.exclus !== undefined) e.excl = a.exclus;
+  if (a.services !== undefined) e.services = a.services;
+  if (a.photos !== undefined) e.photos = a.photos;
+  if (a.parcours !== undefined) e.courses = a.parcours.map(fmtCourse);
+  if (a.periodes !== undefined) e.periods = a.periodes.map((p: any) => { if (!(p.prix > 0)) throw new Error("Chaque période doit avoir un prix positif."); return { from: dateArg(p.du, "du"), to: dateArg(p.au, "au"), price: p.prix }; });
+  if (a.chambres !== undefined) e.rooms = a.chambres.map((r: any) => ({ name: r.nom, size: r.surface_m2 ?? null, view: r.vue ?? "", beds: r.lits ?? "", pax: r.capacite ?? null, desc: r.description ?? "", photo: r.photo ?? "", supp: r.supplement ?? 0 }));
+  if (a.gps !== undefined) e.geo = { lat: a.gps.lat, lng: a.gps.lng };
+  if (a.page !== undefined) e.page = a.page;
+  if (a.rubriques !== undefined) e.rub = a.rubriques;
+  if (a.offre_speciale !== undefined) e.special = a.offre_speciale ? 1 : 0;
+  return e;
+}
+// fiche complète d'une offre, lisible par Claude
+function offerFull(o: any) {
+  const x = o.extra || {};
+  return {
+    id: o.id, nom: o.name, etoiles: x.stars, lieu: o.place, destination: `${DN(o.dest)} (${o.dest})`, prix_a_partir_de: eur(num(o.price) as number), nuits: o.nights, golf: o.golf, formule: o.board,
+    en_ligne: o.published, en_vente_jusqu_au: o.until ? d10(o.until) : undefined, sejours_du: d10(o.valid_from) ?? undefined, sejours_au: d10(o.valid_to) ?? undefined,
+    etiquette: o.tag || undefined, categorie: o.cat, rubriques: x.rub, offre_speciale: !!x.special,
+    description: o.description, inclus: o.inclus, exclus: x.excl, services: x.services ?? [], photos: x.photos ?? [], image: o.img,
+    parcours: (x.courses ?? []).map(parseCourse), periodes: (x.periods ?? []).map((p: any) => ({ du: p.from, au: p.to, prix: p.price })),
+    chambres: (x.rooms ?? []).map((r: any) => ({ nom: r.name, surface_m2: r.size, vue: r.view, lits: r.beds, capacite: r.pax, description: r.desc, photo: r.photo, supplement: r.supp })),
+    carte_parcours: x.card ? { parcours: x.card.course, architecte: x.card.architect, ouverture: x.card.opened, par: x.card.par, longueur_m: x.card.length, trous: x.card.holes?.length, source: x.card.source } : "non renseignée (le site affiche un plan indicatif)",
+    gps: x.geo, lien_hotel: o.url, page_ancien_site: x.page,
+  };
+}
 const offerPatch = (a: any) => {
   const patch: any = {};
+  if (a.destination !== undefined) a = { ...a, destination: destOf(a.destination) };
+  if (a.prix !== undefined && !(a.prix > 0)) throw new Error("Le prix doit être positif.");
+  for (const k of ["sejours_du", "sejours_au", "jusqu_au"]) if (a[k]) dateArg(a[k], k);
+  if (a.prix === undefined && a.periodes?.length) a = { ...a, prix: Math.min(...a.periodes.map((p: any) => p.prix)) };
+  if (!a.image && a.photos?.length) a = { ...a, image: a.photos[0] };
   for (const [k, col] of [["nom", "name"], ["lieu", "place"], ["destination", "dest"], ["prix", "price"], ["nuits", "nights"], ["golf", "golf"], ["formule", "board"], ["inclus", "inclus"], ["description", "description"], ["lien_hotel", "url"], ["image", "img"], ["etiquette", "tag"], ["categorie", "cat"], ["sejours_du", "valid_from"], ["sejours_au", "valid_to"], ["jusqu_au", "until"], ["publiee", "published"]]) if (a[k] !== undefined) patch[col] = a[k];
   return patch;
 };
@@ -326,14 +448,16 @@ const TOOLS: Tool[] = [
   },
   {
     name: "rechercher", title: "Rechercher un client ou un voyage", annotations: RO,
-    description: "Cherche dans les clients (nom, email, ville) et les voyages (référence, hôtel, destination).",
+    description: "Cherche dans les clients (nom, email, ville), les voyages (référence, hôtel, destination) et les offres du site. Accents et majuscules indifférents.",
     inputSchema: S({ texte: str("Ce qu'il faut chercher, ex. « Martin », « Maurice », « AGE-27-0142 »") }, ["texte"]),
     run: async ({ texte }) => {
-      const s = `%${texte}%`;
-      const clients = await sql`select * from age_clients where (first||' '||last) ilike ${s} or email ilike ${s} or city ilike ${s} limit 10`;
-      const trips = await loadTrips(sql`id ilike ${s} or hotel ilike ${s} or dest ilike ${s} or client_id in (select id from age_clients where (first||' '||last) ilike ${s})`);
-      const cl = Object.fromEntries((await sql`select * from age_clients`).map((c: any) => [c.id, c]));
-      return { clients: clients.map((c: any) => `${c.first} ${c.last} · ${c.email} · ${c.city} (${c.id})`), voyages: trips.map((t: any) => summary(t, cl[t.clientId])) };
+      const n = nrm(need(texte, "le texte à chercher"));
+      const all = await sql`select * from age_clients`;
+      const cl = Object.fromEntries(all.map((c: any) => [c.id, c]));
+      const clients = all.filter((c: any) => nrm(`${c.first} ${c.last} ${c.last} ${c.first} ${c.email} ${c.city}`).includes(n)).slice(0, 10);
+      const trips = (await loadTrips()).filter((t: any) => nrm(`${t.id} ${t.hotel} ${t.dest} ${DN(t.dest)} ${cl[t.clientId]?.first} ${cl[t.clientId]?.last}`).includes(n));
+      const offers = (await sql`select * from age_offers`).filter((o: any) => nrm(`${o.id} ${o.name} ${o.place} ${o.dest} ${DN(o.dest)}`).includes(n)).slice(0, 10);
+      return { clients: clients.map((c: any) => `${c.first} ${c.last} · ${c.email} · ${c.city} (${c.id})`), voyages: trips.map((t: any) => summary(t, cl[t.clientId])), offres: offers.map((o: any) => `${o.name} · ${o.place} · dès ${eur(num(o.price) as number)} (${o.id})`) };
     },
   },
   {
@@ -378,6 +502,8 @@ const TOOLS: Tool[] = [
     description: "Crée une fiche client (il pourra ensuite activer son espace en ligne avec son email).",
     inputSchema: S({ prenom: str("Prénom (ou nom du club pour un groupe)"), nom: str("Nom"), email: str("Email"), telephone: str("Téléphone"), ville: str("Ville"), index: str("Index de golf"), groupe: { type: "boolean", description: "Club ou groupe" } }, ["prenom", "nom", "email"]),
     run: async (a) => {
+      const dup = (await sql`select first, last from age_clients where lower(email) = ${need(a.email, "l'email").trim().toLowerCase()}`)[0];
+      if (dup) throw new Error(`Un client existe déjà avec cet email : ${dup.first} ${dup.last}.`);
       const id = "c" + crypto.randomUUID().slice(0, 6);
       await sql`insert into age_clients ${sql({ id, first: a.prenom, last: a.nom, email: a.email.trim().toLowerCase(), phone: a.telephone ?? "", city: a.ville ?? "", idx: a.index ?? "", is_group: !!a.groupe })}`;
       await mail(null, id, "bienvenue");
@@ -395,15 +521,17 @@ const TOOLS: Tool[] = [
       for (const [k, col] of [["prenom", "first"], ["nom", "last"], ["email", "email"], ["telephone", "phone"], ["ville", "city"], ["index", "idx"], ["notes", "notes"]]) if (a[k] !== undefined) patch[col] = a[k];
       if (!Object.keys(patch).length) throw new Error("Rien à modifier.");
       await sql`update age_clients set ${sql(patch)} where id = ${c.id}`;
+      const ix = parseFloat(String(a.index ?? "").replace(",", "."));
+      if (a.index !== undefined && c.extra?.pf && !isNaN(ix)) { const p = pfOf(c); p.idx = ix; p.hist = [...(p.hist || []).filter((h: any) => h.d !== iso(today())), { d: iso(today()), v: ix }]; await patchExtra("age_clients", c.id, { pf: p }); }
       await log(`Claude a mis à jour la fiche de ${c.first} ${c.last}`, null);
       return { ok: true, client: clientOut({ ...c, ...patch }) };
     },
   },
   {
     name: "estimer_prix", title: "Estimer le prix d'un voyage", annotations: RO,
-    description: "Calcule un prix avec exactement la même grille que le site (sans rien enregistrer). Destinations : algarve, maurice, irlande, grece, normandie, maroc, garde. Donner une offre (id) ou une destination + hôtel + prix de base par golfeur.",
+    description: `Calcule un prix avec exactement la même grille que le site (sans rien enregistrer). Donner une offre (identifiant ou nom de l'hôtel, voir lister_offres) ou une destination + hôtel + prix de base par golfeur. Destinations : ${DEST_HELP()}.`,
     inputSchema: S({
-      offre: str("Identifiant d'offre (o1…o10) ; sinon destination + hotel + prix_base"), destination: str("algarve, maurice, irlande, grece, normandie, maroc ou garde"),
+      offre: str("Offre : identifiant ou nom de l'hôtel ; sinon destination + hotel + prix_base"), destination: str("Code ou nom de destination (voir la description)"),
       hotel: str("Nom de l'hôtel"), prix_base: { type: "number", description: "Prix 7 nuits par golfeur, en €" },
       nuits: int("Nombre de nuits"), parcours: int("Nombre de parcours"), golfeurs: int("Golfeurs"), accompagnants: int("Non-golfeurs"),
       standing: str("4 ou 5 étoiles", { enum: ["4", "5"] }), chambre: str("double ou single", { enum: ["double", "single"] }),
@@ -420,7 +548,7 @@ const TOOLS: Tool[] = [
     description: "Crée un dossier de voyage pour un client, calcule le devis avec la grille du site (ou avec des lignes entièrement sur mesure et une remise) et génère le programme jour par jour. Statut « devis » : le devis apparaît aussitôt dans l'espace client, prêt à signer.",
     inputSchema: S({
       client: str("Nom, email ou identifiant du client"), depart: str("Date de départ AAAA-MM-JJ"),
-      offre: str("Identifiant d'offre (o1…o10)"), destination: str("Sinon : algarve, maurice, irlande, grece, normandie, maroc ou garde"), hotel: str(""), prix_base: { type: "number" },
+      offre: str("Offre : identifiant ou nom de l'hôtel"), destination: str(`Sinon, destination : ${DEST_HELP()}`), hotel: str(""), prix_base: { type: "number" },
       nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""), standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }),
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
       statut: str("demande ou devis (par défaut devis)", { enum: ["demande", "devis"] }), conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
@@ -429,16 +557,20 @@ const TOOLS: Tool[] = [
     }, ["client", "depart"]),
     run: async (a) => {
       const c = await findClient(a.client);
+      dateArg(a.depart, "depart");
       const cfg = await cfgFrom(a);
       const id = await newTripId();
       const status = a.statut ?? "devis";
       const t = { id, clientId: c.id, ...cfg, start: a.depart, days: buildDays(cfg, a.depart), total: quote(cfg).total, status, advisor: a.conseiller ?? (["maurice", "garde"].includes(cfg.dest) ? "sophie" : "stephane"), created: new Date().toISOString(), signed: null, callback: null, notes: a.notes };
-      await sql`insert into age_trips ${sql({ id, client_id: c.id, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts), days: sql.json(t.days), total: t.total, status, advisor: t.advisor, notes: t.notes ?? null })}`;
+      let custom: any[] | null = null;
       if (a.lignes?.length || a.remise) {
         const lines: any[] = a.lignes?.length ? a.lignes.map((l: any) => [l.prestation, l.detail ?? "", l.quantite ?? 1, l.prix_unitaire]) : quote(t).lines.map((l: any) => [...l]);
         if (a.remise) { const sub = totalOf(lines); const m = a.remise.montant ?? Math.round(sub * (a.remise.pourcentage ?? 0) / 100); if (m) lines.push([a.remise.libelle ?? `Remise commerciale${a.remise.pourcentage ? ` (${a.remise.pourcentage} %)` : ""}`, "", 1, -Math.abs(m)]); }
-        await setLines(id, lines);
+        if (totalOf(lines) <= 0) throw new Error("Le total du devis serait nul ou négatif : vérifiez les lignes et la remise.");
+        custom = lines; t.total = totalOf(lines);
       }
+      await sql`insert into age_trips ${sql({ id, client_id: c.id, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts), days: sql.json(t.days), total: t.total, status, advisor: t.advisor, notes: t.notes ?? null })}`;
+      if (custom) await setLines(id, custom);
       if (status === "devis") await mail(id, c.id, "devis");
       await log(`Claude a créé le ${status === "devis" ? "devis" : "dossier"} ${id} pour ${c.first} ${c.last} : ${t.hotel}, ${eur(t.total)}`, id);
       return { ok: true, ...detail(await loadTrip(id), c) };
@@ -456,7 +588,9 @@ const TOOLS: Tool[] = [
     run: async (a) => {
       const t = await findTrip(a.voyage);
       const before = totalOf(linesOf(t));
-      if (a.depart) t.start = a.depart;
+      for (const k of ["golfeurs", "nuits", "parcours"]) if (a[k] !== undefined && !(a[k] >= 1)) throw new Error(`${k} doit être au moins 1.`);
+      if (a.depart) t.start = dateArg(a.depart, "depart");
+      if (a.nuits && !a.parcours && t.tours > a.nuits) t.tours = a.nuits;
       if (a.nuits) t.nights = a.nuits;
       if (a.parcours) t.tours = a.parcours;
       if (a.golfeurs) t.pax = { ...t.pax, g: a.golfeurs };
@@ -470,6 +604,7 @@ const TOOLS: Tool[] = [
       if (a.notes !== undefined) t.notes = a.notes;
       if (a.depart || a.nuits || a.parcours) t.days = buildDays(t, t.start);
       if (!t.invoiceLines) t.total = quote(t).total;
+      t.status = statusAfter(t);
       await saveTrip(t);
       const c = await clientById(t.clientId);
       const after = totalOf(linesOf(t));
@@ -500,7 +635,9 @@ const TOOLS: Tool[] = [
         lines = quote(t).lines;
         await sql`update age_trips set total = ${quote(t).total} where id = ${t.id}`;
       } else {
+        if (!a.ajouter?.length && !a.modifier?.length && !a.supprimer?.length && !a.remise) throw new Error("Rien à modifier : indiquez ajouter, modifier, supprimer, remise ou recalculer.");
         lines = linesOf(t).map((l: any) => [...l]);
+        for (const n of a.supprimer ?? []) if (!lines[n - 1]) throw new Error(`Ligne ${n} inexistante (la facture a ${lines.length} lignes).`);
         for (const m of a.modifier ?? []) {
           const l = lines[m.ligne - 1];
           if (!l) throw new Error(`Ligne ${m.ligne} inexistante (la facture a ${lines.length} lignes).`);
@@ -518,12 +655,16 @@ const TOOLS: Tool[] = [
           if (m) lines.push([a.remise.libelle ?? `Remise commerciale${a.remise.pourcentage ? ` (${a.remise.pourcentage} %)` : ""}`, "", 1, -Math.abs(m)]);
         }
         if (!lines.length) throw new Error("La facture ne peut pas être vide.");
+        if (totalOf(lines) <= 0) throw new Error("Le total serait nul ou négatif : vérifiez la remise.");
         await setLines(t.id, lines);
       }
       const after = totalOf(lines);
+      t.invoiceLines = lines;
+      const ns = statusAfter(t);
+      if (ns !== t.status) await sql`update age_trips set status = ${ns} where id = ${t.id}`;
       await log(`Claude a mis à jour la facture ${t.id} de ${c.first} ${c.last} : ${eur(before)} → ${eur(after)}`, t.id);
       if (a.prevenir_client !== false && after !== before) {
-        await sql`insert into age_messages (trip_id, "from", who, text) values (${t.id}, 'agence', ${t.advisor}, ${`Bonjour ${c.first}, votre facture a été mise à jour : nouveau total ${eur(after)}. Vous la retrouvez dans votre espace, rubrique Documents.`})`;
+        await sql`insert into age_messages (trip_id, "from", who, text) values (${t.id}, 'agence', ${signer(t)}, ${`Bonjour ${c.first}, votre facture a été mise à jour : nouveau total ${eur(after)}. Vous la retrouvez dans votre espace, rubrique Documents.`})`;
       }
       const t2 = await loadTrip(t.id);
       return { ok: true, avant: eur(before), apres: eur(after), ...detail(t2, c) };
@@ -542,7 +683,7 @@ const TOOLS: Tool[] = [
       await saveTrip(t);
       const mk: any = { devis: "devis", signe: "signe", termine: "avis" };
       if (mk[a.statut]) await mail(t.id, c.id, mk[a.statut]);
-      await log(`Claude : ${t.id} passe de « ${SL[old] ?? old} » à « ${SL[a.statut] ?? "Annulé"} »`, t.id);
+      await log(`Claude : ${t.id} passe de « ${SL[old] ?? old} » à « ${SL[a.statut] ?? a.statut} »`, t.id);
       return { ok: true, ...summary(t, c) };
     },
   },
@@ -553,26 +694,30 @@ const TOOLS: Tool[] = [
     run: async (a) => {
       const t = await findTrip(a.voyage);
       const c = await clientById(t.clientId);
-      const total = totalOf(linesOf(t));
-      const amount = a.montant ?? (a.type === "acompte" ? Math.max(0, payPlan(t).deposit - paidOf(t)) || payPlan(t).deposit : total - paidOf(t));
-      if (amount <= 0) throw new Error("Rien à encaisser : le voyage est déjà soldé.");
+      const total = totalOf(linesOf(t)), deja = paidOf(t), reste = total - deja;
+      if (a.montant !== undefined && !(a.montant > 0)) throw new Error("Le montant doit être positif.");
+      if (reste <= 0) throw new Error(`Rien à encaisser : le voyage ${t.id} est déjà soldé (${eur(total)} réglés).`);
+      if (a.type === "acompte" && a.montant === undefined && t.payments.some((p: any) => p.kind === "acompte")) throw new Error(`L'acompte de ${t.id} est déjà réglé (${eur(t.payments.find((p: any) => p.kind === "acompte").amount)}). Reste à régler : ${eur(reste)}. Pour le solde, utilisez type « solde ».`);
+      const amount = a.montant ?? (a.type === "acompte" ? Math.min(reste, payPlan(t).deposit) : reste);
+      if (amount > reste) throw new Error(`Le montant (${eur(amount)}) dépasse le reste à régler (${eur(reste)}).`);
       await sql`insert into age_payments ${sql({ id: "p" + crypto.randomUUID().slice(0, 6), trip_id: t.id, kind: a.type, amount, method: a.moyen ?? "Virement" })}`;
       const paid = paidOf(t) + amount;
       const status = paid >= total ? "solde" : a.type === "acompte" && ["demande", "devis", "signe"].includes(t.status) ? "acompte" : t.status;
       if (status !== t.status) await sql`update age_trips set status = ${status} where id = ${t.id}`;
       if (a.type !== "autre") await mail(t.id, c.id, a.type);
       if (status === "solde") await mail(t.id, c.id, "carnet");
-      await log(`Paiement enregistré par Claude : ${a.type} de ${eur(amount)}, ${c.first} ${c.last}`, t.id, "paiement");
+      await log(`Claude a enregistré un paiement : ${a.type} de ${eur(amount)}, ${c.first} ${c.last}`, t.id, "paiement");
       return { ok: true, encaisse: eur(amount), total: eur(total), deja_regle: eur(paid), reste: eur(total - paid), statut: SL[status] };
     },
   },
   {
     name: "envoyer_message", title: "Écrire au client dans son espace", annotations: RW,
     description: "Publie un message de l'agence dans le fil de discussion du voyage, visible tout de suite dans l'espace client.",
-    inputSchema: S({ voyage: str("Référence ou nom du client"), texte: str("Le message, tel qu'il sera lu par le client"), de: str("Conseiller qui signe : stephane, sophie, christie ou steve") }, ["voyage", "texte"]),
+    inputSchema: S({ voyage: str("Référence ou nom du client"), texte: str("Le message, tel qu'il sera lu par le client"), de: str("Membre de l'équipe qui signe (par défaut la personne connectée)") }, ["voyage", "texte"]),
     run: async (a) => {
       const t = await findTrip(a.voyage);
-      const who = (a.de ?? t.advisor).toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      await team();
+      const who = signer(t, a.de);
       await sql`insert into age_messages (trip_id, "from", who, text) values (${t.id}, 'agence', ${who}, ${a.texte})`;
       if (t.callback) await sql`update age_trips set callback = null where id = ${t.id}`;
       await log(`Claude a écrit au client du voyage ${t.id}`, t.id, "message");
@@ -588,8 +733,9 @@ const TOOLS: Tool[] = [
       const c = await clientById(t.clientId);
       const reste = totalOf(linesOf(t)) - paidOf(t);
       if (reste <= 0) throw new Error("Ce voyage est déjà soldé.");
+      if (["demande", "devis", "annule", "termine"].includes(t.status)) throw new Error(`Le voyage ${t.id} est au statut « ${SL[t.status]} » : pas de solde à relancer.${t.status === "devis" ? " Le devis n'est pas encore signé." : ""}`);
       await mail(t.id, c.id, "relance");
-      await log(`Relance du solde envoyée par Claude pour ${t.id} (${eur(reste)})`, t.id, "email");
+      await log(`Claude a relancé le solde de ${t.id} (${eur(reste)})`, t.id, "email");
       return { ok: true, client: `${c.first} ${c.last}`, email: c.email, reste: eur(reste), echeance: fmtD(dueOf(t)) };
     },
   },
@@ -679,6 +825,61 @@ const TOOLS: Tool[] = [
     },
   },
   {
+    name: "voir_offre", title: "Fiche complète d'un hôtel / d'une offre", annotations: RO,
+    description: "Toute la fiche d'un hôtel telle que le site l'affiche : description, inclus et exclus, services, photos, parcours proches, tarifs par période, chambres, carte du parcours trou par trou, GPS. À lire avant de la modifier avec publier_offre ou carte_parcours.",
+    inputSchema: S({ offre: str("Identifiant ou nom de l'hôtel") }, ["offre"]),
+    run: async (a) => offerFull(await findOffer(a.offre)),
+  },
+  {
+    name: "carte_parcours", title: "Carte du parcours trou par trou", annotations: RW,
+    description: "Enregistre la vraie carte de score du parcours principal d'un hôtel : par, longueur et description de chaque trou (et handicap si connu). Le site remplace alors son plan indicatif par ces données : la fiche hôtel affiche les vrais pars, distances et commentaires, sans toucher au design. Cherche les informations sur le site officiel du golf (carte de score, « hole by hole ») et cite la source. supprimer: true revient au plan indicatif.",
+    inputSchema: S({
+      offre: str("Identifiant ou nom de l'hôtel"), parcours: str("Nom du parcours décrit"), architecte: str(""), ouverture: int("Année d'ouverture"),
+      trous: { type: "array", description: "Les trous dans l'ordre (9 ou 18)", items: S({ n: int("Numéro"), par: int("3, 4 ou 5"), longueur_m: int("Depuis les départs habituels (jaunes / blancs), en mètres"), handicap: int("Difficulté 1 à 18"), description: str("Une ou deux phrases sur la stratégie du trou") }, ["n", "par", "longueur_m"]) },
+      source: str("Adresse où les données ont été trouvées"), supprimer: { type: "boolean" },
+    }, ["offre"]),
+    run: async (a) => {
+      const o = await findOffer(a.offre);
+      if (a.supprimer) {
+        await sql`update age_offers set extra = coalesce(extra, '{}'::jsonb) - 'card' where id = ${o.id}`;
+        await log(`Claude a retiré la carte du parcours de ${o.name} (retour au plan indicatif)`, null, "offre");
+        return { ok: true, offre: o.name, carte: "supprimée" };
+      }
+      const H = a.trous ?? [];
+      if (![9, 18].includes(H.length)) throw new Error(`Il faut 9 ou 18 trous (reçu ${H.length}).`);
+      H.forEach((h: any, i: number) => { if (h.n !== i + 1) throw new Error(`Les trous doivent être numérotés de 1 à ${H.length} dans l'ordre (trou ${i + 1} reçu comme ${h.n}).`); if (![3, 4, 5, 6].includes(h.par)) throw new Error(`Trou ${h.n} : par ${h.par} invalide.`); if (!(h.longueur_m > 50 && h.longueur_m < 700)) throw new Error(`Trou ${h.n} : longueur ${h.longueur_m} m invraisemblable.`); });
+      const card = { course: a.parcours ?? (o.extra?.courses?.[0] ? parseCourse(o.extra.courses[0]).nom : o.name), architect: a.architecte ?? "", opened: a.ouverture ?? null, par: H.reduce((s: number, h: any) => s + h.par, 0), length: H.reduce((s: number, h: any) => s + h.longueur_m, 0), holes: H.map((h: any) => ({ n: h.n, par: h.par, m: h.longueur_m, hcp: h.handicap ?? null, desc: h.description ?? "" })), source: a.source ?? "", updated: new Date().toISOString() };
+      await sql`update age_offers set extra = coalesce(extra, '{}'::jsonb) || ${sql.json({ card })} where id = ${o.id}`;
+      await log(`Claude a enregistré la carte du parcours ${card.course} (${o.name}) : par ${card.par}, ${card.length} m`, null, "offre");
+      return { ok: true, offre: o.name, parcours: card.course, par: card.par, longueur: `${card.length} m`, trous: H.length };
+    },
+  },
+  {
+    name: "textes_site", title: "Textes du site", annotations: RW,
+    description: "Lit ou modifie les textes du site public (titres, accroches, bandeaux, sections de la page d'accueil, FAQ, coordonnées…) sans toucher au code ni au design. Sans cle : liste les textes modifiables avec leur valeur actuelle. Avec cle et valeur : remplace ce texte (valeur null ou retablir: true pour revenir au texte d'origine). Le site change aussitôt.",
+    inputSchema: S({ cle: str("Clé du texte, ex. accueil.titre (voir la liste sans cle)"), valeur: { description: "Nouveau texte (ou liste / objet pour les blocs structurés)" }, retablir: { type: "boolean", description: "Revenir au texte d'origine" }, chercher: str("Filtrer la liste par mot") }),
+    run: async (a) => {
+      const rows = await sql`select key, value, who, updated_at from age_content`;
+      const cur = Object.fromEntries(rows.map((r: any) => [r.key, r]));
+      const DEF: Record<string, any> = (core as any).TEXTS ?? {};
+      if (!a.cle) {
+        const keys = [...new Set([...Object.keys(DEF), ...Object.keys(cur)])].sort();
+        const q = a.chercher ? nrm(a.chercher) : "";
+        return keys.filter((k) => !q || nrm(`${k} ${JSON.stringify(cur[k]?.value ?? DEF[k])}`).includes(q)).map((k) => ({ cle: k, valeur: cur[k]?.value ?? DEF[k], modifie: !!cur[k], par: cur[k]?.who ?? undefined }));
+      }
+      if (Object.keys(DEF).length && !(a.cle in DEF) && !(a.cle in cur)) throw new Error(`Clé « ${a.cle} » inconnue. Appelez textes_site sans cle pour voir la liste.`);
+      if (a.retablir || a.valeur === null) {
+        await sql`delete from age_content where key = ${a.cle}`;
+        await log(`Claude a rétabli le texte d'origine « ${a.cle} »`, null, "site");
+        return { ok: true, cle: a.cle, valeur: DEF[a.cle] ?? null };
+      }
+      if (a.valeur === undefined) return { cle: a.cle, valeur: cur[a.cle]?.value ?? DEF[a.cle], modifie: !!cur[a.cle] };
+      await sql`insert into age_content (key, value, who) values (${a.cle}, ${sql.json(a.valeur)}, ${me().who}) on conflict (key) do update set value = excluded.value, who = excluded.who, updated_at = now()`;
+      await log(`Claude a modifié le texte du site « ${a.cle} »`, null, "site");
+      return { ok: true, cle: a.cle, avant: cur[a.cle]?.value ?? DEF[a.cle], apres: a.valeur };
+    },
+  },
+  {
     name: "lister_offres", title: "Lister les offres", annotations: RO,
     description: "Les offres spéciales publiées sur le site, avec leur prix et leur date d'expiration (y compris les expirées).",
     inputSchema: S({ expirees_seulement: { type: "boolean" } }),
@@ -690,32 +891,36 @@ const TOOLS: Tool[] = [
   },
   {
     name: "publier_offre", title: "Modifier ou créer une offre", annotations: RW,
-    description: "Met à jour une offre du site (prix, nuits, dates, lien de l'hôtel, description, inclus, étiquette, publication) ou en crée une nouvelle si l'id n'existe pas. Le site public et le Studio changent aussitôt. publiee=false retire l'offre du site.",
+    description: "Met à jour la fiche complète d'un hôtel / d'une offre du site, ou la crée si l'id n'existe pas : prix, nuits, dates, description, inclus et exclus, étoiles, services, photos, parcours proches, tarifs par période, types de chambres, coordonnées GPS, étiquette, publication. id accepte aussi le nom de l'hôtel pour une offre existante. Les listes remplacent la liste existante : lire d'abord voir_offre. Le site public et le Studio changent aussitôt. publiee=false retire l'offre du site.",
     inputSchema: S(OFFER_PROPS, ["id"]),
     run: async (a) => {
-      const patch = offerPatch(a);
-      const ex = await sql`select * from age_offers where id = ${a.id}`;
+      const patch = offerPatch(a), extra = offerExtra(a);
+      let ex = await sql`select * from age_offers where id = ${a.id}`;
+      if (!ex.length && !a.destination) ex = [await findOffer(a.id)];
       if (ex.length) {
-        if (!Object.keys(patch).length) throw new Error("Rien à modifier.");
-        await sql`update age_offers set ${sql(patch)} where id = ${a.id}`;
+        a = { ...a, id: ex[0].id };
+        if (!Object.keys(patch).length && !Object.keys(extra).length) throw new Error("Rien à modifier.");
+        if (Object.keys(patch).length) await sql`update age_offers set ${sql(patch)} where id = ${a.id}`;
+        if (Object.keys(extra).length) await sql`update age_offers set extra = coalesce(extra, '{}'::jsonb) || ${sql.json(extra)} where id = ${a.id}`;
         await log(`Claude a mis à jour l'offre ${ex[0].name}`, null, "offre");
       } else {
         if (!patch.name || !patch.dest || !patch.price) throw new Error("Pour créer une offre : nom, destination et prix sont nécessaires.");
-        await sql`insert into age_offers ${sql({ id: a.id, place: DN(patch.dest), nights: 7, img: DEST[patch.dest]?.img ?? "hero", published: true, ...patch })}`;
+        await sql`insert into age_offers ${sql({ id: a.id, place: DN(patch.dest), nights: 7, img: DEST[patch.dest]?.img ?? "hero", published: true, ...patch, extra: sql.json(extra) })}`;
         await log(`Claude a publié une nouvelle offre : ${patch.name}`, null, "offre");
       }
-      return { ok: true, offre: offerOut((await sql`select * from age_offers where id = ${a.id}`)[0]) };
+      return { ok: true, offre: offerFull((await sql`select * from age_offers where id = ${a.id}`)[0]) };
     },
   },
   {
     name: "modifier_prix", title: "Modifier le prix d'une offre", annotations: RW,
-    description: "Change le prix (et si besoin la date de fin) d'une offre du site. Le site public change aussitôt.",
-    inputSchema: S({ offre: str("Identifiant (o1…) ou nom de l'hôtel"), prix: { type: "number", description: "Nouveau prix à partir de, par golfeur" }, jusqu_au: str("Nouvelle date de fin AAAA-MM-JJ") }, ["offre", "prix"]),
+    description: "Change le prix « à partir de » (et si besoin la date de fin) d'une offre du site ; le tableau des périodes et tarifs suit. Le site public change aussitôt.",
+    inputSchema: S({ offre: str("Identifiant ou nom de l'hôtel"), prix: { type: "number", description: "Nouveau prix à partir de, par golfeur" }, jusqu_au: str("Nouvelle date de fin AAAA-MM-JJ") }, ["offre", "prix"]),
     run: async (a) => {
-      const o = (await sql`select * from age_offers where id = ${a.offre} or name ilike ${"%" + a.offre + "%"} limit 2`);
-      if (o.length !== 1) throw new Error(o.length ? "Plusieurs offres correspondent, donnez l'identifiant." : `Offre « ${a.offre} » introuvable.`);
+      const o = [await findOffer(a.offre)];
+      if (!(a.prix > 0)) throw new Error("Le prix doit être positif.");
       const before = num(o[0].price) as number;
-      await sql`update age_offers set ${sql(a.jusqu_au ? { price: a.prix, until: a.jusqu_au } : { price: a.prix })} where id = ${o[0].id}`;
+      const periods = (o[0].extra?.periods ?? []).map((p: any) => (Number(p.price) === before ? { ...p, price: a.prix } : p));
+      await sql`update age_offers set ${sql(a.jusqu_au ? { price: a.prix, until: dateArg(a.jusqu_au, "jusqu_au") } : { price: a.prix })}, extra = coalesce(extra, '{}'::jsonb) || ${sql.json({ periods })} where id = ${o[0].id}`;
       await log(`Claude a changé le prix de ${o[0].name} : ${eur(before)} → ${eur(a.prix)}`, null, "offre");
       return { ok: true, offre: o[0].name, avant: eur(before), apres: eur(a.prix), jusqu_au: a.jusqu_au ? fmtD(a.jusqu_au) : undefined };
     },
@@ -730,17 +935,18 @@ const TOOLS: Tool[] = [
     run: async (a) => {
       const done: string[] = [], created: string[] = [], seen = new Set<string>();
       for (const o of a.offres) {
-        const patch = offerPatch(o);
+        const patch = offerPatch(o), extra = offerExtra(o);
         let ex = o.id ? (await sql`select * from age_offers where id = ${o.id}`)[0] : null;
-        if (!ex && o.nom) ex = (await sql`select * from age_offers where lower(name) = ${String(o.nom).toLowerCase()}`)[0];
+        if (!ex && o.nom) ex = (await sql`select * from age_offers`).find((x: any) => nrm(x.name) === nrm(o.nom));
         if (ex) {
           if (Object.keys(patch).length) await sql`update age_offers set ${sql(patch)} where id = ${ex.id}`;
+          if (Object.keys(extra).length) await sql`update age_offers set extra = coalesce(extra, '{}'::jsonb) || ${sql.json(extra)} where id = ${ex.id}`;
           done.push(ex.name); seen.add(ex.id);
         } else {
           if (!patch.name || !patch.dest || !patch.price) throw new Error(`Offre « ${o.nom ?? o.id} » : nom, destination et prix sont nécessaires pour la créer.`);
           const n = await sql`select coalesce(max((regexp_match(id, '^o(\\d+)$'))[1]::int), 0) + 1 as n from age_offers`;
           const id = o.id ?? `o${n[0].n}`;
-          await sql`insert into age_offers ${sql({ id, place: DN(patch.dest), nights: 7, img: DEST[patch.dest]?.img ?? "hero", published: true, ...patch })}`;
+          await sql`insert into age_offers ${sql({ id, place: DN(patch.dest), nights: 7, img: DEST[patch.dest]?.img ?? "hero", published: true, ...patch, extra: sql.json(extra) })}`;
           created.push(patch.name); seen.add(id);
         }
       }
@@ -793,8 +999,9 @@ const TOOLS: Tool[] = [
       const out = [];
       for (const t of pick) {
         const acts = await sql`select * from age_activity where who = ${t.id} and at >= ${since} order by at desc limit 15`;
+        const cnt = (await sql`select count(*)::int as n from age_activity where who = ${t.id} and at >= ${since}`)[0].n;
         const mine = trips.filter((x: any) => x.advisor === t.id);
-        out.push({ nom: t.n, role: t.r, dossiers_en_cours: mine.map((x: any) => `${x.id} · ${x.hotel} · ${SL[x.status]}`), actions: acts.length, dernieres_actions: acts.map(actLine) });
+        out.push({ nom: t.n, role: t.r, dossiers_en_cours: mine.map((x: any) => `${x.id} · ${x.hotel} · ${SL[x.status]}`), actions: cnt, dernieres_actions: acts.map(actLine) });
       }
       const me_ = me();
       return { connecte_en_tant_que: me_.n, equipe: out };
@@ -803,18 +1010,19 @@ const TOOLS: Tool[] = [
   {
     name: "inviter_membre", title: "Ajouter un membre de l'équipe", annotations: RW,
     description: "Ajoute une personne à l'équipe d'A Golfing Experience (ou lui donne une nouvelle adresse si elle existe déjà) et renvoie son adresse personnelle de connecteur Claude, avec la marche à suivre pour la connecter. Ses actions via Claude seront signées à son nom.",
-    inputSchema: S({ prenom: str("Prénom affiché"), role: str("Rôle, ex. Réservations"), identifiant: str("Identifiant court (par défaut le prénom sans accents)"), nouvelle_adresse: { type: "boolean", description: "Pour un membre existant : remplacer son adresse (l'ancienne cesse de fonctionner)" } }, ["prenom"]),
+    inputSchema: S({ prenom: str("Prénom affiché"), role: str("Rôle, ex. Réservations"), identifiant: str("Identifiant court (par défaut le prénom sans accents)"), nouvelle_adresse: { type: "boolean", description: "Pour un membre existant : remplacer son adresse (l'ancienne cesse de fonctionner)" }, confirmer: { type: "boolean", description: "Obligatoire pour renouveler l'adresse d'une autre personne" } }, ["prenom"]),
     run: async (a) => {
       const id = norm(a.identifiant ?? a.prenom).replace(/[^a-z0-9]+/g, "-");
       const ex = (await sql`select * from age_team where id = ${id}`)[0];
       if (ex && !a.nouvelle_adresse) throw new Error(`${ex.n} fait déjà partie de l'équipe. Pour lui donner une nouvelle adresse, mettre nouvelle_adresse à true.`);
+      if (ex && me().who !== id && a.confirmer !== true) throw new Error(`Attention : renouveler l'adresse de ${ex.n} coupe immédiatement son connecteur Claude actuel. Demandez confirmation, puis rappelez avec confirmer: true.`);
       const bytes = crypto.getRandomValues(new Uint8Array(18));
       const key = `age_mcp_${id.slice(0, 3)}_${btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, (c) => ({ "+": "-", "/": "_", "=": "" } as any)[c])}`;
       if (ex) await sql`update age_team set mcp_key = ${key} where id = ${id}`;
       else await sql`insert into age_team ${sql({ id, n: a.prenom, r: a.role ?? null, c: "#1652a8", mcp_key: key, pos: 10 })}`;
       teamAt = 0;
       await log(`Claude a ${ex ? "renouvelé l'accès de" : "ajouté à l'équipe"} ${a.prenom}`, null, "equipe");
-      const urlMcp = `${CFG.mcp_base}?key=${key}`;
+      const urlMcp = `${CFG.mcp_base || `${Deno.env.get("SUPABASE_URL") ?? ""}/functions/v1/agolfing-mcp/mcp`}?key=${key}`;
       return {
         ok: true, membre: a.prenom, adresse_connecteur: urlMcp,
         marche_a_suivre: [
@@ -854,12 +1062,11 @@ const TOOLS: Tool[] = [
 
 async function cfgFrom(a: any) {
   let o: any = null;
-  if (a.offre) {
-    o = (await sql`select * from age_offers where id = ${a.offre}`)[0];
-    if (!o) throw new Error(`Offre ${a.offre} introuvable.`);
-  }
-  const dest = o?.dest ?? a.destination;
-  if (!dest || !DEST[dest]) throw new Error("Indiquez une offre (o1…o10) ou une destination parmi : " + Object.keys(DEST).join(", "));
+  if (a.offre) o = await findOffer(a.offre);
+  const dest = o?.dest ?? destOf(a.destination);
+  if (!dest || !DEST[dest]) throw new Error("Indiquez une offre (identifiant ou nom de l'hôtel) ou une destination parmi : " + DEST_HELP());
+  for (const k of ["golfeurs", "nuits", "parcours"]) if (a[k] !== undefined && !(a[k] >= 1)) throw new Error(`${k} doit être au moins 1.`);
+  if (a.accompagnants !== undefined && a.accompagnants < 0) throw new Error("accompagnants ne peut pas être négatif.");
   const price = o ? num(o.price) as number : a.prix_base ?? (a.lignes?.length ? 0 : undefined);
   if (price === undefined) throw new Error("Prix de base par golfeur manquant (prix_base).");
   const nights = a.nuits ?? o?.nights ?? 7;
@@ -942,6 +1149,10 @@ async function siteSync(body: any) {
     const dup = await sql`select 1 from age_activity where at = ${a.at} and text = ${a.text} limit 1`;
     if (!dup.length) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
   }
+  for (const [k, v] of Object.entries(up.content ?? {})) {
+    if (v === null) await sql`delete from age_content where key = ${k}`;
+    else await sql`insert into age_content (key, value, who) values (${k}, ${sql.json(v)}, ${up.who ?? null}) on conflict (key) do update set value = excluded.value, who = excluded.who, updated_at = now()`;
+  }
   if (up.reset) await reseed();
   return { ok: true };
 }
@@ -955,6 +1166,8 @@ Tu travailles pour l'équipe (Stéphane, Sophie, Christie, Steve) ; chaque perso
 - Les montants sont en euros TTC (TVA sur la marge). Par défaut acompte 30 % à la signature, solde 30 jours avant le départ ; conditions_paiement les adapte voyage par voyage, envoyer_lien_paiement envoie un lien (démonstration, aucun paiement réel).
 - Le profil de jeu d'un client (index, préférences de parcours, chambre, régime, vols…) se lit et se modifie avec profil_joueur : sers-t'en pour personnaliser un devis.
 - Pour les offres d'un site partenaire : lis la page, puis importer_offres (ou publier_offre pour une seule).
+- Tout le contenu du site se modifie ici, sans code : fiches hôtel complètes (voir_offre puis publier_offre : photos, services, chambres, parcours proches, tarifs par période, GPS), carte du parcours trou par trou (carte_parcours, à partir de la carte de score officielle, en citant la source) et textes du site (textes_site). Les listes envoyées remplacent les listes existantes : lis toujours la fiche avant.
+- Si un nom de client correspond à plusieurs voyages, l'outil liste les références : choisis la bonne ou demande, et n'agis jamais sur un voyage au hasard.
 - Pour montrer une facture : voir_facture, et donne le lien de téléchargement.
 - Réponds en français, de façon concise, et récapitule ce qui a changé (avant → après).`;
 

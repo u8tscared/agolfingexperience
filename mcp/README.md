@@ -16,8 +16,8 @@ claude.ai → Paramètres → Connecteurs → Ajouter un connecteur personnalis�
 
 ## Outils (24)
 
-Lecture : `tableau_de_bord`, `rechercher`, `lister_reservations`, `voir_voyage`, `voir_facture` (avec lien PDF), `voir_client`, `estimer_prix`, `lister_offres`, `equipe`, `activite_recente`.
-Écriture : `creer_devis`, `modifier_voyage`, `modifier_facture`, `changer_statut`, `enregistrer_paiement`, `envoyer_message`, `relancer_solde`, `conditions_paiement` (acompte et échéances sur mesure), `envoyer_lien_paiement` (démonstration), `profil_joueur` (profil de jeu du client), `creer_client`, `modifier_client`, `publier_offre`, `importer_offres` (offres en lot, par exemple lues sur un site partenaire), `modifier_prix`, `inviter_membre`, `reinitialiser_demo`.
+Lecture : `tableau_de_bord`, `rechercher`, `lister_reservations`, `voir_voyage`, `voir_facture` (avec lien PDF), `voir_client`, `estimer_prix`, `lister_offres`, `voir_offre` (fiche hôtel complète), `equipe`, `activite_recente`.
+Écriture : `creer_devis`, `modifier_voyage`, `modifier_facture`, `changer_statut`, `enregistrer_paiement`, `envoyer_message`, `relancer_solde`, `conditions_paiement` (acompte et échéances sur mesure), `envoyer_lien_paiement` (démonstration), `profil_joueur` (profil de jeu du client), `creer_client`, `modifier_client`, `publier_offre`, `importer_offres` (offres en lot, par exemple lues sur un site partenaire), `carte_parcours` (vraie carte des 18 trous), `textes_site` (textes du site), `modifier_prix`, `inviter_membre`, `reinitialiser_demo`.
 
 ## Équipe
 

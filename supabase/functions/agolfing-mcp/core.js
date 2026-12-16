@@ -182,4 +182,5 @@ function seed(){
   return{v:2,offers:OFFERS.map(o=>({...o,published:true})),clients,trips,emails,activity,session:null,seq:157,claude:true};
 }
 
-export { DEST, OFFERS, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, today, eur, fmtD, uid };
+const TEXTS={};
+export { TEXTS, DEST, OFFERS, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, today, eur, fmtD, uid };
