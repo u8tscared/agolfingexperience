@@ -282,7 +282,21 @@ const signer = (t: any, de?: string) => {
 async function mail(tripId: string | null, clientId: string, kind: string) {
   await sql`insert into age_emails (id, trip_id, client_id, kind) values (${"e" + crypto.randomUUID().slice(0, 8)}, ${tripId}, ${clientId}, ${kind})`;
 }
+// comme AGE.fixIns du site : une ligne « Assurance … N % » suit le total des autres lignes
+function fixIns(L: any[]) {
+  const isPct = (x: any) => /^Assurance/i.test(String(x[0] || "")) && /\d\s*%/.test(String(x[1] || ""));
+  const sum = (a: any[]) => a.reduce((s, l) => s + (+l[2] || 0) * (+l[3] || 0), 0);
+  L.forEach((l, i) => {
+    if (!isPct(l)) return;
+    const m = String(l[1]).match(/(\d+(?:[.,]\d+)?)\s*%/);
+    if (!m) return;
+    const base = sum(L.filter((x, j) => j !== i && !isPct(x)));
+    l[2] = 1; l[3] = Math.max(0, Math.round(base * parseFloat(m[1].replace(",", ".")) / 100));
+  });
+  return L;
+}
 async function setLines(tripId: string, lines: any[]) {
+  fixIns(lines);
   await sql.begin(async (tx: any) => {
     await tx`delete from age_trip_lines where trip_id = ${tripId}`;
     if (lines.length) await tx`insert into age_trip_lines ${tx(lines.map((l, i) => ({ trip_id: tripId, pos: i + 1, label: String(l[0]), detail: String(l[1] ?? ""), qty: Number(l[2]), unit: Number(l[3]) })))}`;
@@ -721,13 +735,16 @@ const TOOLS: Tool[] = [
       if (a.type === "acompte" && a.montant === undefined && t.payments.some((p: any) => p.kind === "acompte")) throw new Error(`L'acompte de ${t.id} est déjà réglé (${eur(t.payments.find((p: any) => p.kind === "acompte").amount)}). Reste à régler : ${eur(reste)}. Pour le solde, utilisez type « solde ».`);
       const amount = a.montant ?? (a.type === "acompte" ? Math.min(reste, payPlan(t).deposit) : reste);
       if (amount > reste) throw new Error(`Le montant (${eur(amount)}) dépasse le reste à régler (${eur(reste)}).`);
-      await sql`insert into age_payments ${sql({ id: "p" + crypto.randomUUID().slice(0, 6), trip_id: t.id, kind: a.type, amount, method: a.moyen ?? "Virement" })}`;
+      // comme AGE.pay du site : un « solde » partiel sans acompte existant compte comme acompte
+      const firstDep = !t.payments.some((p: any) => p.kind === "acompte");
+      const kind = a.type === "solde" && amount < reste && firstDep ? "acompte" : a.type;
+      await sql`insert into age_payments ${sql({ id: "p" + crypto.randomUUID().slice(0, 6), trip_id: t.id, kind, amount, method: a.moyen ?? "Virement" })}`;
       const paid = paidOf(t) + amount;
-      const status = paid >= total ? "solde" : a.type === "acompte" && ["demande", "devis", "signe"].includes(t.status) ? "acompte" : t.status;
+      const status = paid >= total ? "solde" : ["demande", "devis", "signe", "solde"].includes(t.status) ? "acompte" : t.status;
       if (status !== t.status) await sql`update age_trips set status = ${status} where id = ${t.id}`;
-      if (a.type !== "autre") await mail(t.id, c.id, a.type);
-      if (status === "solde") await mail(t.id, c.id, "carnet");
-      await log(`Claude a enregistré un paiement : ${a.type} de ${eur(amount)}, ${c.first} ${c.last}`, t.id, "paiement");
+      if (kind === "acompte" && firstDep) await mail(t.id, c.id, "acompte");
+      if (paid >= total) { await mail(t.id, c.id, "solde"); await mail(t.id, c.id, "carnet"); }
+      await log(`Claude a enregistré un paiement : ${kind} de ${eur(amount)}, ${c.first} ${c.last}`, t.id, "paiement");
       return { ok: true, encaisse: eur(amount), total: eur(total), deja_regle: eur(paid), reste: eur(total - paid), statut: SL[status] };
     },
   },
@@ -747,14 +764,18 @@ const TOOLS: Tool[] = [
   },
   {
     name: "relancer_solde", title: "Relancer le solde", annotations: RW,
-    description: "Envoie au client l'email de rappel du solde (avec lien de paiement en un clic) et le note dans le dossier.",
+    description: "Envoie au client l'email de rappel du solde (avec lien de paiement en un clic) et le note dans le dossier. Si le devis est signé mais l'acompte pas encore réglé, c'est l'acompte qui est relancé.",
     inputSchema: S({ voyage: str("Référence ou nom du client") }, ["voyage"]),
     run: async (a) => {
       const t = await findTrip(a.voyage);
       const c = await clientById(t.clientId);
       const reste = totalOf(linesOf(t)) - paidOf(t);
       if (reste <= 0) throw new Error("Ce voyage est déjà soldé.");
-      if (t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")) throw new Error(`L'acompte de ${t.id} (${eur(payPlan(t).deposit)}) n'est pas encore réglé : c'est lui qu'il faut demander, par exemple avec envoyer_lien_paiement (type acompte).`);
+      if (t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")) {
+        await mail(t.id, c.id, "relance_acompte");
+        await log(`Claude a relancé l'acompte de ${t.id} (${eur(payPlan(t).deposit)})`, t.id, "email");
+        return { ok: true, relance: "acompte", client: `${c.first} ${c.last}`, email: c.email, acompte: eur(payPlan(t).deposit), note: "L'acompte n'étant pas réglé, c'est lui qui a été relancé." };
+      }
       if (["demande", "devis", "annule", "termine"].includes(t.status)) throw new Error(`Le voyage ${t.id} est au statut « ${SL[t.status]} » : pas de solde à relancer.${t.status === "devis" ? " Le devis n'est pas encore signé." : ""}`);
       await mail(t.id, c.id, "relance");
       await log(`Claude a relancé le solde de ${t.id} (${eur(reste)})`, t.id, "email");
