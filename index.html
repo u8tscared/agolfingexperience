@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Taviraj:ital,wght@0,300;0,400;0,500;1,200;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/hero.webp">
-<link rel="stylesheet" href="assets/site.css?v=1612h">
-<link rel="stylesheet" href="assets/site-app.css?v=1612h">
+<link rel="stylesheet" href="assets/site.css?v=1612j">
+<link rel="stylesheet" href="assets/site-app.css?v=1612j">
 </head>
 <body class="nojs">
 <div id="ld" aria-hidden="true"><div class="sw"><div class="swm" id="ld-sw"></div><svg viewBox="0 0 600 420"><path id="swp" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path id="swt" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 7" stroke-linecap="round"/><circle id="swb" r="6" fill="#fff"/></svg><img src="img/logo-w.png" alt=""><p>Voyages de golf sur mesure</p></div></div>
@@ -67,16 +67,16 @@
   <div class="hm"><img src="img/hero.webp" alt="Parcours de golf au coucher du soleil, palmiers et ciel rose" fetchpriority="high"></div>
   <div class="hc"><div class="in">
     <div>
-      <p class="eyebrow">Agence 100 % golf · depuis 30 ans</p>
-      <h1><span class="ln"><span>Votre voyage <span style="white-space:nowrap">de golf,</span></span></span><span class="ln"><span><em>dessiné pour vous.</em></span></span></h1>
+      <p class="eyebrow" data-tx="accueil.surtitre">Agence 100 % golf · depuis 30 ans</p>
+      <h1 data-tx="accueil.titre"><span class="ln"><span>Votre voyage <span style="white-space:nowrap">de golf,</span></span></span><span class="ln"><span><em>dessiné pour vous.</em></span></span></h1>
     </div>
-    <div class="hsub">Plus de cinquante séjours, les plus beaux parcours aux meilleures heures, dans des hôtels que nous connaissons vraiment.<br><a class="lk" href="#offres">Les offres spéciales <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+    <div class="hsub"><span data-tx="accueil.sous_titre">Plus de cinquante séjours, les plus beaux parcours aux meilleures heures, dans des hôtels que nous connaissons vraiment.</span><br><a class="lk" href="#offres"><span data-tx="accueil.lien">Les offres spéciales</span> <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
   </div></div>
-  <p class="hav"><i></i>Conseillers à votre écoute, du lundi au vendredi, 9h – 18h</p>
+  <p class="hav"><i></i><span data-tx="accueil.disponibilite">Conseillers à votre écoute, du lundi au vendredi, 9h – 18h</span></p>
   <div class="scue" aria-hidden="true">Découvrir <i></i></div>
   <form id="find" aria-label="Trouver un séjour" autocomplete="off">
     <div class="fb"><div class="fr">
-      <div class="ff fq"><label for="f-q">Où rêvez-vous de jouer ?</label><div class="cbx"><input id="f-q" type="text" placeholder="Destination, hôtel…" role="combobox" aria-expanded="false" aria-controls="f-ql" aria-autocomplete="list"><button type="button" class="cbc" id="f-qc" aria-label="Effacer" hidden><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div><small id="f-qs">Toutes destinations</small><div class="pop" id="f-ql" role="listbox" hidden></div></div>
+      <div class="ff fq"><label for="f-q" data-tx="accueil.recherche">Où rêvez-vous de jouer ?</label><div class="cbx"><input id="f-q" type="text" placeholder="Destination, hôtel…" role="combobox" aria-expanded="false" aria-controls="f-ql" aria-autocomplete="list"><button type="button" class="cbc" id="f-qc" aria-label="Effacer" hidden><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div><small id="f-qs">Toutes destinations</small><div class="pop" id="f-ql" role="listbox" hidden></div></div>
       <div class="ff"><span id="f-el">Votre envie</span><div class="sel" id="f-env" data-lab="f-el"></div><small id="f-es">Golf, spa, plage…</small></div>
       <div class="ff fdt"><span id="f-dlb">Départ</span><button type="button" class="fv fbt" id="f-dt" aria-haspopup="dialog" aria-expanded="false" aria-controls="f-cal" aria-labelledby="f-dlb f-dl"><span id="f-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="3"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></button><small id="f-dy"></small><input type="hidden" id="f-date"><div class="pop cal" id="f-cal" role="dialog" aria-label="Choisir la date de départ" hidden></div></div>
       <div class="ff"><span>Durée</span><div class="fv ms"><button type="button" data-h="nuits" data-d="-1" aria-label="Une nuit de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="f-n"></output><button type="button" data-h="nuits" data-d="1" aria-label="Une nuit de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div><small id="f-ret"></small></div>
@@ -89,8 +89,8 @@
 <section id="offres" class="sec-l">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">Offres spéciales</p><h2><span class="ln"><span>Les offres <em>du moment</em></span></span></h2></div>
-      <p class="si">Des séjours que nous avons choisis et négociés pour vous. Prix par personne, en chambre double. Tout reste modifiable : dates, nuits, parcours.</p>
+      <div><p class="eyebrow" data-tx="offres.surtitre">Offres spéciales</p><h2 data-tx="offres.titre"><span class="ln"><span>Les offres <em>du moment</em></span></span></h2></div>
+      <p class="si" data-tx="offres.intro">Des séjours que nous avons choisis et négociés pour vous. Prix par personne, en chambre double. Tout reste modifiable : dates, nuits, parcours.</p>
     </div>
     <div class="spx" id="spx"></div>
     <div class="obar">
@@ -106,8 +106,8 @@
 <section id="rub" class="sec-l">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">A Golfing sélection</p><h2><span class="ln"><span>Quatre façons</span></span><span class="ln"><span><em>de partir jouer.</em></span></span></h2></div>
-      <p class="si">Le grand luxe, le spa après le dernier trou, la plage à deux pas du départ, ou trois jours pour s'évader : choisissez l'humeur, nous trouvons le parcours.</p>
+      <div><p class="eyebrow" data-tx="rubriques.surtitre">A Golfing sélection</p><h2 data-tx="rubriques.titre"><span class="ln"><span>Quatre façons</span></span><span class="ln"><span><em>de partir jouer.</em></span></span></h2></div>
+      <p class="si" data-tx="rubriques.intro">Le grand luxe, le spa après le dernier trou, la plage à deux pas du départ, ou trois jours pour s'évader : choisissez l'humeur, nous trouvons le parcours.</p>
     </div>
     <div class="rbg" id="rbg"></div>
   </div>
@@ -116,8 +116,8 @@
 <section id="cat" class="sec-l">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">Tous nos séjours</p><h2><span class="ln"><span>Trouvez <em>le vôtre.</em></span></span></h2></div>
-      <p class="si">Cherchez par hôtel, destination ou envie, affinez par budget, durée et dates. Les prix s'entendent par personne, à partir de.</p>
+      <div><p class="eyebrow" data-tx="sejours.surtitre">Tous nos séjours</p><h2 data-tx="sejours.titre"><span class="ln"><span>Trouvez <em>le vôtre.</em></span></span></h2></div>
+      <p class="si" data-tx="sejours.intro">Cherchez par hôtel, destination ou envie, affinez par budget, durée et dates. Les prix s'entendent par personne, à partir de.</p>
     </div>
     <div class="ctb" id="ctb">
       <label class="csr"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg><input id="c-q" type="search" placeholder="Rechercher un hôtel, un lieu…" aria-label="Rechercher dans les séjours" autocomplete="off"></label>
@@ -140,27 +140,27 @@
 <section id="dest">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">Destinations</p><h2><span class="ln"><span>Nos terrains <em>de jeu</em></span></span></h2></div>
-      <p class="si">Des pays que nous parcourons chaque saison, club à la main. Survolez la carte : chaque point est une destination, chaque chiffre un séjour prêt à partir.</p>
+      <div><p class="eyebrow" data-tx="destinations.surtitre">Destinations</p><h2 data-tx="destinations.titre"><span class="ln"><span>Nos terrains <em>de jeu</em></span></span></h2></div>
+      <p class="si" data-tx="destinations.intro">Des pays que nous parcourons chaque saison, club à la main. Survolez la carte : chaque point est une destination, chaque chiffre un séjour prêt à partir.</p>
     </div>
     <div class="dmx">
       <div class="dmap" id="dmap" aria-label="Carte des destinations"><div class="dmf" id="dmf"></div><div class="dml" id="dml"></div></div>
       <aside class="dpn" id="dpn" aria-live="polite"></aside>
     </div>
     <ul class="dch" id="dch" aria-label="Toutes les destinations"></ul>
-    <div class="dnote"><span>Une autre destination en tête ? Écosse, Afrique du Sud, Thaïlande, Dubaï : nous la composons aussi.</span><a class="lk" href="#mesure">Nous en parler <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
+    <div class="dnote"><span data-tx="destinations.note">Une autre destination en tête ? Écosse, Afrique du Sud, Thaïlande, Dubaï : nous la composons aussi.</span><a class="lk" href="#mesure"><span data-tx="destinations.lien">Nous en parler</span> <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></a></div>
   </div>
 </section>
 <section id="say">
   <div class="in">
     <div class="sayh">
-      <div><p class="eyebrow">Notre métier</p><h2 class="sayt"><span class="ln"><span>Trente ans</span></span><span class="ln"><span>de voyages de golf.</span></span></h2></div>
-      <p class="big" id="sayp">Nous composons chaque séjour un par un <span class="pic"><img src="img/marbella.webp" alt=""></span> : les bons parcours, aux bonnes heures, dans des hôtels que nous connaissons vraiment <span class="pic"><img src="img/wnavarino.webp" alt=""></span>. Vous n'avez plus qu'à jouer.</p>
+      <div><p class="eyebrow" data-tx="metier.surtitre">Notre métier</p><h2 class="sayt" data-tx="metier.titre"><span class="ln"><span>Trente ans</span></span><span class="ln"><span>de voyages de golf.</span></span></h2></div>
+      <p class="big" id="sayp"><span data-tx="metier.texte_1">Nous composons chaque séjour un par un</span> <span class="pic"><img src="img/marbella.webp" alt=""></span> <span data-tx="metier.texte_2">: les bons parcours, aux bonnes heures, dans des hôtels que nous connaissons vraiment</span> <span class="pic"><img src="img/wnavarino.webp" alt=""></span><span data-tx="metier.texte_3">. Vous n'avez plus qu'à jouer.</span></p>
     </div>
     <div class="nums">
-      <div><span class="nk">Expérience</span><b data-n="30">30</b><span>années à organiser des voyages de golf</span></div>
-      <div><span class="nk">Spécialité</span><b>100<small>%</small></b><span>golf : c'est notre seul métier</span></div>
-      <div><span class="nk">Bureaux</span><b data-n="2">2</b><span>à Lyon et dans le Buckinghamshire</span></div>
+      <div><span class="nk" data-tx="metier.chiffre1.titre">Expérience</span><b data-n="30">30</b><span data-tx="metier.chiffre1.texte">années à organiser des voyages de golf</span></div>
+      <div><span class="nk" data-tx="metier.chiffre2.titre">Spécialité</span><b>100<small>%</small></b><span data-tx="metier.chiffre2.texte">golf : c'est notre seul métier</span></div>
+      <div><span class="nk" data-tx="metier.chiffre3.titre">Bureaux</span><b data-n="2">2</b><span data-tx="metier.chiffre3.texte">à Lyon et dans le Buckinghamshire</span></div>
     </div>
   </div>
 </section>
@@ -168,23 +168,23 @@
 <section id="service" class="sec-l">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">Le service A Golfing</p><h2><span class="ln"><span>Tout est prévu,</span></span><span class="ln"><span><em>jusqu'au premier départ.</em></span></span></h2></div>
-      <p class="si">Un voyage de golf réussi tient à mille détails. Nous les réglons avant votre arrivée, pour que vous n'ayez qu'à jouer.</p>
+      <div><p class="eyebrow" data-tx="service.surtitre">Le service A Golfing</p><h2 data-tx="service.titre"><span class="ln"><span>Tout est prévu,</span></span><span class="ln"><span><em>jusqu'au premier départ.</em></span></span></h2></div>
+      <p class="si" data-tx="service.intro">Un voyage de golf réussi tient à mille détails. Nous les réglons avant votre arrivée, pour que vous n'ayez qu'à jouer.</p>
     </div>
     <div class="svg">
-      <figure class="svf"><div class="fr"><img src="img/couple.webp" alt="Deux golfeurs marchant sur un fairway"></div><figcaption><em>Le jeu, rien que le jeu.</em><span>Départs réservés, transferts organisés.</span></figcaption></figure>
+      <figure class="svf"><div class="fr"><img src="img/couple.webp" alt="Deux golfeurs marchant sur un fairway"></div><figcaption><em data-tx="service.photo.titre">Le jeu, rien que le jeu.</em><span data-tx="service.photo.texte">Départs réservés, transferts organisés.</span></figcaption></figure>
       <ol class="svl">
-        <li><span class="rn">i.</span><div><h3>Les meilleures heures de départ</h3><p>Nous réservons vos départs à l'avance, aux heures que vous préférez, sur les parcours qui comptent.</p></div></li>
-        <li><span class="rn">ii.</span><div><h3>Des transferts privés</h3><p>Un chauffeur vous attend à l'arrivée, puis vous conduit de l'hôtel au parcours, sacs de golf compris.</p></div></li>
-        <li><span class="rn">iii.</span><div><h3>Une conciergerie golf</h3><p>Une table à réserver, un soin au spa, une leçon avec un pro, une voiturette : nous nous occupons des détails.</p></div></li>
-        <li><span class="rn">iv.</span><div><h3>Un conseiller dédié</h3><p>Le même interlocuteur, de la première idée au retour. Il reste joignable pendant tout votre séjour.</p></div></li>
+        <li><span class="rn">i.</span><div><h3 data-tx="service.point1.titre">Les meilleures heures de départ</h3><p data-tx="service.point1.texte">Nous réservons vos départs à l'avance, aux heures que vous préférez, sur les parcours qui comptent.</p></div></li>
+        <li><span class="rn">ii.</span><div><h3 data-tx="service.point2.titre">Des transferts privés</h3><p data-tx="service.point2.texte">Un chauffeur vous attend à l'arrivée, puis vous conduit de l'hôtel au parcours, sacs de golf compris.</p></div></li>
+        <li><span class="rn">iii.</span><div><h3 data-tx="service.point3.titre">Une conciergerie golf</h3><p data-tx="service.point3.texte">Une table à réserver, un soin au spa, une leçon avec un pro, une voiturette : nous nous occupons des détails.</p></div></li>
+        <li><span class="rn">iv.</span><div><h3 data-tx="service.point4.titre">Un conseiller dédié</h3><p data-tx="service.point4.texte">Le même interlocuteur, de la première idée au retour. Il reste joignable pendant tout votre séjour.</p></div></li>
       </ol>
     </div>
     <div class="steps">
-      <p>Comment ça se passe</p>
-      <div><b>Un premier échange</b><span>Votre niveau, vos envies, vos dates, ceux qui vous accompagnent. Par téléphone ou en ligne.</span></div>
-      <div><b>Une proposition chiffrée</b><span>Parcours par parcours, nuit par nuit. Nous l'ajustons ensemble jusqu'à ce qu'elle vous ressemble.</span></div>
-      <div><b>Vous jouez</b><span>Devis signé en ligne, documents dans votre espace, une équipe joignable pendant tout le séjour.</span></div>
+      <p data-tx="service.etapes.titre">Comment ça se passe</p>
+      <div><b data-tx="service.etape1.titre">Un premier échange</b><span data-tx="service.etape1.texte">Votre niveau, vos envies, vos dates, ceux qui vous accompagnent. Par téléphone ou en ligne.</span></div>
+      <div><b data-tx="service.etape2.titre">Une proposition chiffrée</b><span data-tx="service.etape2.texte">Parcours par parcours, nuit par nuit. Nous l'ajustons ensemble jusqu'à ce qu'elle vous ressemble.</span></div>
+      <div><b data-tx="service.etape3.titre">Vous jouez</b><span data-tx="service.etape3.texte">Devis signé en ligne, documents dans votre espace, une équipe joignable pendant tout le séjour.</span></div>
     </div>
   </div>
 </section>
@@ -192,43 +192,43 @@
 <section id="mesure" class="sec-l">
   <div class="in">
     <div class="sh">
-      <div><p class="eyebrow">Devis express</p><h2><span class="ln"><span>Votre séjour sur mesure,</span></span><span class="ln"><span>en cinq questions.</span></span></h2></div>
-      <p class="si">Destination, dates, parcours, voyageurs et niveau d'hôtel : l'estimation et le programme jour par jour se mettent à jour à chaque choix. Un conseiller reprend ensuite la proposition avec vous.</p>
+      <div><p class="eyebrow" data-tx="mesure.surtitre">Devis express</p><h2 data-tx="mesure.titre"><span class="ln"><span>Votre séjour sur mesure,</span></span><span class="ln"><span>en cinq questions.</span></span></h2></div>
+      <p class="si" data-tx="mesure.intro">Destination, dates, parcours, voyageurs et niveau d'hôtel : l'estimation et le programme jour par jour se mettent à jour à chaque choix. Un conseiller reprend ensuite la proposition avec vous.</p>
     </div>
     <div class="cfg">
       <div id="qs">
-        <div class="q"><h4 id="m-dq"><i>01</i>Où souhaitez-vous jouer ?</h4><div class="sel lg" id="m-dest" data-lab="m-dq"></div><p class="hint" id="m-dh"></p></div>
-        <div class="q"><h4><i>02</i>Quand partez-vous ?</h4>
+        <div class="q"><h4 id="m-dq"><i>01</i><span data-tx="mesure.question1">Où souhaitez-vous jouer ?</span></h4><div class="sel lg" id="m-dest" data-lab="m-dq"></div><p class="hint" id="m-dh"></p></div>
+        <div class="q"><h4><i>02</i><span data-tx="mesure.question2">Quand partez-vous ?</span></h4>
           <div class="qr">
             <div class="qb qdt"><span id="m-dlb">Départ</span><button type="button" class="fv fbt" id="m-dt" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-cal" aria-labelledby="m-dlb m-dl"><span id="m-dl"></span><svg class="cal" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="12" rx="3"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg></button><input type="hidden" id="m-date"><div class="pop cal" id="m-cal" role="dialog" aria-label="Choisir la date de départ" hidden></div></div>
             <div class="qb"><span>Nuits sur place</span><div class="fv ms"><button type="button" data-k="nuits" data-d="-1" aria-label="Une nuit de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="o-nuits"></output><button type="button" data-k="nuits" data-d="1" aria-label="Une nuit de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div>
           </div>
           <p class="hint" id="m-ret"></p>
         </div>
-        <div class="q"><h4><i>03</i>Combien de parcours ?</h4>
+        <div class="q"><h4><i>03</i><span data-tx="mesure.question3">Combien de parcours ?</span></h4>
           <div class="qr">
             <div class="qb"><span>Parcours</span><div class="fv ms"><button type="button" data-k="tours" data-d="-1" aria-label="Un parcours de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="o-tours"></output><button type="button" data-k="tours" data-d="1" aria-label="Un parcours de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div>
             <div class="qb ro"><span>Jours libres</span><div class="fv" id="o-free"></div></div>
           </div>
           <p class="hint">Un parcours par jour au plus. Les autres jours restent à vous.</p>
         </div>
-        <div class="q"><h4><i>04</i>Qui vous accompagne ?</h4>
+        <div class="q"><h4><i>04</i><span data-tx="mesure.question4">Qui vous accompagne ?</span></h4>
           <div class="qr">
             <div class="qb"><span>Golfeurs</span><div class="fv ms"><button type="button" data-k="g" data-d="-1" aria-label="Un golfeur de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="o-g"></output><button type="button" data-k="g" data-d="1" aria-label="Un golfeur de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div>
             <div class="qb"><span>Non-golfeurs</span><div class="fv ms"><button type="button" data-k="n" data-d="-1" aria-label="Un accompagnant de moins"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8"/></svg></button><output id="o-n"></output><button type="button" data-k="n" data-d="1" aria-label="Un accompagnant de plus"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.4"><path d="M1 5h8M5 1v8"/></svg></button></div></div>
           </div>
         </div>
-        <div class="q"><h4><i>05</i>Quel niveau d'hôtel ?</h4><div class="chips" data-k="std"></div></div>
+        <div class="q"><h4><i>05</i><span data-tx="mesure.question5">Quel niveau d'hôtel ?</span></h4><div class="chips" data-k="std"></div></div>
       </div>
       <aside id="book" aria-live="polite">
         <div class="bp"><span id="b-tag"></span><img id="b-img" src="img/penina.webp" alt=""></div>
         <div class="bb">
-          <small>Votre carnet de route</small>
+          <small data-tx="mesure.carnet">Votre carnet de route</small>
           <h3 id="b-t"></h3><p id="b-s"></p>
           <div class="bd" id="b-att"></div>
           <ol id="days"></ol>
           <div class="bt"><div><small id="b-px"></small><b><span id="b-p">0</span> €</b><p id="b-u"></p></div></div>
-          <button class="btn w" id="send" type="button">Recevoir ma proposition <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></button>
+          <button class="btn w" id="send" type="button"><span data-tx="mesure.bouton">Recevoir ma proposition</span> <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></button>
         </div>
       </aside>
     </div>
@@ -238,21 +238,21 @@
 <section id="agence" class="sec-l">
   <div class="in">
     <div class="ag">
-      <figure class="af"><img src="img/kclub.webp" alt="Le K Club, en Irlande"><figcaption>Le K Club, Irlande</figcaption></figure>
+      <figure class="af"><img src="img/kclub.webp" alt="Le K Club, en Irlande"><figcaption data-tx="agence.photo">Le K Club, Irlande</figcaption></figure>
       <div class="at">
-        <p class="eyebrow">L'agence</p>
-        <h2><span class="ln"><span>Des golfeurs,</span></span><span class="ln"><span class="h2b">pour des golfeurs.</span></span></h2>
-        <p>Depuis 30 ans, notre seul objectif : vous faire vivre pleinement votre passion. Une équipe franco-britannique, entre Lyon et le Buckinghamshire, qui connaît chaque parcours qu'elle vous propose.</p>
+        <p class="eyebrow" data-tx="agence.surtitre">L'agence</p>
+        <h2 data-tx="agence.titre"><span class="ln"><span>Des golfeurs,</span></span><span class="ln"><span class="h2b">pour des golfeurs.</span></span></h2>
+        <p data-tx="agence.texte">Depuis 30 ans, notre seul objectif : vous faire vivre pleinement votre passion. Une équipe franco-britannique, entre Lyon et le Buckinghamshire, qui connaît chaque parcours qu'elle vous propose.</p>
         <dl>
-          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="6" r="2.4"/><circle cx="14" cy="7.5" r="1.9"/><path d="M2.5 16c0-3 2-5 4.5-5s4.5 2 4.5 5M11.5 16c0-2.3 1.2-4 2.8-4s2.9 1.7 2.9 4"/></svg></span><dt>Groupes et entreprises</dt><dd>Pro-am, séminaire, sortie de club : de 8 à 80 joueurs, nous gérons tout.</dd></div>
-          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M10 2.5l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L2.8 7.7l5-.6z"/></svg></span><dt>Programme fidélité</dt><dd>Chaque voyage vous rapproche du suivant, avec des avantages qui grandissent à chaque départ.</dd></div>
-          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M10 2l6 2.5v5c0 3.8-2.6 6.6-6 8-3.4-1.4-6-4.2-6-8v-5z"/><path d="M7.2 10l2 2 3.8-4"/></svg></span><dt>Garanties</dt><dd>Agence immatriculée, paiement sécurisé. Votre voyage est protégé du premier acompte au retour.</dd></div>
+          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="6" r="2.4"/><circle cx="14" cy="7.5" r="1.9"/><path d="M2.5 16c0-3 2-5 4.5-5s4.5 2 4.5 5M11.5 16c0-2.3 1.2-4 2.8-4s2.9 1.7 2.9 4"/></svg></span><dt data-tx="agence.atout1.titre">Groupes et entreprises</dt><dd data-tx="agence.atout1.texte">Pro-am, séminaire, sortie de club : de 8 à 80 joueurs, nous gérons tout.</dd></div>
+          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M10 2.5l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L2.8 7.7l5-.6z"/></svg></span><dt data-tx="agence.atout2.titre">Programme fidélité</dt><dd data-tx="agence.atout2.texte">Chaque voyage vous rapproche du suivant, avec des avantages qui grandissent à chaque départ.</dd></div>
+          <div><span class="agi"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M10 2l6 2.5v5c0 3.8-2.6 6.6-6 8-3.4-1.4-6-4.2-6-8v-5z"/><path d="M7.2 10l2 2 3.8-4"/></svg></span><dt data-tx="agence.atout3.titre">Garanties</dt><dd data-tx="agence.atout3.texte">Agence immatriculée, paiement sécurisé. Votre voyage est protégé du premier acompte au retour.</dd></div>
         </dl>
       </div>
     </div>
   </div>
   <div class="avis">
-    <p class="eyebrow">Ils sont partis avec nous</p>
+    <p class="eyebrow" data-tx="agence.avis">Ils sont partis avec nous</p>
     <p id="quote"></p><cite id="qc"></cite>
     <div class="qd" id="qd" role="group" aria-label="Choisir un avis"></div>
   </div>
@@ -261,11 +261,11 @@
 <section id="cta">
   <svg class="arc" viewBox="0 0 600 420" fill="none" aria-hidden="true"><path id="cta-arc" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg>
   <div class="in">
-    <p class="eyebrow">Votre prochain voyage</p>
-    <h2><span class="ln"><span>On en</span></span><span class="ln"><span><em>parle ?</em></span></span></h2>
+    <p class="eyebrow" data-tx="contact.surtitre">Votre prochain voyage</p>
+    <h2 data-tx="contact.titre"><span class="ln"><span>On en</span></span><span class="ln"><span><em>parle ?</em></span></span></h2>
     <div class="row">
-      <p>Dites-nous où vous rêvez de jouer. Nous revenons vers vous avec un projet complet, sans engagement.</p>
-      <div><a class="btn w" href="#mesure">Composer mon voyage <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div>
+      <p data-tx="contact.texte">Dites-nous où vous rêvez de jouer. Nous revenons vers vous avec un projet complet, sans engagement.</p>
+      <div><a class="btn w" href="#mesure"><span data-tx="contact.bouton">Composer mon voyage</span> <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div>
     </div>
   </div>
 </section>
@@ -274,18 +274,18 @@
 <footer id="ft">
   <div class="fts" id="fts">
     <div class="ftsw" id="ft-sw" aria-hidden="true"><svg class="ftarc" viewBox="0 0 1200 360" fill="none" preserveAspectRatio="xMidYMax meet"><path id="ft-arc" stroke="rgba(255,255,255,.28)" stroke-width="1"/><path id="ft-tr" stroke="rgba(255,255,255,.4)" stroke-width="1" stroke-dasharray="2 8" stroke-linecap="round"/><circle id="ft-b" r="5" fill="#fff"/><path d="M0 330H1200" stroke="rgba(255,255,255,.12)"/><g id="ft-fl" opacity="0"><path d="M1060 330V268" stroke="#fff" stroke-width="1.4"/><path d="M1060 268l26 8-26 8z" fill="#fff"/><ellipse cx="1060" cy="330" rx="9" ry="2.5" fill="rgba(255,255,255,.5)"/></g></svg></div>
-    <div class="in ftq"><div class="ftqc"><p class="eyebrow">Le dernier trou</p><p class="ftbig"><span class="ln"><span>Le prochain départ,</span></span><span class="ln"><span class="h2b">c'est vous qui le choisissez.</span></span></p><p class="ftsub">Une destination en tête, ou seulement des dates ? Un conseiller vous répond du lundi au vendredi, de 9h à 18h.</p><div class="ftca"><a class="btn w" href="#mesure">Demander un devis express <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div></div></div>
+    <div class="in ftq"><div class="ftqc"><p class="eyebrow" data-tx="pied.surtitre">Le dernier trou</p><p class="ftbig" data-tx="pied.titre"><span class="ln"><span>Le prochain départ,</span></span><span class="ln"><span class="h2b">c'est vous qui le choisissez.</span></span></p><p class="ftsub" data-tx="pied.texte">Une destination en tête, ou seulement des dates ? Un conseiller vous répond du lundi au vendredi, de 9h à 18h.</p><div class="ftca"><a class="btn w" href="#mesure"><span data-tx="pied.bouton">Demander un devis express</span> <i><svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></i></a><a class="btn o" href="tel:+33478394820">04 78 39 48 20</a></div></div></div>
   </div>
   <div class="in">
     <div class="ftt">
-      <div class="ftl"><img src="img/logo-w.png" alt="A Golfing Experience"><p>Voyages de golf sur mesure, depuis trente ans.</p>
+      <div class="ftl"><img src="img/logo-w.png" alt="A Golfing Experience"><p data-tx="pied.slogan">Voyages de golf sur mesure, depuis trente ans.</p>
         <div class="fso"><a href="https://www.facebook.com/agolfingexperiencefrance/" target="_blank" rel="noopener" aria-label="A Golfing Experience sur Facebook"><svg viewBox="0 0 24 24"><use href="#i-fb"/></svg><span>Facebook</span></a><a href="https://twitter.com/GolfingExp" target="_blank" rel="noopener" aria-label="A Golfing Experience sur X"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg><span>X</span></a><a href="https://www.instagram.com/a_golfing_experience_fr/" target="_blank" rel="noopener" aria-label="A Golfing Experience sur Instagram"><svg viewBox="0 0 24 24"><use href="#i-ig"/></svg><span>Instagram</span></a></div>
       </div>
       <form id="nl" novalidate>
-        <label for="nl-e">Lettre d'information</label>
-        <h3>Nos offres, <em>en avant-première.</em></h3>
-        <div class="nlr"><input id="nl-e" type="email" placeholder="Votre adresse email" autocomplete="email"><button type="submit">S'inscrire <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></button></div>
-        <small id="nl-m">Une lettre par mois, au plus. Désinscription en un clic. <a href="https://newsletter.agolfingexperience.com/lp/14qzm/QJYc3o2n8My_GzSZkrGle" target="_blank" rel="noopener">Page d'inscription officielle</a></small>
+        <label for="nl-e" data-tx="pied.newsletter.libelle">Lettre d'information</label>
+        <h3 data-tx="pied.newsletter">Nos offres, <em>en avant-première.</em></h3>
+        <div class="nlr"><input id="nl-e" type="email" placeholder="Votre adresse email" autocomplete="email"><button type="submit"><span data-tx="pied.newsletter.bouton">S'inscrire</span> <svg class="arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 7h12M8 2l5 5-5 5"/></svg></button></div>
+        <small id="nl-m"><span data-tx="pied.newsletter.texte">Une lettre par mois, au plus. Désinscription en un clic.</span> <a href="https://newsletter.agolfingexperience.com/lp/14qzm/QJYc3o2n8My_GzSZkrGle" target="_blank" rel="noopener">Page d'inscription officielle</a></small>
       </form>
     </div>
     <div class="ftc">
@@ -301,7 +301,7 @@
       </ul></div>
       <div><h4>Contact</h4><ul class="fct">
         <li><a href="tel:+33478394820">+33 (0)4 78 39 48 20</a></li>
-        <li>Du lundi au vendredi, 9h – 18h</li>
+        <li data-tx="pied.horaires">Du lundi au vendredi, 9h – 18h</li>
         <li><address>68 ter rue Chazière<br>69004 Lyon</address></li>
         <li>Bureau au Royaume-Uni, Buckinghamshire</li>
       </ul></div>
@@ -320,9 +320,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="assets/store.js?v=1612h"></script>
-<script src="assets/age-supabase.js?v=1612h" onerror="this.remove()"></script>
-<script src="assets/swing.js?v=1612h" onerror="this.remove()"></script>
+<script src="assets/store.js?v=1612j"></script>
+<script src="assets/age-supabase.js?v=1612m" onerror="this.remove()"></script>
+<script src="assets/swing.js?v=1612j" onerror="this.remove()"></script>
 <script>
 (()=>{
 const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
@@ -348,6 +348,16 @@ const KO=`onerror="this.parentNode.classList.add('ko');this.remove()"`;
 const pic=(src,alt,lazy=true)=>src?`<img src="${esc(IMG(src))}" alt="${esc(alt||'')}" ${lazy?'loading="lazy" decoding="async"':''} draggable="false" ${KO}>`:'';
 const stars=n=>+n>0?`<span class="stz" aria-label="${+n} étoiles">${'<i></i>'.repeat(Math.min(5,+n))}</span>`:'';
 const STAR=n=>+n>0?`${+n}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6l1.3 2.9 3.1.3-2.4 2 .8 3.1L5 7.3 2.2 8.9 3 5.8.6 3.8l3.1-.3z" fill="currentColor"/></svg>`:'';
+
+/* ---------- textes éditoriaux : state.content[clé] (modifiable par Claude via le serveur MCP), sinon le texte d'origine ---------- */
+const TXT=k=>{const v=A.text?A.text(k):undefined;return v==null?'':String(v)};
+const MDX=v=>esc(v).replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+const TXH=k=>MDX(TXT(k).replace(/\s*\|\s*/g,' '));
+function paintTexts(){if(!A.text)return;$$('[data-tx]').forEach(el=>{const k=el.dataset.tx,v=TXT(k);
+  if(el._tv===undefined){el._tv=(A.TEXTS||{})[k]??v;el._ln=[...el.children].some(c=>c.classList.contains('ln'));el._cls=[...el.children].map(c=>c.firstElementChild?c.firstElementChild.className:'')}
+  if(v===el._tv)return;el._tv=v;
+  el.innerHTML=el._ln?v.split('|').map((l,i)=>`<span class="ln"><span${el._cls[i]?` class="${esc(el._cls[i])}"`:''}>${MDX(l.trim())}</span></span>`).join(''):MDX(v.replace(/\s*\|\s*/g,' '))})}
+paintTexts();A.on(()=>paintTexts());
 $('#yr').textContent=new Date().getFullYear();
 
 /* ---------- référentiels ---------- */
@@ -643,8 +653,8 @@ rail.addEventListener('click',e=>{if(e.target.closest('.hrt')||rail.classList.co
  addEventListener('pointerup',()=>{if(!down)return;down=false;const glide=()=>{vx*=.93;rail.scrollLeft-=vx;if(Math.abs(vx)>.5)raf=requestAnimationFrame(glide);else setTimeout(()=>rail.classList.remove('drag'),0)};glide()})}
 
 /* ---------- rubriques ---------- */
-function drawRub(){$('#rbg').innerHTML=RUB.map((r,i)=>{const L=OF.filter(o=>hasEnv(o,r[0])),min=L.length?Math.min(...L.map(o=>o.price)):0;
-  return `<button type="button" class="rb" data-env="${r[0]}"><span class="ph" data-n="${esc(r[1])}">${pic(r[4],'')}</span><span class="rbt"><small>${String(i+1).padStart(2,'0')} · ${pl(L.length,'séjour')}</small><b>${esc(r[1]).replace(/(\S+)$/,'<em>$1</em>')}</b><span>${esc(r[3])}</span><i>${min?`Dès ${n0(min)} €`:'Sur mesure'} ${AR}</i></span></button>`}).join('')}
+function drawRub(){$('#rbg').innerHTML=RUB.map((r0,i)=>{const r=[...r0];if(A.TEXTS&&A.TEXTS['rubriques.'+r[0]+'.titre']!=null){r[1]=TXT('rubriques.'+r[0]+'.titre');r[3]=TXT('rubriques.'+r[0]+'.texte')}const L=OF.filter(o=>hasEnv(o,r[0])),min=L.length?Math.min(...L.map(o=>o.price)):0;
+  return `<button type="button" class="rb" data-env="${r[0]}"><span class="ph" data-n="${esc(r[1])}">${pic(r[4],'')}</span><span class="rbt"><small>${String(i+1).padStart(2,'0')} · ${pl(L.length,'séjour')}</small><b>${/\*/.test(r[1])?MDX(r[1]):esc(r[1]).replace(/(\S+)$/,'<em>$1</em>')}</b><span>${esc(r[3])}</span><i>${min?`Dès ${n0(min)} €`:'Sur mesure'} ${AR}</i></span></button>`}).join('')}
 $('#rbg').addEventListener('click',e=>{const b=e.target.closest('.rb');if(b)applyF({env:b.dataset.env},true)});
 
 /* ---------- catalogue complet ---------- */
@@ -710,7 +720,10 @@ function layMarkers(){const r=$('#dmf').getBoundingClientRect(),sx=Math.max(r.wi
   const C=[];P.forEach(p=>{const X=ox+(p.x-VB.x)*sx,Y=oy+(p.y-VB.y)*sx;const c=C.find(c=>Math.hypot(c.X-X,c.Y-Y)<34&&!c.pts.some(q=>q.k===dOn)&&p.k!==dOn);if(c){c.pts.push(p);c.X=(c.X*(c.pts.length-1)+X)/c.pts.length;c.Y=(c.Y*(c.pts.length-1)+Y)/c.pts.length}else C.push({X,Y,pts:[p]})});
   dml.innerHTML=C.map(c=>{const n=c.pts.reduce((s,p)=>s+p.n,0),one=c.pts.length===1,p=c.pts[0];const out=c.X<-20||c.Y<-20||c.X>r.width+20||c.Y>r.height+20;if(out)return'';
     return one?`<button type="button" class="mk${p.k===dOn?' on':''}${p.n?'':' z'}" data-d="${p.k}" style="left:${c.X}px;top:${c.Y}px" aria-label="${esc(DN(p.k))}, ${pl(p.n,'séjour')}"><span class="mkd"><b>${p.n||''}</b></span><span class="mkl"><b>${esc(DN(p.k))}</b>${p.min?`<small>dès ${n0(p.min)} €</small>`:''}</span></button>`
-      :`<button type="button" class="mk cl" data-cl="${c.pts.map(p=>p.k).join(',')}" style="left:${c.X}px;top:${c.Y}px" aria-label="${c.pts.map(p=>DN(p.k)).join(', ')} : ${pl(n,'séjour')}"><span class="mkd"><b>${n}</b></span><span class="mkl"><b>${c.pts.map(p=>esc(DN(p.k))).join(' · ')}</b><small>Cliquer pour zoomer</small></span></button>`}).join('')}
+      :`<button type="button" class="mk cl" data-cl="${c.pts.map(p=>p.k).join(',')}" style="left:${c.X}px;top:${c.Y}px" aria-label="${c.pts.map(p=>DN(p.k)).join(', ')} : ${pl(n,'séjour')}"><span class="mkd"><b>${n}</b></span><span class="mkl"><b>${c.pts.map(p=>esc(DN(p.k))).join(' · ')}</b><small>Cliquer pour zoomer</small></span></button>`}).join('')+hotelPins(r,sx,ox,oy)}
+/* hôtels géolocalisés (offer.geo) : un point discret, visible sur la destination active ou dès que la carte est zoomée */
+function hotelPins(r,sx,ox,oy){return OF.filter(o=>o.geo&&o.geo.lat!=null&&o.geo.lng!=null&&isFinite(+o.geo.lat)&&isFinite(+o.geo.lng)&&(VB.w<999||o.dest===dOn)).map(o=>{const [x,y]=proj(+o.geo.lat,+o.geo.lng),X=ox+(x-VB.x)*sx,Y=oy+(y-VB.y)*sx;
+  if(X<-10||Y<-10||X>r.width+10||Y>r.height+10)return'';return `<a class="mkh" href="#hotel-${esc(o.id)}" data-id="${esc(o.id)}" style="left:${X.toFixed(1)}px;top:${Y.toFixed(1)}px" aria-label="Hôtel ${esc(o.name)}"><i></i><span>${esc(o.name)}</span></a>`}).join('')}
 function setVB(v,anim){v.w=clamp(v.w,140,1000);v.h=v.w*742/1000;v.x=clamp(v.x,0,1000-v.w);v.y=clamp(v.y,0,742-v.h);
   const ap=()=>{msv.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);layMarkers()};
   if(ON&&anim){G.to(VB,{...v,duration:1.1,ease:'expo.inOut',onUpdate:ap,overwrite:true})}else{Object.assign(VB,v);ap()}
@@ -805,40 +818,42 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[data-d]');if(a
 /* ---------- plan du parcours (dessin indicatif, généré de façon déterministe pour chaque offre) ---------- */
 const seedOf=s=>{let h=1779033703^String(s).length;for(let i=0;i<String(s).length;i++){h=Math.imul(h^String(s).charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 const PLANS={};
-function planOf(id){if(PLANS[id])return PLANS[id];const R=seedOf('plan:'+id),rn=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(rn(a,b+1));
+/* carte de score officielle : o.card.holes (9 ou 18 trous) remplace pars, distances, handicaps et descriptions générés */
+const cardOf=o=>{const c=o&&o.card,h=c&&Array.isArray(c.holes)?c.holes.filter(x=>x&&+x.par>=3&&+x.par<=6):[];return(h.length===9||h.length===18)?{...c,holes:h}:null};
+function planOf(o){const id=o.id,CD=cardOf(o),key=id+(CD?'|'+CD.holes.map(h=>h.par+':'+h.m).join(','):'');if(PLANS[key])return{...PLANS[key],CD};const R=seedOf('plan:'+id),rn=(a,b)=>a+R()*(b-a),ri=(a,b)=>Math.floor(rn(a,b+1));
   /* pars : 4 par 3, 4 par 5, 10 par 4, sans deux par 3 consécutifs */
   let P;for(let t=0;t<40;t++){P=[3,3,3,3,5,5,5,5,...Array(10).fill(4)];for(let i=P.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[P[i],P[j]]=[P[j],P[i]]}
     const nine=a=>a.filter(x=>x===3).length===2&&a.filter(x=>x===5).length===2;if(!P.some((p,i)=>p===3&&P[i+1]===3)&&nine(P.slice(0,9))&&P[0]!==3)break}
   const len=p=>Math.round((p===3?rn(125,195):p===4?rn(300,395):rn(445,525))/5)*5;
-  const H=P.map((p,i)=>({n:i+1,par:p,m:len(p)}));
-  /* deux boucles de neuf trous autour du club-house */
-  const C=[{x:282,y:292,rx:206,ry:214,a0:-.2,dir:-1},{x:718,y:292,rx:206,ry:214,a0:Math.PI+.2,dir:1}];
+  const H=CD?CD.holes.map((x,i)=>({n:i+1,par:+x.par,m:+x.m>0?Math.round(+x.m):len(+x.par),hcp:x.hcp,desc:x.desc,real:1})):P.map((p,i)=>({n:i+1,par:p,m:len(p)}));
+  /* deux boucles de neuf trous autour du club-house (une seule pour un 9 trous) */
+  const C=H.length===9?[{x:500,y:292,rx:330,ry:220,a0:-.2,dir:-1}]:[{x:282,y:292,rx:206,ry:214,a0:-.2,dir:-1},{x:718,y:292,rx:206,ry:214,a0:Math.PI+.2,dir:1}];
   const pt=(c,a,k=1)=>[c.x+Math.cos(a)*c.rx*k,c.y+Math.sin(a)*c.ry*k];
-  [0,1].forEach(L=>{const c=C[L],hs=H.slice(L*9,L*9+9),tot=hs.reduce((s,h)=>s+h.m+90,0);let a=c.a0;
+  C.forEach((c,L)=>{const hs=H.slice(L*9,L*9+9),tot=hs.reduce((s,h)=>s+h.m+90,0);let a=c.a0;
     hs.forEach(h=>{const span=(h.m+90)/tot*(Math.PI*2-.5),a1=a+.11*c.dir,a2=a+(span-.1)*c.dir,k1=rn(.86,1.08),k2=rn(.86,1.08);
       h.t=pt(c,a1,k1);h.g=pt(c,a2,k2);const mx=(h.t[0]+h.g[0])/2,my=(h.t[1]+h.g[1])/2,dx=h.g[0]-h.t[0],dy=h.g[1]-h.t[1],dl=Math.hypot(dx,dy)||1;
       h.dog=h.par===3?0:(R()<.55?0:(R()<.5?-1:1));const off=h.dog*rn(18,34)+(c.x-mx)/dl*0;h.c=[mx-dy/dl*off,my+dx/dl*off];
       h.b=Array.from({length:ri(1,3)},(_,k)=>{const s=k===0?.92:rn(.45,.8),side=R()<.5?-1:1,bx=h.t[0]+dx*s-dy/dl*side*rn(14,22),by=h.t[1]+dy*s+dx/dl*side*rn(14,22);return[bx,by,rn(9,14),rn(6,9),rn(-40,40)]});
       a+=span*c.dir})});
   /* plans d'eau à l'intérieur des boucles */
-  const W=Array.from({length:ri(1,3)},()=>{const c=C[ri(0,1)];return[c.x+rn(-70,70),c.y+rn(-80,80),rn(28,52),rn(20,34),rn(-30,30)]});
+  const W=Array.from({length:ri(1,3)},()=>{const c=C[ri(0,C.length-1)];return[c.x+rn(-70,70),c.y+rn(-80,80),rn(28,52),rn(20,34),rn(-30,30)]});
   const near=(h,w)=>{const mx=(h.t[0]+h.g[0])/2,my=(h.t[1]+h.g[1])/2;return Math.hypot(mx-w[0],my-w[1])<w[2]+95};
   H.forEach(h=>{h.w=W.some(w=>near(h,w));h.nb=h.b.length});
   /* arbres, à l'écart des fairways */
   const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
   const T=[];for(let i=0;i<260&&T.length<90;i++){const p=[rn(30,970),rn(30,560)];if(H.some(h=>segD(p,h.t,h.c)<30||segD(p,h.c,h.g)<30)||W.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<w[2]+12)||Math.hypot(p[0]-500,p[1]-300)<50)continue;T.push([p[0],p[1],rn(5,9)])}
-  return PLANS[id]={H,W,T}}
+  return PLANS[key]={H,W,T,CD}}
 const HDESC=h=>{const d=h.dog<0?'vers la gauche':'vers la droite';
   if(h.par===3)return h.w?'Un par 3 où l\'eau entre en jeu : le choix du club se fait au vent, le green pardonne peu.':`Un par 3 direct vers un green protégé par ${h.nb>1?h.nb+' bunkers':'un bunker'}. Le premier coup fait la différence.`;
   if(h.par===5)return h.dog?`Un long par 5 qui tourne ${d}. Accessible en trois coups pour la plupart des joueurs, en deux pour les longs frappeurs.`:`Un par 5 droit devant, où la position du deuxième coup prépare une approche plus courte.${h.w?' Attention à l\'eau en chemin.':''}`;
   return h.dog?`Un par 4 en dog-leg ${d} : un départ placé ouvre le green.${h.w?' L\'eau borde le fairway.':''}`:`Un par 4 droit, fairway généreux, green défendu par ${h.nb>1?h.nb+' bunkers':'un bunker'}.${h.w?' Un plan d\'eau à garder en tête.':''}`};
 function planSVG(pl,sel){const f=n=>n.toFixed(1),E=b=>`<ellipse cx="${f(b[0])}" cy="${f(b[1])}" rx="${f(b[2])}" ry="${f(b[3])}" transform="rotate(${f(b[4])} ${f(b[0])} ${f(b[1])})"/>`;
-  return `<svg class="cpv" viewBox="0 0 1000 590" role="group" aria-label="Plan indicatif des 18 trous">
+  return `<svg class="cpv" viewBox="0 0 1000 590" role="group" aria-label="${pl.CD?'Plan':'Plan indicatif'} des ${pl.H.length} trous">
   <defs><pattern id="cpd" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".9" fill="rgba(4,38,98,.08)"/></pattern></defs>
   <rect width="1000" height="590" rx="28" class="cp-bg"/><rect width="1000" height="590" rx="28" fill="url(#cpd)"/>
   <g class="cp-w">${pl.W.map(E).join('')}</g>
   <g class="cp-t">${pl.T.map(t=>`<circle cx="${f(t[0])}" cy="${f(t[1])}" r="${f(t[2])}"/>`).join('')}</g>
-  ${pl.H.map(h=>`<g class="cph${h.n===sel?' on':''}" data-hole="${h.n}" tabindex="0" role="button" aria-label="Trou ${h.n}, par ${h.par}, ${h.m} mètres environ" aria-pressed="${h.n===sel}">
+  ${pl.H.map(h=>`<g class="cph${h.n===sel?' on':''}" data-hole="${h.n}" tabindex="0" role="button" aria-label="Trou ${h.n}, par ${h.par}, ${h.m} mètres${h.real?'':' environ'}${h.hcp?', handicap '+esc(h.hcp):''}" aria-pressed="${h.n===sel}">
     <path class="cp-hit" d="M${f(h.t[0])} ${f(h.t[1])}Q${f(h.c[0])} ${f(h.c[1])} ${f(h.g[0])} ${f(h.g[1])}"/>
     <path class="cp-fw${h.par===3?' p3':''}" d="M${f(h.t[0])} ${f(h.t[1])}Q${f(h.c[0])} ${f(h.c[1])} ${f(h.g[0])} ${f(h.g[1])}"/>
     <g class="cp-b">${h.b.map(E).join('')}</g>
@@ -847,14 +862,19 @@ function planSVG(pl,sel){const f=n=>n.toFixed(1),E=b=>`<ellipse cx="${f(b[0])}" 
     <rect class="cp-te" x="${f(h.t[0]-10)}" y="${f(h.t[1]-5)}" width="20" height="10" rx="5"/>
     <g class="cp-n" transform="translate(${f(h.t[0])} ${f(h.t[1]-26)})"><circle r="16"/><text y="5">${h.n}</text></g></g>`).join('')}
   <g class="cp-ch" transform="translate(500 300)"><rect x="-54" y="-18" width="108" height="36" rx="18"/><text y="5">Club-house</text></g></svg>`}
-function planHTML(o,co,sel){const pl=planOf(o.id),h=pl.H[(sel||1)-1],out=pl.H.slice(0,9),inn=pl.H.slice(9),sum=a=>a.reduce((s,x)=>s+x.par,0),sm=a=>a.reduce((s,x)=>s+x.m,0);
-  const name=co.length?co[0].split(/\s+—\s+/)[0]:'Le parcours principal';
-  return `<div class="hts2 hpl" id="ht-plan"><div class="hplh"><h2>Le parcours <em>trou par trou</em></h2><p class="hpln"><b>${esc(name)}</b> · plan indicatif</p></div>
+function planHTML(o,co,sel){const pl=planOf(o),CD=pl.CD,N=pl.H.length,h=pl.H[clamp((sel||1),1,N)-1],out=pl.H.slice(0,9),inn=pl.H.slice(9),sum=a=>a.reduce((s,x)=>s+x.par,0),sm=a=>a.reduce((s,x)=>s+x.m,0);
+  const name=CD&&CD.course?String(CD.course):co.length?co[0].split(/\s+—\s+/)[0]:'Le parcours principal';
+  const src=CD&&/^https?:\/\//i.test(String(CD.source||''))?String(CD.source):'';
+  const meta=CD?[CD.architect?esc(CD.architect):'',CD.opened?esc(CD.opened):''].filter(Boolean).join(', '):'';
+  const lab=CD?(src?`<a href="${esc(src)}" target="_blank" rel="noopener">Carte de score officielle ${AX}</a>`:'Carte de score officielle'):'plan indicatif';
+  const par=CD&&+CD.par?+CD.par:sum(pl.H),len=CD&&+CD.length?+CD.length:sm(pl.H);
+  return `<div class="hts2 hpl${CD?' hcd':''}" id="ht-plan"><div class="hplh"><h2>Le parcours <em>trou par trou</em></h2><p class="hpln"><b>${esc(name)}</b>${meta?` · ${meta}`:''} · ${lab}</p></div>
   <div class="hplw"><div class="hplm">${planSVG(pl,h.n)}</div>
-   <aside class="hpli" aria-live="polite"><p class="hplk">Trou</p><p class="hplb"><b>${h.n}</b><span>Par ${h.par}<small>${n0(h.m)} m environ</small></span></p><p class="hpld">${HDESC(h)}</p>
+   <aside class="hpli" aria-live="polite"><p class="hplk">Trou</p><p class="hplb"><b>${h.n}</b><span>Par ${h.par}<small>${n0(h.m)} m${h.real?'':' environ'}${h.hcp!=null&&h.hcp!==''?` · handicap ${esc(h.hcp)}`:''}</small></span></p><p class="hpld">${esc(h.desc||'')||HDESC(h)}</p>
     <div class="hplnv"><button type="button" data-hn="-1" aria-label="Trou précédent">${AL}</button><button type="button" data-hn="1" aria-label="Trou suivant">${AR}</button></div></aside></div>
-  <div class="hpls" role="group" aria-label="Carte de score indicative">${[['Aller',out],['Retour',inn]].map(([l,a])=>`<div class="hplr"><span class="hplt">${l}</span>${a.map(x=>`<button type="button" data-hole="${x.n}" aria-pressed="${x.n===h.n}"><b>${x.n}</b><small>${x.par}</small></button>`).join('')}<span class="hplt tot"><b>${sum(a)}</b><small>${n0(sm(a))} m</small></span></div>`).join('')}</div>
-  <p class="hnote">Plan stylisé, donné à titre indicatif : tracé, pars et distances illustrent le type de parcours et ne sont pas ceux de la carte de score officielle. Par ${sum(pl.H)} au total sur ce plan.</p></div>`}
+  <div class="hpls" role="group" aria-label="${CD?'Carte de score officielle':'Carte de score indicative'}">${(N===9?[['Trous',out]]:[['Aller',out],['Retour',inn]]).map(([l,a])=>`<div class="hplr"><span class="hplt">${l}</span>${a.map(x=>`<button type="button" data-hole="${x.n}" aria-pressed="${x.n===h.n}"><b>${x.n}</b><small>${x.par}</small></button>`).join('')}<span class="hplt tot"><b>${sum(a)}</b><small>${n0(sm(a))} m</small></span></div>`).join('')}</div>
+  ${CD?`<p class="hnote">Pars, distances${pl.H.some(x=>x.hcp!=null&&x.hcp!=='')?', handicaps':''} et descriptions de la carte de score officielle${src?` (<a href="${esc(src)}" target="_blank" rel="noopener">source</a>)`:''}${CD.updated?`, mise à jour ${esc(CD.updated)}`:''}. Par ${par}, ${n0(len)} m au total. Le dessin du tracé reste stylisé.</p>`
+   :`<p class="hnote">Plan stylisé, donné à titre indicatif : tracé, pars et distances illustrent le type de parcours et ne sont pas ceux de la carte de score officielle. Par ${sum(pl.H)} au total sur ce plan.</p>`}</div>`}
 /* ---------- fiche hôtel (#hotel-<id>) ---------- */
 const SVI=[[/chambre|suite|villa|appartement|riad/i,'<path d="M2 15V7m0 5h16v3M2 12V9.5A1.5 1.5 0 0 1 3.5 8h5A1.5 1.5 0 0 1 10 9.5V12m0 0V10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'],
  [/golf|parcours|trous/i,'<path d="M6 18V2l8 3.5L6 9"/><ellipse cx="9" cy="18" rx="6" ry="1.4"/>'],
@@ -869,6 +889,15 @@ const SVI=[[/chambre|suite|villa|appartement|riad/i,'<path d="M2 15V7m0 5h16v3M2
  [/adulte|enfant|club/i,'<circle cx="7" cy="6" r="2.4"/><circle cx="14" cy="8" r="1.8"/><path d="M2.5 17c0-3 2-5 4.5-5s4.5 2 4.5 5M11 17c0-2.3 1.3-4 3-4s3 1.7 3 4"/>']];
 const svIco=s=>{const m=SVI.find(x=>x[0].test(s));return `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${m?m[1]:'<path d="M4 10.5l4 4 8-9"/>'}</svg>`};
 const splitL=s=>(Array.isArray(s)?s:String(s||'').split(/\s*[·\n]\s*/)).map(x=>String(x).trim()).filter(Boolean);
+const roomsOf=o=>(Array.isArray(o&&o.rooms)?o.rooms:[]).filter(r=>r&&r.name);
+const roomSupp=r=>{const v=+r.supp;return v>0?v:0};
+function roomsHTML(o){const L=roomsOf(o);if(!L.length)return'';const I_=(d)=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ic={sz:I_('<path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/>'),vw:I_('<path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>'),bd:I_('<path d="M2 15V7m0 5h16v3M2 12V9.5A1.5 1.5 0 0 1 3.5 8h5A1.5 1.5 0 0 1 10 9.5V12m0 0V10a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),px:I_('<circle cx="7" cy="6" r="2.4"/><circle cx="14" cy="8" r="1.8"/><path d="M2.5 17c0-3 2-5 4.5-5s4.5 2 4.5 5M11 17c0-2.3 1.3-4 3-4s3 1.7 3 4"/>')};
+  return `<div class="hts2 hrm" id="ht-rooms"><h2>${TXH('fiche.chambres.titre')}</h2><p class="hrmi">${TXH('fiche.chambres.intro')}</p><div class="hrg">${L.map((r,k)=>{const sp=roomSupp(r),sz=+r.size>0?+r.size:0,px=+r.pax>0?Math.round(+r.pax):0;
+    return `<article class="hrc"><span class="ph" data-n="${esc(r.name)}">${pic(r.photo||o.img,r.name)}</span><div class="hrb"><h3>${esc(r.name)}</h3>
+     <ul class="hrf">${sz?`<li>${ic.sz}${n0(sz)} m²</li>`:''}${r.view?`<li>${ic.vw}${esc(r.view)}</li>`:''}${r.beds?`<li>${ic.bd}${esc(r.beds)}</li>`:''}${px?`<li>${ic.px}${px>1?`Jusqu'à ${px} personnes`:'1 personne'}</li>`:''}</ul>
+     ${r.desc?`<p class="hrd">${esc(r.desc)}</p>`:''}
+     <div class="hrx"><p class="hrp${sp?'':' inc'}">${sp?`<b>+${n0(sp)} €</b><small>/ nuit / pers.</small>`:'<b>Inclus</b><small>dans le prix</small>'}</p><button type="button" class="hrr" data-room="${k}" aria-label="Réserver : ${esc(r.name)}">Choisir <i>${AR}</i></button></div></div></article>`}).join('')}</div></div>`}
 const SLOTS=['Dès que possible','Demain matin, 9h – 12h','Demain après-midi, 14h – 18h','Dans la semaine'];
 const ht=document.createElement('div');ht.id='ht';ht.setAttribute('role','dialog');ht.setAttribute('aria-modal','true');ht.setAttribute('aria-labelledby','ht-t');ht.hidden=true;ht.setAttribute('data-lenis-prevent','');document.body.appendChild(ht);
 const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
@@ -888,6 +917,7 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
       <div class="hti"><p class="eyebrow">L'hôtel</p><p class="htd">${esc(o.description||'')}</p>
         <dl class="htk"><div><dt>Séjour</dt><dd>${pl(+o.nights,'nuit')}</dd></div><div><dt>Golf</dt><dd>${esc(o.golf||'')}</dd></div><div><dt>Formule</dt><dd>${esc(o.board||'')}</dd></div><div><dt>Validité</dt><dd>${o.from?`${U.fmtD(o.from)} – `:'Jusqu\'au '}${mx?U.fmtD(mx):'sur demande'}</dd></div></dl></div>
       ${sv.length?`<div class="hts2"><h2>Services <em>de l'hôtel</em></h2><ul class="hsv">${sv.map(s=>`<li>${svIco(s)}<span>${esc(s)}</span></li>`).join('')}</ul></div>`:''}
+      ${roomsHTML(o)}
       ${co.length?`<div class="hts2"><h2>Les parcours <em>à proximité</em></h2><ol class="hco">${co.map((c,k)=>{const [n,d]=c.split(/\s+—\s+/);return `<li><span class="rn">${String(k+1).padStart(2,'0')}</span><b>${esc(n)}</b><span>${esc(d||'')}</span></li>`}).join('')}</ol><p class="hnote">Distances à vol d'oiseau depuis l'hôtel. Départs réservés à l'avance par nos soins.</p></div>`:''}
       ${planHTML(o,co,this.hole)}
       <div class="hts2 hin"><div><h2>Le prix <em>comprend</em></h2><ul class="hck">${(inc.length?inc:[`${pl(+o.nights,'nuit')}, ${o.golf}, ${String(o.board||'').toLowerCase()}`]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -936,7 +966,7 @@ const go=(n)=>{const o=HT.o(),Gl=gallery(o);if(Gl.length<2)return;const prev=HT.
   const r=$('#ht .hgs.sw .hgr');if(r){r.scrollTo({left:HT.i*r.clientWidth,behavior:RM?'auto':'smooth'});gSync(Gl.length);return}
   const F_=$$('#ht .hgs figure');gSync(Gl.length);
   if(ON){const f=F_[HT.i];G.fromTo(f,{clipPath:HT.i>prev?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',duration:.9,ease:'expo.inOut'});G.fromTo($('img',f)||f,{scale:1.15},{scale:1,duration:1.4,ease:'expo.out'})}};
-const pickHole=n=>{const o=HT.o();if(!o)return;n=((n-1+18)%18)+1;if(n===HT.hole&&$('#ht-plan .cph.on'))return;HT.hole=n;const el=$('#ht-plan');if(!el)return;const f=document.activeElement&&document.activeElement.closest('#ht-plan')?(document.activeElement.dataset.hole?'[data-hole]':document.activeElement.dataset.hn?`[data-hn="${document.activeElement.dataset.hn}"]`:''):'';
+const pickHole=n=>{const o=HT.o();if(!o)return;const NH=planOf(o).H.length;n=((n-1+NH)%NH)+1;if(n===HT.hole&&$('#ht-plan .cph.on'))return;HT.hole=n;const el=$('#ht-plan');if(!el)return;const f=document.activeElement&&document.activeElement.closest('#ht-plan')?(document.activeElement.dataset.hole?'[data-hole]':document.activeElement.dataset.hn?`[data-hn="${document.activeElement.dataset.hn}"]`:''):'';
   const isSvg=document.activeElement&&document.activeElement.closest('.cpv');el.outerHTML=planHTML(o,splitL(o.courses),n);if(f){const t=isSvg?$(`#ht-plan .cph[data-hole="${n}"]`):f==='[data-hole]'?$(`#ht-plan .hpls [data-hole="${n}"]`):$('#ht-plan '+f);t&&t.focus({preventScroll:true})}
   if(ON)G.fromTo('#ht-plan .hpli>*',{opacity:0,y:6},{opacity:1,y:0,duration:.35,stagger:.03,ease:'power2.out'})};
 ht.addEventListener('pointerover',e=>{const h=e.target.closest('#ht-plan .cph[data-hole]');if(h&&matchMedia('(hover:hover)').matches)pickHole(+h.dataset.hole)});
@@ -951,6 +981,7 @@ ht.addEventListener('click',e=>{const t=e.target;
   const hg=t.closest('[data-hg]');if(hg){HT.g=clamp(HT.g+ +hg.dataset.hg,1,40);H.g=HT.g;drawFind();const y=ht.scrollTop;HT.render();ht.scrollTop=y;return}
   const pd=t.closest('[data-pd]');if(pd){const o=HT.o();HT.start=validStart(o,pd.dataset.pd);const y=ht.scrollTop;HT.render();ht.scrollTop=y;toast('Date de départ : '+longD(HT.start)+'.');return}
   const h=t.closest('.hth');if(h){const id=HT.id,on=!WISH.has(id);on?WISH.add(id):WISH.delete(id);saveWish();h.setAttribute('aria-pressed',on);$$(`[data-id="${id}"] .hrt`).forEach(x=>x.setAttribute('aria-pressed',on));toast(on?'Ajouté à vos envies.':'Retiré de vos envies.');return}
+  const rm=t.closest('[data-room]');if(rm){const o=HT.o(),r=o&&roomsOf(o)[+rm.dataset.room];if(r&&window.BK)window.BK.open({...cfgOf_(o,HT.g),start:HT.start,roomType:String(r.name),roomSupp:roomSupp(r)});return}
   const a=t.closest('[data-act]');if(!a)return;const o=HT.o();if(!o)return;
   if(a.dataset.act==='book'||a.dataset.act==='pre'){const c=cfgOf_(o,HT.g);window.BK&&window.BK.open(a.dataset.act==='book'?{...c,start:HT.start}:{...c,start:HT.start});return}
   if(a.dataset.act==='cb'){HT.cb=!HT.cb;a.setAttribute('aria-expanded',HT.cb);const f=$('#ht-cf');f.hidden=!HT.cb;if(HT.cb){if(ON)G.fromTo(f,{opacity:0,y:-10},{opacity:1,y:0,duration:.5,ease:'power3.out'});const i=$('input',f);i&&i.focus()}}});
@@ -1101,7 +1132,7 @@ G.from('#dpn',{opacity:0,x:40,duration:1.3,ease:E,scrollTrigger:{trigger:'.dmx',
 G.from('#dch .dco',{opacity:0,y:20,duration:1,stagger:.04,ease:E,scrollTrigger:{trigger:'#dch',start:'top 92%'}});
 
 /* notre métier : mot à mot */
-{const p=$('#sayp');const walk=n=>{[...n.childNodes].forEach(ch=>{if(ch.nodeType===3){const f=document.createDocumentFragment();ch.textContent.split(/(\s+)/).forEach(t=>{if(!t.trim())f.append(t);else{const s=document.createElement('span');s.className='w';s.textContent=t;f.append(s)}});ch.replaceWith(f)}})};walk(p);
+{const p=$('#sayp');const walk=n=>{[...n.childNodes].forEach(ch=>{if(ch.nodeType===1&&ch.dataset&&ch.dataset.tx){walk(ch);return}if(ch.nodeType===3){const f=document.createDocumentFragment();ch.textContent.split(/(\s+)/).forEach(t=>{if(!t.trim())f.append(t);else{const s=document.createElement('span');s.className='w';s.textContent=t;f.append(s)}});ch.replaceWith(f)}})};walk(p);
  G.to('#sayp .w',{opacity:1,stagger:.1,ease:'none',scrollTrigger:{trigger:p,start:'top 80%',end:'bottom 50%',scrub:.6}});
  $$('#sayp .pic').forEach(el=>G.from(el,{width:0,margin:0,duration:1.3,ease:E,scrollTrigger:{trigger:el,start:'top 80%'}}));}
 $$('.nums b[data-n]').forEach(b=>{const o={v:0};G.to(o,{v:+b.dataset.n,duration:2,ease:'power3.out',scrollTrigger:{trigger:b,start:'top 92%'},onUpdate(){b.textContent=Math.round(o.v)}})});
@@ -1142,7 +1173,7 @@ addEventListener('load',()=>ST.refresh());
 })();
 
 </script>
-<script src="assets/site-app.js?v=1612h"></script>
-<script src="assets/motion.js?v=1612h"></script>
+<script src="assets/site-app.js?v=1612j"></script>
+<script src="assets/motion.js?v=1612j"></script>
 </body>
 </html>

@@ -207,9 +207,9 @@ function navHTML(){const C=counts(),s=A.st(),td=iso(today());
   const crumb=view==='me'?(memSel&&memSel!==me.id?['Équipe',member(memSel).n]:['Équipe','Mon espace']):view==='offers'&&offSel?['Offres',(A.st().offers.find(o=>o.id===offSel)||{}).name||'Offre']:[VN[view]];
   $('#crumb').innerHTML=`<button data-v="home">Studio</button>${crumb.map((c,k)=>`${ic('right','s')}${k===crumb.length-1?`<b>${esc(c)}</b>`:`<button data-v="${view==='offers'?'offers':view==='me'?'team':view}">${esc(c)}</button>`}`).join('')}`}
 const go=(v,mem)=>{mem=v==='me'?(mem&&mem!==me.id?mem:null):null;if(v===view&&!offSel&&mem===memSel)return;view=v;memSel=mem;if(v!=='offers')offSel=null;closeAll();closePal();render(true);scrollTo(0,0)};
-$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;go(b.dataset.v,b.dataset.mem)}};
+$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){if(offSel)view='';offSel=null;if(b.dataset.v==='team')teamTab='journal';go(b.dataset.v,b.dataset.mem)}};
 $('#crumb').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){offSel=null;view='';go(b.dataset.v)}};
-$('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){offSel=null;go(b.dataset.v)}else moreSheet()};
+$('#tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){if(offSel)view='';offSel=null;go(b.dataset.v)}else moreSheet()};
 $('#topme').onclick=()=>moreSheet();
 addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scrollY>4),{passive:true});
 
@@ -263,13 +263,13 @@ addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()===
 
 /* ---------- vues ---------- */
 const VIEWS={};
-VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termine'),tot=act.reduce((a,t)=>a+t.total,0),paidAll=s.trips.reduce((a,t)=>a+A.paid(t),0),paidAct=act.reduce((a,t)=>a+A.paid(t),0),due=tot-paidAct,fresh=!$('#view .dsh');
+VIEWS.home=()=>{const s=A.st(),T=todos(),act=s.trips.filter(t=>t.status!=='termine'),tot=act.reduce((a,t)=>a+t.total,0),paidAll=s.trips.reduce((a,t)=>a+A.paid(t),0),conf=act.filter(t=>!['demande','devis'].includes(t.status)),totC=conf.reduce((a,t)=>a+t.total,0),paidAct=conf.reduce((a,t)=>a+A.paid(t),0),due=Math.max(0,totC-paidAct),fresh=!$('#view .dsh');
   const months=[...Array(12)].map((_,k)=>{const d=new Date(today());d.setDate(1);d.setMonth(d.getMonth()+k-5);return d}),mv=months.map(d=>s.trips.filter(t=>{const x=parse(t.start);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear()}).reduce((a,t)=>a+t.total,0));
   const P=s.trips.flatMap(t=>t.payments),cum=[...Array(13)].map((_,k)=>{const lim=addDays(today(),-(12-k)*7);return P.filter(p=>new Date(p.at)<=lim).reduce((a,p)=>a+p.amount,0)}),wk=cum[12]-cum[0];
-  const pct=tot?Math.round(paidAct/tot*100):0,next=s.trips.filter(t=>t.status==='acompte').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1)[0];
+  const pct=totC?Math.round(paidAct/totC*100):0,next=s.trips.filter(t=>t.status==='acompte').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1)[0];
   const dem=s.trips.filter(t=>t.status==='demande').length,cb=s.trips.filter(t=>t.callback).length,msg=s.trips.filter(t=>{const l=t.messages[t.messages.length-1];return l&&l.from==='client'}).length;
   const deps=s.trips.filter(t=>daysTo(t.start)>=0&&t.status!=='termine').sort((a,b)=>a.start<b.start?-1:1).slice(0,5);
-  const sig=s.trips.filter(t=>t.status==='signe').reduce((a,t)=>a+A.payPlan(t).deposit,0),sol=s.trips.filter(t=>t.status==='acompte').reduce((a,t)=>a+t.total-A.paid(t),0);
+  const sig=s.trips.filter(t=>t.status==='signe').reduce((a,t)=>a+Math.max(0,A.payPlan(t).deposit-A.paid(t)),0),sol=Math.max(0,due-sig);
   const pax=act.reduce((a,t)=>a+t.pax.g+(t.pax.n||0),0),dn={};act.forEach(t=>{const n=(A.DEST[t.dest]||{}).n;if(n)dn[n]=(dn[n]||0)+1});const dl=Object.entries(dn).sort((a,b)=>b[1]-a[1]);
   const seg=[[dem,'Devis à préparer','b'],[cb,'Clients à rappeler','r'],[msg,'Messages en attente','w'],[Math.max(0,T.length-dem-cb-msg),'Paiements à suivre','g']];
   return `<div class="dsh${fresh?' in':''}"><section class="dsh-top">
@@ -520,7 +520,7 @@ VIEWS.docs=()=>{const s=A.st();
   const head=`<div class="bar"><div class="seg"><button data-dtab="docs" aria-pressed="${docTab==='docs'}">${ic('docs','s')}Documents</button><button data-dtab="pay" aria-pressed="${docTab==='pay'}">${ic('card','s')}Encaissements</button></div><span class="sp"></span>${docTab==='docs'?`<div class="chips">${[['all','Tous'],['devis','Devis'],['facture','Factures'],['carnet','Carnets'],['due','À régler']].map(f=>`<button class="chip" data-df="${f[0]}" aria-pressed="${docF===f[0]}">${f[1]}</button>`).join('')}</div>`:''}</div>`;
   if(docTab==='pay'){const P=s.trips.flatMap(t=>t.payments.map(p=>({...p,t}))).sort((a,b)=>a.at<b.at?1:-1),due=s.trips.filter(t=>t.status==='acompte'||t.status==='signe').sort((a,b)=>A.dueDate(a)<A.dueDate(b)?-1:1);
     return head+`<div class="docs"><section class="card scroll"><div class="card-h"><div><span class="lbl">Reçus</span><h3>Encaissements</h3></div>${money(P.reduce((a,p)=>a+p.amount,0))}</div><table class="tb2 rsp"><thead><tr><th>Date</th><th>Client</th><th class="hm">Type</th><th class="r">Montant</th></tr></thead><tbody>${P.map(p=>`<tr class="cl" data-open="${p.t.id}"><td class="hm">${fmtD(p.at.slice(0,10))}</td><td><div class="who">${cmono(A.client(p.t.clientId),'sm')}<div><b>${esc(cname(A.client(p.t.clientId)))}</b><span>${p.kind==='acompte'?'Acompte':'Solde'} · ${esc(p.method)} · ${fmtD(p.at.slice(0,10))}</span></div></div></td><td class="hm">${p.kind==='acompte'?'Acompte':'Solde'}</td><td class="r">${money(p.amount)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Aucun encaissement.</td></tr>'}</tbody></table></section>
-    <section class="card"><div class="card-h"><div><span class="lbl">Échéances</span><h3>À <em>venir</em></h3></div></div>${due.map(t=>{const c=A.client(t.clientId),amt=t.status==='signe'?Math.round(t.total*.3):t.total-A.paid(t);return `<div class="task"><span class="ti ${daysTo(A.dueDate(t))<15?'w':''}">${ic(t.status==='signe'?'euro':'wallet')}</span><div><b>${esc(cname(c))} · ${eur(amt)}</b><span>${t.status==='signe'?'Acompte, devis signé':'Solde avant le '+fmtD(A.dueDate(t))}</span></div><button class="btn g s" data-todo="remind" data-id="${t.id}">Relancer</button><button class="btn s" data-payk="${t.status==='signe'?'acompte':'solde'}" data-id="${t.id}">Reçu</button></div>`}).join('')||`<div class="empty">${ic('check')}Rien en attente.</div>`}</section></div>`}
+    <section class="card"><div class="card-h"><div><span class="lbl">Échéances</span><h3>À <em>venir</em></h3></div></div>${due.map(t=>{const c=A.client(t.clientId),amt=t.status==="signe"?Math.max(0,A.payPlan(t).deposit-A.paid(t)):t.total-A.paid(t);return `<div class="task"><span class="ti ${daysTo(A.dueDate(t))<15?'w':''}">${ic(t.status==='signe'?'euro':'wallet')}</span><div><b>${esc(cname(c))} · ${eur(amt)}</b><span>${t.status==='signe'?'Acompte, devis signé':'Solde avant le '+fmtD(A.dueDate(t))}</span></div><button class="btn g s" data-todo="remind" data-id="${t.id}">Relancer</button><button class="btn s" data-payk="${t.status==='signe'?'acompte':'solde'}" data-id="${t.id}">Reçu</button></div>`}).join('')||`<div class="empty">${ic('check')}Rien en attente.</div>`}</section></div>`}
   let D=docList();if(docF==='due')D=D.filter(d=>d.ty==='facture'&&d.rem>0);else if(docF!=='all')D=D.filter(d=>d.ty===docF);
   if(!docSel||!D.some(d=>d.t.id+'|'+d.ty===docSel))docSel=D[0]?D[0].t.id+'|'+D[0].ty:null;
   const cur=D.find(d=>d.t.id+'|'+d.ty===docSel);
@@ -665,7 +665,7 @@ function qTotHTML(){const L=qd.lines,pos=L.filter(l=>l.u>0).reduce((a,l)=>a+l.q*
 const qE=v=>v<0?'− '+eur(-v):eur(v);
 function qLinesHTML(){return `<div class="ql">${qd.lines.map((l,k)=>`<div class="qr ${l.u<0?'neg':''}" data-qk="${k}"><div class="qr-mv"><button data-qa="up" data-i="${k}" aria-label="Monter" ${k?'':'disabled'}>${ic('left','s')}</button><button data-qa="down" data-i="${k}" aria-label="Descendre" ${k<qd.lines.length-1?'':'disabled'}>${ic('right','s')}</button></div>
    <div class="qr-t"><input class="inp" data-ql="l" data-i="${k}" data-k="ql-${k}-l" value="${esc(l.l)}" aria-label="Libellé"><input class="inp d" data-ql="d" data-i="${k}" data-k="ql-${k}-d" value="${esc(l.d)}" placeholder="Détail (facultatif)" aria-label="Détail"></div>
-   <label class="qr-n"><small>Qté</small><input class="inp n" type="number" min="0" data-ql="q" data-i="${k}" data-k="ql-${k}-q" value="${l.q}"></label>
+   <label class="qr-n"><small>Qté</small><input class="inp n" type="number" min="0" data-ql="q" data-i="${k}" data-k="ql-${k}-q" value="${l.q}" ${l.pct?'readonly':''}></label>
    <label class="qr-n"><small>${l.pct?'Remise':'Prix unit.'}</small><input class="inp n" type="number" step="5" data-ql="u" data-i="${k}" data-k="ql-${k}-u" value="${l.u}" ${l.pct?'readonly':''}></label>
    <b class="qr-tt tn" data-qtt="${k}">${qE(l.q*l.u)}</b>
    <div class="qr-x"><button data-qa="dup" data-i="${k}" aria-label="Dupliquer">${ic('dup','s')}</button><button data-qa="del" data-i="${k}" aria-label="Supprimer">${ic('trash','s')}</button></div></div>`).join('')||`<div class="empty">${ic('invoice')}Aucune ligne : ajoutez une prestation.</div>`}</div>`}
@@ -704,10 +704,13 @@ function qSet(f,v){if(f==='nights'||f==='g'||f==='n'){v=Math.max(f==='n'?0:1,Mat
   if(f==='offerId'){qd.touchedN=0;qBase(v)}else qd[f]=v;
   if(f==='hotel'&&!qd.auto&&qd.lines[0]&&/^Séjour/.test(qd.lines[0].l))qd.lines[0].l=`Séjour ${qd.nights} nuits, ${v}`;
   if(qd.auto&&['offerId','nights','g','n','room','dest','start'].includes(f))qAuto();
+  else if(!qd.auto&&['offerId','nights','g','n','room'].includes(f)){const keep=qd.lines.filter(l=>l.u<0||l.pct);qAuto();qd.auto=false;qd.lines=qd.lines.concat(keep.map(l=>({...l,q:l.pct?1:l.q})));toast(keep.length?'Prix recalculés, remises conservées':'Prix recalculés','check')}
   qFix();qd.dirty=true}
 function qSave(send){const s=A.st();
   if(qd.cmode==='new'&&(!qd.nc.first.trim()||!qd.nc.email.trim())){toast('Indiquez au moins le prénom et l\'email du client','x');return}
   if(!qd.lines.length){toast('Ajoutez au moins une ligne','x');return}
+  if(qd.cmode!=='new'&&!A.client(qd.clientId)){toast('Choisissez ou créez un client','x');return}
+  if(!qd.start){toast('Indiquez la date de départ','x');return}
   by('studio',()=>{let c;
     if(qd.cmode==='new'){c=s.clients.find(x=>x.email.toLowerCase()===qd.nc.email.trim().toLowerCase());if(!c){c={id:uid('c'),first:qd.nc.first.trim(),last:qd.nc.last.trim(),email:qd.nc.email.trim(),phone:qd.nc.phone.trim(),city:'',pw:'',since:nowISO(),idx:''};s.clients.push(c);A.logAct(`Nouveau client créé dans l'atelier : ${cname(c)}`,'compte')}qd.cmode='ex';qd.clientId=c.id}
     else c=A.client(qd.clientId);
@@ -794,7 +797,7 @@ function docsTab(t){const em=A.st().emails.filter(e=>e.tripId===t.id),cnf=['sign
   return `<div class="dcs">${D.map(d=>`<div class="dc ${d[4]?'':'off'}"><span class="dc-i">${ic(d[3])}</span><div><b>${d[1]}</b><small>N° ${esc(d[2])} · ${d[4]?'visible par le client':'pas encore envoyé'}</small></div><a class="btn g s" href="${docURL(t,d[0])}" target="_blank" rel="noopener">${ic('eye','s')}Ouvrir</a></div>`).join('')}</div>
   <section class="card" style="margin-top:16px"><span class="lbl">Emails</span><h3 class="h3">Envoyés <em>au client</em></h3><ul class="pay-h">${em.map(e=>`<li><span class="ti">${ic('mail')}</span><div><b>${esc((A.MAILS[e.kind]||['Message'])[0])}</b><small>${fmtD(e.at.slice(0,10))} · ${ago(e.at)}</small></div><button class="btn g s" data-emv="${e.id}">${ic('eye','s')}Lire</button></li>`).join('')||'<li class="mute sm">Aucun email.</li>'}</ul></section>`}
 function tlHTML(t){const cur={demande:1,devis:2,signe:3,acompte:4,solde:5,voyage:5,termine:6}[t.status]??0,P=A.payPlan(t),pa=k=>t.payments.find(x=>x.kind===k),em=k=>A.st().emails.slice().reverse().find(e=>e.tripId===t.id&&e.kind===k),d=x=>x?fmtDS(x.slice(0,10)):'';
-  const st=[['Demande',d(t.created)||'Reçue'],['Devis envoyé',em('devis')?d(em('devis').at):cur>=2?d(t.created):'À préparer'],['Signé',t.signed?d(t.signed.at):cur>=2?'Signé':'En attente'],['Acompte',pa('acompte')?d(pa('acompte').at)+' · '+eur(pa('acompte').amount):eur(P.deposit)],['Solde',pa('solde')?d(pa('solde').at)+' · '+eur(pa('solde').amount):cur>=4?'Réglé':'Avant le '+fmtDS(A.dueDate(t))],['Départ',t.status==='voyage'?'En voyage':fmtDS(t.start)]];
+  const st=[['Demande',d(t.created)||'Reçue'],['Devis envoyé',em('devis')?d(em('devis').at):cur>=2?d(t.created):'À préparer'],['Signé',t.signed?d(t.signed.at):cur>2?'Signé':'En attente'],['Acompte',pa('acompte')?d(pa('acompte').at)+' · '+eur(pa('acompte').amount):eur(P.deposit)],['Solde',pa('solde')?d(pa('solde').at)+' · '+eur(pa('solde').amount):cur>4?'Réglé':'Avant le '+fmtDS(A.dueDate(t))],['Départ',t.status==='voyage'?'En voyage':fmtDS(t.start)]];
   return `<section class="card dz-tl" aria-label="Étapes du dossier"><ol>${st.map((x,i)=>`<li class="${i<cur?'ok':''} ${i===cur?'cur':''}"><span class="d">${i<cur?ic('check','s'):i+1}</span><b>${x[0]}</b><small class="tn">${esc(x[1])}</small></li>`).join('')}</ol></section>`}
 function crewHTML(t,c){const p=A.profile(c),L=A.pfLabel,X=A.PFX,g=t.pax.g,n=t.pax.n||0,row=(k,v)=>v?`<p><span>${k}</span><b>${v}</b></p>`:'';
   const ppl=[`<li>${cmono(c,'sm')}<div><b>${esc(cname(c))}</b><small>Golfeur · titulaire du dossier${p.idx!=null?' · index '+A.idxFmt(p.idx):''}</small></div></li>`].concat(Array.from({length:Math.max(0,g-1)},(_,i)=>`<li><span class="dz-av">${i+2}</span><div><b>Golfeur ${i+2}</b><small>Nom et index à compléter</small></div></li>`),Array.from({length:n},(_,i)=>`<li><span class="dz-av nb">${ic('user','s')}</span><div><b>Accompagnant${n>1?' '+(i+1):''}</b><small>Non-golfeur</small></div></li>`));
@@ -877,7 +880,7 @@ function clientHTML(c){const ts=A.tripsOf(c.id).slice().sort((a,b)=>a.start<b.st
   </aside></div></div>`}
 
 /* ---------- feuilles ---------- */
-function sheet(html){const s=$('#sheet');s.innerHTML=html;s.classList.add('on');$('#scrim').classList.add('on');const f=$('input',s);if(f&&!MOB())setTimeout(()=>f.focus(),300)}
+function sheet(html){const s=$('#sheet');s.innerHTML=html;s.classList.add('on');$('#scrim').classList.add('on');const f=$('input',s);if(f&&!MOB()&&!$('.spay',s))setTimeout(()=>f.focus(),300)}
 function closeSheet(){$('#sheet').classList.remove('on');if(!open)$('#scrim').classList.remove('on')}
 function moreSheet(){const ios=/iphone|ipad/i.test(navigator.userAgent),st=matchMedia('(display-mode:standalone)').matches;
   sheet(`<div class="sh-h"><div><span class="lbl">AGE Studio</span><h3>${esc(me.n)}<em>, que voulez-vous ouvrir ?</em></h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div>
@@ -899,6 +902,10 @@ const by=(via,fn)=>{const prev=A.actor();A.setActor({who:me.id,via});try{return 
 const setLines=(t,L)=>{t.invoiceLines=L;t.total=L.reduce((a,l)=>a+(+l[2])*(+l[3]),0)};
 function recompute(t){t.tours=Math.min(t.tours||t.nights,t.nights);t.days=A.buildDays(t,t.start);if(!t.invoiceLines)t.total=A.quote(t).total}
 function moveTrip(id,s){const t=A.trip(id);if(!t||t.status===s)return;const c=A.client(t.clientId);
+  const ORD=['demande','devis','signe','acompte','solde','voyage','termine'],back=ORD.indexOf(s)<ORD.indexOf(t.status);
+  if(back&&t.payments.length&&['demande','devis','signe'].includes(s)){toast('Ce dossier a déjà des paiements : on ne peut pas le faire reculer ici','x');render();return}
+  if(back&&['demande','devis'].includes(s))t.signed=null;
+  if(s==='solde'&&!t.payments.some(p=>p.kind==='acompte')&&!t.payments.length){if(!t.signed)t.signed={at:nowISO(),name:cname(c)};A.pay(id,'acompte','Virement')}
   if((s==='signe'||s==='acompte'||s==='solde')&&!t.signed)t.signed={at:nowISO(),name:cname(c)};
   if(s==='acompte'&&!t.payments.some(p=>p.kind==='acompte')){A.pay(id,'acompte','Virement');toast(`Acompte enregistré pour ${cname(c)}`)}
   else if(s==='solde'&&A.paid(t)<t.total){A.pay(id,'solde','Virement');toast(`Solde enregistré, carnet envoyé à ${c.first}`)}
@@ -1059,14 +1066,14 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const PVW=(title,k,html)=>sheet(`<div class="sh-h"><div><span class="lbl">${k}</span><h3>${title}</h3></div><button class="btn g ib" data-close aria-label="Fermer">${ic('x','s')}</button></div><div class="sh-b pv-b">${html}</div>`);
 function payPage(t){const c=A.client(t.clientId)||{},P=A.payPlan(t),LK=P.link&&!P.link.paidAt?P.link:null,kind=LK?LK.kind:P.paid>=P.deposit&&P.deposit>0?'solde':'acompte',amt=Math.max(0,LK?Math.min(LK.amount,P.rest):kind==='solde'?P.rest:P.deposit-P.paid);
   return `<div class="demo-b">${ic('lock','s')}<span><b>Démonstration.</b> Page de paiement simulée : aucune carte n'est débitée, aucun argent ne circule. Le dossier, l'échéancier et le journal se mettent à jour comme en vrai.</span></div>
-  <div class="spay"><div class="spay-l"><img src="img/logo.png" alt="A Golfing Experience"><span class="lbl m">${kind==='solde'?'Solde':'Acompte'} · dossier ${esc(t.id)}</span><b class="fig">${eur(amt)}</b><div class="spay-h"><img src="${esc(AGE.img(t.img))}" alt=""><div><b>${esc(t.hotel)}</b><small>${fmtD(t.start)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</small></div></div><div class="spay-t"><p><span>Total du voyage</span><b class="tn">${eur(t.total)}</b></p><p><span>Déjà réglé</span><b class="tn">${eur(P.paid)}</b></p><p><span>Reste après ce paiement</span><b class="tn">${eur(Math.max(0,P.rest-amt))}</b></p></div></div>
+  <div class="spay-url"><i></i><i></i><i></i><span>${ic('lock','s')}paiement.agolfingexperience.com<small>/demo/${esc(t.id)}</small></span><em>Démo</em></div><div class="spay"><div class="spay-l"><img src="img/logo.png" alt="A Golfing Experience"><span class="lbl m">${kind==='solde'?'Solde':'Acompte'} · dossier ${esc(t.id)}</span><b class="fig">${eur(amt)}</b><div class="spay-h"><img src="${esc(AGE.img(t.img))}" alt=""><div><b>${esc(t.hotel)}</b><small>${fmtD(t.start)} · ${t.nights} nuits · ${plural(t.pax.g+(t.pax.n||0),'voyageur')}</small></div></div><ul class="spay-g"><li>${ic('lock','s')}Paiement chiffré, 3-D Secure</li><li>${ic('mail','s')}Reçu envoyé à ${esc(c.email||'votre adresse')}</li><li>${ic('check','s')}Échéancier mis à jour dans votre espace</li></ul><div class="spay-t"><p><span>Total du voyage</span><b class="tn">${eur(t.total)}</b></p><p><span>Déjà réglé</span><b class="tn">${eur(P.paid)}</b></p><p><span>Reste après ce paiement</span><b class="tn">${eur(Math.max(0,P.rest-amt))}</b></p></div></div>
   <div class="spay-r" id="spr">${amt>0?`<form id="spf" data-t="${t.id}" data-k="${kind}" data-a="${amt}" novalidate><p class="spay-for">Payer en tant que <b>${esc(cname(c))}</b></p><div class="spay-w"><button type="button" data-spw>Apple Pay</button><button type="button" data-spw>Google Pay</button></div><p class="spay-or"><span>ou par carte</span></p>
    <label>Email<input class="inp" name="em" type="email" value="${esc(c.email||'')}" autocomplete="off"></label><label>Numéro de carte<input class="inp tn" name="cn" inputmode="numeric" value="4242 4242 4242 4242" autocomplete="off"></label><div class="spay-2"><label>Expiration<input class="inp tn" name="ex" value="12 / 29" autocomplete="off"></label><label>CVC<input class="inp tn" name="cv" value="123" inputmode="numeric" autocomplete="off"></label></div><label>Titulaire<input class="inp" name="nm" value="${esc(cname(c))}" autocomplete="off"></label>
    <button class="btn spay-b" type="submit"><span>Payer ${eur(amt)}</span></button><p class="spay-s">${ic('lock','s')}Carte de test · aucun débit réel</p></form>`
    :`<div class="spay-ok">${ic('check')}<h4>Rien à régler</h4><p>Ce dossier est entièrement réglé.</p></div>`}</div></div>`}
-function payDemo(f){const t=A.trip(f.dataset.t);if(!t)return;const cn=(f.cn.value||'').replace(/\D/g,'');
+function payDemo(f){const t=A.trip(f.dataset.t);if(!t||f.dataset.busy)return;const cn=(f.cn.value||'').replace(/\D/g,'');
   if(cn.length<15){f.cn.focus();toast('Numéro de carte incomplet','x');return}
-  const b=$('.spay-b',f);b.disabled=true;b.classList.add('ld');b.innerHTML=`<i class="spin"></i><span>Paiement en cours…</span>`;
+  f.dataset.busy='1';$$('[data-spw]',f).forEach(x=>x.disabled=true);const b=$('.spay-b',f);b.disabled=true;b.classList.add('ld');b.innerHTML=`<i class="spin"></i><span>Paiement en cours…</span>`;
   setTimeout(()=>{const k=f.dataset.k,amt=+f.dataset.a,c=A.client(t.clientId)||{},prev=A.actor(),ref='DEMO-'+Math.random().toString(36).slice(2,8).toUpperCase();
     A.setActor({who:'client:'+t.clientId,via:'site'});
     try{if(!t.signed)t.signed={at:nowISO(),name:cname(c)};if(t.pay&&t.pay.link&&!t.pay.link.paidAt)t.pay.link.paidAt=nowISO();A.pay(t.id,k,'Lien de paiement (démo)',amt)}finally{A.setActor(prev)}
@@ -1110,7 +1117,9 @@ document.addEventListener('input',e=>{const i=e.target;if(!qd||view!=='quote')re
   if(i.dataset.ql){const l=qd.lines[+i.dataset.i];if(!l)return;const f=i.dataset.ql;l[f]=f==='q'||f==='u'?(+i.value||0):i.value;qd.auto=false;qd.dirty=true;qLive();return}
   if(i.dataset.qn){qd.nc[i.dataset.qn]=i.value;qLive();return}
   if(i.dataset.qd){qd[i.dataset.qd==='label'?'dl':'dv']=i.value;return}
-  if(i.dataset.qp){const f=i.dataset.qp;qd.pay[f]=f==='depositDue'?(i.value||null):f==='depositAmt'?(i.value===''?null:+i.value):+i.value||0;qd.payTouched=true;qLive();return}
+  if(i.dataset.qp){const f=i.dataset.qp,tot=Math.max(0,qSum(qd.lines));let v=f==='depositDue'?(i.value||null):f==='depositAmt'?(i.value===''?null:Math.max(0,+i.value||0)):Math.max(0,+i.value||0);
+    if(f==='depositPct'&&v>100){v=100;i.value=100}if(f==='depositAmt'&&v!=null&&v>tot){v=tot;i.value=tot}if(f==='balanceDays'&&v>365){v=365;i.value=365}
+    qd.pay[f]=v;qd.payTouched=true;qLive();return}
   if(i.dataset.qc==='cost'){try{localStorage.setItem('age.q.cost',i.value)}catch(_){}const t=$('#qtot');qLive();return}
   if(i.dataset.qc==='hotel'){qSet('hotel',i.value);qLive();return}});
 document.addEventListener('change',e=>{const i=e.target;if(!me)return;
