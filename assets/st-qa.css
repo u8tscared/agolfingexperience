@@ -49,3 +49,8 @@
 
 /* Emails (téléphone) : en ouvrant un email, le haut de l'aperçu (logo) passait sous l'en-tête collant */
 .mprev{scroll-margin-top:calc(76px + var(--sat,0px))}
+
+/* Bandeau « version réelle » : le fond marine suit sa hauteur (ordinateur) et le bandeau passe devant (téléphone) */
+main::before{height:var(--nh,268px)}
+@media (max-width:760px){#lvb{position:relative;z-index:1}}
+@media (max-width:760px){main:has(#lvb>*) #top::before{top:-14px}main:has(#lvb>*) #lvb{margin-bottom:14px}}
