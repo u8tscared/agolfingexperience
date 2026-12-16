@@ -46,3 +46,6 @@
 
 /* Choix du membre (téléphone) : la ligne « 2 dossiers en cours · il y a 2 jours » passait sur deux lignes et décalait les prénoms */
 @media (max-width:760px){#team .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#team .gtx{min-width:0;max-width:100%}}
+
+/* Emails (téléphone) : en ouvrant un email, le haut de l'aperçu (logo) passait sous l'en-tête collant */
+.mprev{scroll-margin-top:calc(76px + var(--sat,0px))}
