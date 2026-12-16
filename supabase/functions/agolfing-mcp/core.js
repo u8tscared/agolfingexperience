@@ -117,11 +117,12 @@ function quote(c){
   const D=DEST[c.dest],N=c.nights,g=Math.max(1,c.pax.g),n=c.pax.n||0,tours=Math.min(c.tours,N);
   const nightPP=c.basePP*(.28+.72*N/7)*(c.std==='4'?.84:1);
   const L=[];
-  L.push([`Séjour ${N} nuits, ${c.hotel}`,`${c.room==='single'?'Chambre individuelle':'Chambre double ou twin'}, ${c.board||'petit-déjeuner inclus'}`,g,Math.round(nightPP/5)*5]);
+  L.push([`Séjour ${N} nuits, ${c.hotel}`,`${c.roomType?c.roomType+', '+(c.room==='single'?'individuelle':'double ou twin'):c.room==='single'?'Chambre individuelle':'Chambre double ou twin'}, ${c.board||'petit-déjeuner inclus'}`,g,Math.round(nightPP/5)*5]);
   if(n)L.push(['Accompagnant non-golfeur','Même séjour, sans green fees',n,Math.round(nightPP*.72/5)*5]);
   const extra=tours-Math.min(5,N);
   if(extra>0&&D.gf)L.push([`${extra} parcours supplémentaire${extra>1?'s':''}`,'Green fees avec départs réservés',g,extra*D.gf]);
   if(c.room==='single')L.push(['Supplément chambre individuelle','',1,Math.round(nightPP*.35/5)*5]);
+  if(c.roomType&&+c.roomSupp>0)L.push([`Chambre ${c.roomType}`,`Supplément de ${Math.round(+c.roomSupp)} € par nuit et par personne`,g+n,Math.round(+c.roomSupp*N)]);
   const o=c.opts||{};
   if(o.transfer)L.push(['Transferts privés','Aéroport, hôtel et parcours',g+n,45]);
   if(o.cart)L.push(['Voiturettes',`${tours} parcours, une pour deux golfeurs`,Math.ceil(g/2)*tours,40]);
@@ -182,5 +183,102 @@ function seed(){
   return{v:2,offers:OFFERS.map(o=>({...o,published:true})),clients,trips,emails,activity,session:null,seq:157,claude:true};
 }
 
-const TEXTS={};
+ const TEXTS={
+'accueil.surtitre':'Agence 100 % golf · depuis 30 ans',
+'accueil.titre':'Votre voyage de golf,|*dessiné pour vous.*',
+'accueil.sous_titre':'Plus de cinquante séjours, les plus beaux parcours aux meilleures heures, dans des hôtels que nous connaissons vraiment.',
+'accueil.lien':'Les offres spéciales',
+'accueil.disponibilite':'Conseillers à votre écoute, du lundi au vendredi, 9h – 18h',
+'accueil.recherche':'Où rêvez-vous de jouer ?',
+'offres.surtitre':'Offres spéciales',
+'offres.titre':'Les offres *du moment*',
+'offres.intro':'Des séjours que nous avons choisis et négociés pour vous. Prix par personne, en chambre double. Tout reste modifiable : dates, nuits, parcours.',
+'rubriques.surtitre':'A Golfing sélection',
+'rubriques.titre':'Quatre façons|*de partir jouer.*',
+'rubriques.intro':'Le grand luxe, le spa après le dernier trou, la plage à deux pas du départ, ou trois jours pour s\'évader : choisissez l\'humeur, nous trouvons le parcours.',
+'rubriques.luxe.titre':'Séjour golf luxe',
+'rubriques.luxe.texte':'Les plus grands resorts, des parcours de championnat et un service sans faute.',
+'rubriques.spa.titre':'Séjour golf spa',
+'rubriques.spa.texte':'Le dernier putt, puis le hammam : des hôtels où l\'on récupère autant qu\'on joue.',
+'rubriques.plage.titre':'Vacances golf et plage',
+'rubriques.plage.texte':'Le départ du 1 au matin, la mer l\'après-midi. Les familles adorent.',
+'rubriques.weekend.titre':'Week-end golf',
+'rubriques.weekend.texte':'Trois nuits, trois parcours, à quelques heures de chez vous.',
+'sejours.surtitre':'Tous nos séjours',
+'sejours.titre':'Trouvez *le vôtre.*',
+'sejours.intro':'Cherchez par hôtel, destination ou envie, affinez par budget, durée et dates. Les prix s\'entendent par personne, à partir de.',
+'destinations.surtitre':'Destinations',
+'destinations.titre':'Nos terrains *de jeu*',
+'destinations.intro':'Des pays que nous parcourons chaque saison, club à la main. Survolez la carte : chaque point est une destination, chaque chiffre un séjour prêt à partir.',
+'destinations.note':'Une autre destination en tête ? Écosse, Afrique du Sud, Thaïlande, Dubaï : nous la composons aussi.',
+'destinations.lien':'Nous en parler',
+'metier.surtitre':'Notre métier',
+'metier.titre':'Trente ans|de voyages de golf.',
+'metier.texte_1':'Nous composons chaque séjour un par un',
+'metier.texte_2':': les bons parcours, aux bonnes heures, dans des hôtels que nous connaissons vraiment',
+'metier.texte_3':'. Vous n\'avez plus qu\'à jouer.',
+'metier.chiffre1.titre':'Expérience',
+'metier.chiffre1.texte':'années à organiser des voyages de golf',
+'metier.chiffre2.titre':'Spécialité',
+'metier.chiffre2.texte':'golf : c\'est notre seul métier',
+'metier.chiffre3.titre':'Bureaux',
+'metier.chiffre3.texte':'à Lyon et dans le Buckinghamshire',
+'service.surtitre':'Le service A Golfing',
+'service.titre':'Tout est prévu,|*jusqu\'au premier départ.*',
+'service.intro':'Un voyage de golf réussi tient à mille détails. Nous les réglons avant votre arrivée, pour que vous n\'ayez qu\'à jouer.',
+'service.photo.titre':'Le jeu, rien que le jeu.',
+'service.photo.texte':'Départs réservés, transferts organisés.',
+'service.point1.titre':'Les meilleures heures de départ',
+'service.point1.texte':'Nous réservons vos départs à l\'avance, aux heures que vous préférez, sur les parcours qui comptent.',
+'service.point2.titre':'Des transferts privés',
+'service.point2.texte':'Un chauffeur vous attend à l\'arrivée, puis vous conduit de l\'hôtel au parcours, sacs de golf compris.',
+'service.point3.titre':'Une conciergerie golf',
+'service.point3.texte':'Une table à réserver, un soin au spa, une leçon avec un pro, une voiturette : nous nous occupons des détails.',
+'service.point4.titre':'Un conseiller dédié',
+'service.point4.texte':'Le même interlocuteur, de la première idée au retour. Il reste joignable pendant tout votre séjour.',
+'service.etapes.titre':'Comment ça se passe',
+'service.etape1.titre':'Un premier échange',
+'service.etape1.texte':'Votre niveau, vos envies, vos dates, ceux qui vous accompagnent. Par téléphone ou en ligne.',
+'service.etape2.titre':'Une proposition chiffrée',
+'service.etape2.texte':'Parcours par parcours, nuit par nuit. Nous l\'ajustons ensemble jusqu\'à ce qu\'elle vous ressemble.',
+'service.etape3.titre':'Vous jouez',
+'service.etape3.texte':'Devis signé en ligne, documents dans votre espace, une équipe joignable pendant tout le séjour.',
+'mesure.surtitre':'Devis express',
+'mesure.titre':'Votre séjour sur mesure,|en cinq questions.',
+'mesure.intro':'Destination, dates, parcours, voyageurs et niveau d\'hôtel : l\'estimation et le programme jour par jour se mettent à jour à chaque choix. Un conseiller reprend ensuite la proposition avec vous.',
+'mesure.question1':'Où souhaitez-vous jouer ?',
+'mesure.question2':'Quand partez-vous ?',
+'mesure.question3':'Combien de parcours ?',
+'mesure.question4':'Qui vous accompagne ?',
+'mesure.question5':'Quel niveau d\'hôtel ?',
+'mesure.carnet':'Votre carnet de route',
+'mesure.bouton':'Recevoir ma proposition',
+'agence.surtitre':'L\'agence',
+'agence.titre':'Des golfeurs,|pour des golfeurs.',
+'agence.texte':'Depuis 30 ans, notre seul objectif : vous faire vivre pleinement votre passion. Une équipe franco-britannique, entre Lyon et le Buckinghamshire, qui connaît chaque parcours qu\'elle vous propose.',
+'agence.photo':'Le K Club, Irlande',
+'agence.atout1.titre':'Groupes et entreprises',
+'agence.atout1.texte':'Pro-am, séminaire, sortie de club : de 8 à 80 joueurs, nous gérons tout.',
+'agence.atout2.titre':'Programme fidélité',
+'agence.atout2.texte':'Chaque voyage vous rapproche du suivant, avec des avantages qui grandissent à chaque départ.',
+'agence.atout3.titre':'Garanties',
+'agence.atout3.texte':'Agence immatriculée, paiement sécurisé. Votre voyage est protégé du premier acompte au retour.',
+'agence.avis':'Ils sont partis avec nous',
+'contact.surtitre':'Votre prochain voyage',
+'contact.titre':'On en|*parle ?*',
+'contact.texte':'Dites-nous où vous rêvez de jouer. Nous revenons vers vous avec un projet complet, sans engagement.',
+'contact.bouton':'Composer mon voyage',
+'fiche.chambres.titre':'Les chambres *de l\'hôtel*',
+'fiche.chambres.intro':'Prix par personne en chambre double. Le supplément éventuel s\'ajoute par nuit et par personne.',
+'pied.surtitre':'Le dernier trou',
+'pied.titre':'Le prochain départ,|c\'est vous qui le choisissez.',
+'pied.texte':'Une destination en tête, ou seulement des dates ? Un conseiller vous répond du lundi au vendredi, de 9h à 18h.',
+'pied.bouton':'Demander un devis express',
+'pied.slogan':'Voyages de golf sur mesure, depuis trente ans.',
+'pied.newsletter.libelle':'Lettre d\'information',
+'pied.newsletter':'Nos offres, *en avant-première.*',
+'pied.newsletter.texte':'Une lettre par mois, au plus. Désinscription en un clic.',
+'pied.newsletter.bouton':'S\'inscrire',
+'pied.horaires':'Du lundi au vendredi, 9h – 18h'
+}; 
 export { TEXTS, DEST, OFFERS, TEAM, STATUS, SL, OPTS, quote, buildDays, seed, iso, parse, addDays, today, eur, fmtD, uid };
