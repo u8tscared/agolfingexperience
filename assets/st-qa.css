@@ -43,3 +43,6 @@
 
 /* Réservations, tableau : « Glissez une carte pour changer d'étape » gris sur le bandeau marine, illisible */
 @media (min-width:761px){#view>.bar:first-child>.mute{color:#b9cbef}}
+
+/* Choix du membre (téléphone) : la ligne « 2 dossiers en cours · il y a 2 jours » passait sur deux lignes et décalait les prénoms */
+@media (max-width:760px){#team .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#team .gtx{min-width:0;max-width:100%}}
