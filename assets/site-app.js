@@ -310,7 +310,7 @@ const R={
  4(){const me=A.me(),t=A.trip(B.tripId);return `<div><p class="bk-k">Étape 5 · Signature</p><h2>Signez <em>en ligne</em></h2><p class="lead">Avec le doigt, la souris, ou simplement votre nom.</p><div class="pad"><canvas id="bk-pad"></canvas><span></span><small>Signez ici</small><button type="button" id="bk-clr">Effacer</button></div>
   <label class="fl"><input id="bk-sn" placeholder=" " value="${esc(me.first+' '+me.last)}"><span>Nom du signataire</span></label>
   <label class="chk"><input type="checkbox" id="bk-cg"> <span>J'ai lu et j'accepte le devis ${esc(B.tripId.replace('AGE','DV'))} de <b class="tn">${NB(t.total)}</b> et les conditions particulières de vente.</span></label><p class="bk-se" id="bk-se" role="alert" hidden></p></div>`},
- 5(){const t=A.trip(B.tripId),kind=B.kind,amt=kind==='acompte'?PP(t).deposit:t.total-A.paid(t);B.amt=amt;
+ 5(){const t=A.trip(B.tripId),kind=B.kind,amt=kind==='acompte'?PP(t).deposit:Math.max(0,t.total-A.paid(t));B.amt=amt;
   return `<div><p class="bk-k">Étape 6 · Paiement</p><h2>${kind==='acompte'?'Réglez l\'<em>acompte</em>':'Réglez le <em>solde</em>'}</h2><p class="lead">${kind==='acompte'?`${PP(t).pct} % pour bloquer l'hôtel et vos départs. Le solde de ${NB(t.total-amt)} sera à régler avant le ${fmtD(A.dueDate(t))}.`:'Votre carnet de voyage sera disponible juste après.'}</p>
   <div class="ct-sg pm-sg" id="bk-pm2"><button aria-pressed="true" type="button">Carte bancaire</button><button aria-pressed="false" type="button">Virement</button></div>
   <div id="bk-pmc">${cardHTML()}</div>
@@ -451,7 +451,7 @@ const ADD=[['Ajouter un parcours','Un départ de plus, sur le parcours de votre 
 const readKey=t=>'age.read.'+t.id;
 const unreadOf=t=>{let r='';try{r=localStorage.getItem(readKey(t))||''}catch(_){}return t.messages.filter(m=>m.from==='agence'&&m.at>r).length};
 const markRead=t=>{try{localStorage.setItem(readKey(t),new Date().toISOString())}catch(_){}};
-function next(t){const due=A.dueDate(t),rest=t.total-A.paid(t),a=advOf(t).n;
+function next(t){const due=A.dueDate(t),rest=Math.max(0,t.total-A.paid(t)),a=advOf(t).n;
   return{demande:['Votre demande','Demande envoyée, devis en préparation',t.callback?`Rappel prévu : ${t.callback.slot.toLowerCase()}`:`${a} vous envoie votre devis exact sous 24 h ouvrées`,['Compléter ma demande','req']],
    devis:['Votre devis est prêt','Signez votre devis en ligne',`Valable 7 jours · ${NB(t.total)}`,['Voir et signer','sign']],
    signe:['À faire','Réglez l\'acompte pour tout bloquer',`${NB(PP(t).deposit)}, soit ${PP(t).pct} %`,['Payer l\'acompte','acompte']],
@@ -464,7 +464,7 @@ const PP=t=>A.payPlan?A.payPlan(t):{deposit:Math.round(t.total*.3),pct:30,balanc
 function schedule(t){const p=A.paid(t),tot=t.total,dep=t.payments.find(x=>x.kind==='acompte'),depAmt=dep?dep.amount:PP(t).deposit,sol=Math.max(0,tot-depAmt),solPaid=Math.max(0,p-(dep?dep.amount:0)),solDone=sol>0&&solPaid>=sol,last=t.payments.filter(x=>x.kind!=='acompte').slice(-1)[0];
   const pct=tot?Math.min(100,Math.round(p/tot*100)):0,canPay=!['demande','devis'].includes(t.status)&&p<tot;
   const st=(ok,soon)=>ok?`<span class="pill ok">${I('check',12,2.4)} Réglé</span>`:soon?'<span class="pill w">À régler</span>':'<span class="pill">À venir</span>';
-  return `<div class="sch"><div class="sch-bar"><i style="width:${pct}%"></i></div><div class="sch-lg"><span><b class="tn">${NB(p)}</b> réglés</span><span><b class="tn">${NB(Math.max(0,tot-p))}</b> restants</span></div>
+  return `<div class="sch"><div class="sch-bar"><i style="width:${pct}%"></i></div><div class="sch-lg"><span><b class="tn">${NB(p)}</b> réglés</span><span><b class="tn">${NB(Math.max(0,tot-p))}</b> restants</span></div>${p>tot?`<p class="sch-over">${I('receipt',15)} Trop-perçu de <b class="tn">${NB(p-tot)}</b> : votre conseiller vous le rembourse.</p>`:''}
    <ol class="sch-l"><li class="${dep?'ok':''}"><span class="sch-d">${dep?I('check',12,2.4):''}</span><div><b>Acompte · ${PP(t).pct} %</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))} · ${esc(dep.method||'')}`:'À la signature du devis'}</small></div><b class="tn">${NB(depAmt)}</b>${st(!!dep,t.status==='signe')}</li>
    <li class="${solDone?'ok':''}"><span class="sch-d">${solDone?I('check',12,2.4):''}</span><div><b>Solde · ${tot?100-PP(t).pct:70} %</b><small>${solDone&&last?`Réglé le ${fmtD(last.at.slice(0,10))} · ${esc(last.method||'')}`:`Avant le ${fmtD(A.dueDate(t))}, ${PP(t).balanceDays!=null?PP(t).balanceDays:30} jours avant le départ`}</small></div><b class="tn">${NB(sol)}</b>${st(solDone,!!dep)}</li></ol>
    ${canPay?`<button class="btn" data-act="${dep?'solde':'acompte'}">Régler ${dep?'le solde':'l\'acompte'} · ${NB(dep?tot-p:depAmt)} <i>${AR}</i></button>`:''}</div>`}

@@ -226,7 +226,8 @@ function fixIns(t){const L=t&&Array.isArray(t.invoiceLines)?t.invoiceLines:null;
     if(+l[2]!==1||+l[3]!==a){l[2]=1;l[3]=a;ch=true}});
   if(ch&&Math.round(+t.total)===Math.round(before))t.total=sum(L)}
 
-function save(quiet){try{mem&&Array.isArray(mem.trips)&&mem.trips.forEach(fixIns)}catch(e){}try{ls&&ls.setItem(K,JSON.stringify(mem))}catch(e){}if(!quiet){try{bc&&bc.postMessage('u')}catch(e){}subs.forEach(f=>f(mem))}}
+function settle(t){try{if(t&&t.status==='acompte'&&t.total>0&&(t.payments||[]).reduce((a,x)=>a+(+x.amount||0),0)>=t.total)t.status='solde'}catch(e){}}
+function save(quiet){try{mem&&Array.isArray(mem.trips)&&mem.trips.forEach(t=>{fixIns(t);settle(t)})}catch(e){}try{ls&&ls.setItem(K,JSON.stringify(mem))}catch(e){}if(!quiet){try{bc&&bc.postMessage('u')}catch(e){}subs.forEach(f=>f(mem))}}
 function reload(){mem=null;load();subs.forEach(f=>f(mem))}
 addEventListener('storage',e=>{if(e.key===K)reload()});
 if(bc)bc.onmessage=e=>{if(e.data==='mode'){if(!TAB)location.reload()}else reload()};
@@ -622,7 +623,7 @@ API.doc=(t,kind,base='')=>{
   const rows=lines.map(l=>`<tr><td><b>${esc(l[0])}</b><small>${l[1]?esc(l[1])+' · ':''}<span class="tn">${l[2]} × ${NB(l[3])}</span></small></td><td class="n m tn">${NB(l[2]*l[3])}</td></tr>`).join('');
   const detail=`<div class="dx-sec">${sh('Prestations','Le détail')}<table class="dx-t"><tbody>${rows}</tbody></table>${ins.length?`<p class="dx-sub"><span>Sous-total des prestations <b class="tn">${NB(sub)}</b></span>${ins.map(l=>`<span>Assurance annulation <b class="tn">${NB(l[2]*l[3])}</b></span>`).join('')}</p>`:''}</div>`;
   const totb=`<div class="dx-tot">${lb(fac?'Total de la facture, toutes taxes comprises':'Total du voyage, toutes taxes comprises')}<div class="big tn">${NB(total)}</div><p>${pax} voyageur${pax>1?'s':''} · soit ${ppS(total/Math.max(1,pax))} par personne</p>
-   ${fac?(rest>0?`<p class="due">${paidAmt?`Déjà réglé <b class="tn">${NB(paidAmt)}</b> · `:''}Reste à régler <b class="tn">${NB(rest)}</b> avant le ${fmtD(due)}</p>`:`<p class="due ok">Facture acquittée</p>`):''}</div>
+   ${fac?(rest>0?`<p class="due">${paidAmt?`Déjà réglé <b class="tn">${NB(paidAmt)}</b> · `:''}Reste à régler <b class="tn">${NB(rest)}</b> avant le ${fmtD(due)}</p>`:`<p class="due ok">Facture acquittée${paidAmt>total?` · trop-perçu de <b class="tn">${NB(paidAmt-total)}</b> à rembourser`:''}</p>`):''}</div>
    <div class="dx-sch"><div>${lb(`Acompte · ${P.pct} %`)}<b class="tn">${NB(depAmt)}</b><small>${dep?`Réglé le ${fmtD(dep.at.slice(0,10))}`:P.depositDue?`Au plus tard le ${fmtD(P.depositDue)}`:'À la signature'}</small>${dep?pill(1,'Réglé'):pill(0,'À régler',!!t.signed)}</div>
    <div>${lb(`Solde · ${100-P.pct} %`)}<b class="tn">${NB(solAmt)}</b><small>${solPaid>=solAmt&&solLast?`Réglé le ${fmtD(solLast.at.slice(0,10))}`:`Avant le ${fmtD(due)}`}</small>${solPaid>=solAmt&&solAmt>0?pill(1,'Réglé'):solPaid>0?pill(0,`Reste ${NB(solAmt-solPaid)}`,1):pill(0,dep?'À régler':'À venir',!!dep)}</div></div>
    ${P.custom&&P.methods.length?`<p class="dx-mt">Règlement ${P.methods.map(m=>m==='virement'?'par virement bancaire':m==='lien'?'en ligne, par lien sécurisé':m==='cb'?'par carte bancaire':esc(m)).join(' ou ')}.${P.note?' '+esc(P.note):''}</p>`:''}`;
@@ -921,9 +922,9 @@ A.dueDate=t=>t&&t.pay&&t.pay.balanceDays!=null&&t.start?iso(addDays(parse(t.star
 A.payPlan=t=>{const p={...A.PAY_DEF,...(t.pay||{})},tot=t.total||0,dep=(t.payments||[]).find(x=>x.kind==='acompte');
   const fixed=p.depositAmt!=null&&p.depositAmt!==''&&+p.depositAmt>0;
   const deposit=dep?dep.amount:fixed?Math.min(tot,Math.round(+p.depositAmt)):Math.round(tot*(+p.depositPct||0)/100);
-  const pct=tot?Math.round(deposit/tot*100):(+p.depositPct||0);
+  const pct=fixed&&tot?Math.min(100,Math.round(deposit/tot*100)):(+p.depositPct||0);
   return{custom:!!t.pay,pct,deposit,balance:Math.max(0,tot-deposit),depositDue:p.depositDue||null,balanceDue:A.dueDate(t),balanceDays:+p.balanceDays||0,
-    methods:p.methods||[],link:p.link||null,note:p.note||'',paid:A.paid(t),rest:Math.max(0,tot-A.paid(t)),fixed}};
+    methods:p.methods||[],link:p.link||null,note:p.note||'',paid:A.paid(t),rest:Math.max(0,tot-A.paid(t)),over:Math.max(0,A.paid(t)-tot),fixed}};
 A.setPay=(id,patch,text)=>{const t=A.trip(id);if(!t)return null;t.pay={...A.PAY_DEF,...(t.pay||{}),...patch};
   A.logAct(text||`Conditions de paiement de ${id} : acompte ${A.payPlan(t).pct} %, solde ${t.pay.balanceDays} jours avant le départ`,'paiement',id);A.save();return t.pay};
 A.clearPay=id=>{const t=A.trip(id);if(!t||!t.pay)return;delete t.pay;A.logAct(`Conditions de paiement de ${id} : retour aux conditions standard (30 %)`,'paiement',id);A.save()};
