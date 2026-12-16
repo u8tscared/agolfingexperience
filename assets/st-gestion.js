@@ -398,10 +398,9 @@ const nights = (t) => t && t.nights ? `${t.nights} nuit${t.nights > 1 ? 's' : ''
 const dRange = (a, n) => { if (!a) return ''; const e = iso(addDays(pd(a), n || 0)); return `${fds(a)} → ${fds(e)}`; };
 const dateTile = (s, toneC = '') => { if (!s) return `<span class="gx-dt ${toneC}"><b>—</b><small>sans date</small></span>`; const d = pd(s); return `<span class="gx-dt ${toneC}"><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></span>`; };
 const pct1 = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
-function ring(v, max, label) {
-  const r = 52, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, v / max));
-  return `<svg class="gx-ring" viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${r}" class="bg"/><circle cx="64" cy="64" r="${r}" class="fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 64 64)"/></svg><span class="gx-ring-v"><b>${pct1(v)}<small>%</small></b><span>${label}</span></span>`;
-}
+/* la couleur reste dans le bleu de la marque ; le rouge ne sert qu'aux alertes réelles */
+const low12 = (taux) => (taux < 12 ? 'r' : '');
+const fact = (lbl, val, sub, cls = '') => `<div class="gx-f ${cls}"><span>${lbl}</span><b>${val}</b><small>${sub}</small></div>`;
 
 /* ======================================================================
    2. MARGES (refonte)
@@ -413,32 +412,37 @@ function margins(g) {
   const w = (n) => (v ? Math.max(0, (n / v) * 100) : 0);
   const byD = {}; R.forEach((x) => { const k = x.t.dest; (byD[k] = byD[k] || { v: 0, b: 0, n: 0 }); byD[k].v += x.m.vente; byD[k].b += x.m.brute; byD[k].n++; });
   const D = Object.entries(byD).sort((a, z) => z[1].b - a[1].b);
-  const maxB = Math.max(1, ...R.map((x) => x.m.vente));
-  return `<section class="gx-hero">
-   <div class="gx-hero-m"><span class="gx-k">Marge brute des voyages signés</span>${money(b, 'xl')}
+  const GMAX = 40, OBJ = 20, gw = (x) => Math.max(0, Math.min(100, (x / GMAX) * 100));
+  return `<section class="card gx-top">
+   <div class="gx-top-m"><span class="lbl">Marge brute des voyages signés</span>${money(b, 'xl')}
     <p>sur <b>${eur(v)}</b> de ventes TTC · ${plural(R.length, 'dossier')}</p>
     <div class="gx-stack" role="img" aria-label="Répartition des ventes"><i class="c" style="width:${w(c)}%"></i><i class="m" style="width:${w(b - tva)}%"></i><i class="t" style="width:${w(tva)}%"></i></div>
     <div class="gx-leg"><span><i class="c"></i>Coûts fournisseurs <b>${eur(c)}</b></span><span><i class="m"></i>Marge nette de TVA <b>${eur(b - tva)}</b></span><span><i class="t"></i>TVA sur la marge <b>${eur(tva)}</b></span></div></div>
-   <div class="gx-hero-r">${ring(taux, 40, 'taux moyen')}<p class="gx-obj">Objectif agence : <b>20 %</b></p></div>
+   <div class="gx-top-s"><span class="lbl">Taux de marge moyen</span><b class="gx-rate">${pct1(taux)}<small>%</small></b>
+    <p>${taux >= OBJ ? `${pct1(taux - OBJ)} point${taux - OBJ >= 2 ? 's' : ''} au-dessus de l'objectif` : `${pct1(OBJ - taux)} point${OBJ - taux >= 2 ? 's' : ''} sous l'objectif`}</p>
+    <div class="gx-gauge" role="img" aria-label="Taux moyen ${pct1(taux)} %, objectif ${OBJ} %"><i style="width:${gw(taux)}%"></i><em style="left:${gw(OBJ)}%"></em></div>
+    <div class="gx-gauge-l"><span>0</span><span style="left:${gw(OBJ)}%">Objectif ${OBJ} %</span><span>${GMAX} %</span></div></div>
+   <div class="gx-facts">
+    ${fact('Ventes TTC', eur(v), plural(R.length, 'dossier signé', 'dossiers signés'))}
+    ${fact('Coûts fournisseurs', eur(c), nEst ? `${plural(nEst, 'dossier')} en partie estimé${nEst > 1 ? 's' : ''}` : 'Tous saisis')}
+    ${fact('TVA à reverser', eur(tva), "Voyages dans l'UE, 20/120 de la marge")}
+    ${fact('Hors UE, exonéré', eur(horsUE), 'de ventes sans TVA sur la marge')}
+   </div>
   </section>
-  <section class="gx-tiles">
-   <div><span>Ventes TTC</span><b>${eur(v)}</b><small>${plural(R.length, 'dossier signé', 'dossiers signés')}</small></div>
-   <div><span>Coûts fournisseurs</span><b>${eur(c)}</b><small>${nEst ? `${plural(nEst, 'dossier')} en partie estimé${nEst > 1 ? 's' : ''}` : 'Tous saisis'}</small></div>
-   <div><span>TVA à reverser</span><b>${eur(tva)}</b><small>Voyages dans l'UE, 20/120 de la marge</small></div>
-   <div><span>Hors UE, exonéré</span><b>${eur(horsUE)}</b><small>de ventes sans TVA sur la marge</small></div>
-  </section>
-  ${low.length ? `<div class="gx-alert">${ic('galert')}<div><b>${plural(low.length, 'dossier')} sous 12 % de marge</b><span>${low.map((x) => `${esc(tclient(x.t))} (${pc(x.m.taux)})`).join(', ')}. Vérifiez les coûts saisis ou le prix de vente.</span></div></div>` : ''}
+  ${low.length ? `<div class="gx-alert"><i aria-hidden="true"></i><div><b>${plural(low.length, 'dossier')} sous 12 % de marge</b><span>${low.map((x) => `${esc(tclient(x.t))} (${pc(x.m.taux)})`).join(', ')}. Vérifiez les coûts saisis ou le prix de vente.</span></div>${low.length === 1 ? `<button type="button" class="btn g s" data-gmt="${esc(low[0].t.id)}">Voir le dossier</button>` : ''}</div>` : ''}
   <div class="gx-2">
    <section class="card gx-list"><div class="card-h"><div><span class="lbl">Par dossier</span><h3>Marge de chaque voyage</h3></div><span class="mute sm">Touchez un dossier pour le détail des coûts</span></div>
-    ${R.map((x) => { const tn = tone(x.m.taux), wc = (x.m.couts / maxB) * 100, wm = (Math.max(0, x.m.brute) / maxB) * 100; return `<button type="button" class="gx-row gx-mrow" data-gmt="${esc(x.t.id)}">${thumb(tripImg(x.t), 'trips')}
-     <span class="gx-main"><b>${esc(tclient(x.t))}</b><span>${esc(x.t.hotel)} · ${esc(x.t.id)}</span><span class="gx-chips"><span class="gx-chip">${ic('cal', 's')}${fds(x.t.start)}</span><span class="gx-chip">${esc(A.SL[x.t.status] || '')}</span>${x.est ? `<span class="gx-chip w">${x.est === 'full' ? 'coûts estimés' : 'coûts en partie estimés'}</span>` : ''}</span></span>
-     <span class="gx-mbar"><span class="gx-mb"><i class="c" style="width:${wc}%"></i><i class="m ${tn}" style="width:${wm}%"></i></span><span class="gx-mv"><span>Vente <b>${eur(x.m.vente)}</b></span><span>Coûts <b>${eur(x.m.couts)}</b></span></span></span>
-     <span class="gx-mres"><b>${eur(x.m.brute)}</b><span class="gx-tx ${tn}">${pc(x.m.taux)}</span><small>${x.m.tva ? `TVA ${eur(x.m.tva)}` : 'TVA exonérée'} · ${x.m.zone}</small></span></button>`; }).join('') || empty('gpct', "Aucun dossier signé pour l'instant.")}
+    ${R.length ? `<div class="gx-t" role="table"><div class="gx-tr gx-thd" role="row"><span>Dossier</span><span class="c-n c-v">Vente</span><span class="c-n c-c">Coûts</span><span class="c-n">Marge</span><span class="c-n c-x">Taux</span></div>
+    ${R.map((x) => { const tn = low12(x.m.taux); return `<button type="button" class="gx-tr" role="row" data-gmt="${esc(x.t.id)}">
+     <span class="gx-who">${thumb(tripImg(x.t), 'trips', 'sm')}<span class="gx-main"><b>${esc(tclient(x.t))}</b><span>${esc(x.t.hotel)} · ${esc(x.t.id)}</span><small>Départ ${fds(x.t.start)} · ${esc(A.SL[x.t.status] || '')}${x.est ? ` · ${x.est === 'full' ? 'coûts estimés' : 'coûts en partie estimés'}` : ''}</small></span></span>
+     <span class="c-n c-v">${eur(x.m.vente)}</span><span class="c-n c-c">${eur(x.m.couts)}</span>
+     <span class="c-n c-m"><b>${eur(x.m.brute)}</b><small>${x.m.tva ? `TVA ${eur(x.m.tva)}` : 'TVA exonérée'}</small></span>
+     <span class="c-n c-x ${tn}"><b>${pc(x.m.taux)}</b><span class="gx-bar sm"><i class="${tn}" style="width:${gw(x.m.taux)}%"></i></span></span></button>`; }).join('')}</div>` : empty('gpct', "Aucun dossier signé pour l'instant.")}
     <p class="g-foot">${ic('clock', 's')}Sans coût saisi, la marge est estimée d'après les tarifs nets des contrats, à défaut à 80 % du prix de vente. Elle se confirme quand la facture du fournisseur est enregistrée.</p></section>
    <div class="gcol">
     <section class="card"><div class="card-h"><div><span class="lbl">Par destination</span><h3>Où l'agence gagne</h3></div></div>
-     ${D.map(([k, o]) => { const tx = o.v ? (o.b / o.v) * 100 : 0; return `<div class="gx-dest"><div class="gx-dest-h"><b>${esc(dname(k))}</b><span>${eur(o.b)} · <em class="t-${tone(tx)}">${pc(tx)}</em></span></div><span class="gx-bar"><i class="${tone(tx)}" style="width:${Math.min(100, (tx / 40) * 100)}%"></i></span><small>${plural(o.n, 'dossier')} · ${eur(o.v)} de ventes</small></div>`; }).join('') || empty('pin', 'Aucune destination.')}</section>
-    <section class="card gx-note"><span class="gx-note-i">${ic('gcalc')}</span><div><b>TVA sur la marge</b><p>Pour les voyages dans l'Union européenne, l'agence reverse 20/120 de sa marge TTC. Hors UE (Maurice, Maroc, Égypte, Canaries…) la marge est exonérée. Le détail par période est dans Comptabilité.</p><button class="btn g s" data-ggo="compta">${ic('gcalc', 's')}Comptabilité</button></div></section>
+     ${D.map(([k, o]) => { const tx = o.v ? (o.b / o.v) * 100 : 0, tn = low12(tx); return `<div class="gx-dest"><div class="gx-dest-h"><b>${esc(dname(k))}</b><span>${eur(o.b)}<em class="${tn}">${pc(tx)}</em></span></div><span class="gx-bar"><i class="${tn}" style="width:${gw(tx)}%"></i></span><small>${plural(o.n, 'dossier')} · ${eur(o.v)} de ventes</small></div>`; }).join('') || empty('pin', 'Aucune destination.')}</section>
+    <section class="card gx-note"><span class="lbl">TVA sur la marge</span><p>Pour les voyages dans l'Union européenne, l'agence reverse 20/120 de sa marge TTC. Hors UE (Maurice, Maroc, Égypte, Canaries…) la marge est exonérée. Le détail par période est dans Comptabilité.</p><button class="btn g s" data-ggo="compta">${ic('gcalc', 's')}Ouvrir la comptabilité</button></section>
    </div>
   </div>`;
 }
@@ -448,34 +452,36 @@ function margins(g) {
    ====================================================================== */
 function spay(g) {
   const D = g.costs.map((c) => ({ c, r: restOf(g, c), p: GC.costPaid(c, g.spays) })).filter((x) => x.r > 0.5), t0 = T0(), w = iso(addDays(today(), 7)), m = iso(addDays(today(), 30));
-  const B = [['late', 'En retard', 'r', (x) => x.c.due && x.c.due < t0], ['week', 'Sous 7 jours', 'w', (x) => x.c.due && x.c.due >= t0 && x.c.due <= w], ['month', 'Sous 30 jours', 'b', (x) => x.c.due && x.c.due > w && x.c.due <= m], ['later', 'Plus tard', '', (x) => !x.c.due || x.c.due > m]];
+  const B = [['late', 'En retard', 'r', (x) => x.c.due && x.c.due < t0], ['week', 'Sous 7 jours', 'u', (x) => x.c.due && x.c.due >= t0 && x.c.due <= w], ['month', 'Sous 30 jours', '', (x) => x.c.due && x.c.due > w && x.c.due <= m], ['later', 'Plus tard', '', (x) => !x.c.due || x.c.due > m]];
   const sum = (L2) => L2.reduce((a, x) => a + x.r, 0), parts = B.map((b) => ({ b, L: D.filter(b[3]).sort((a, z) => ((a.c.due || '9') < (z.c.due || '9') ? -1 : 1)) }));
   const tot = sum(D), P = g.spays.slice().sort((a, b) => (a.at < b.at ? 1 : -1));
   // échéancier sur 10 semaines
   const W = Array.from({ length: 10 }, (_, i) => { const a = iso(addDays(today(), i * 7)), z = iso(addDays(today(), i * 7 + 6)); return { a, z, v: sum(D.filter((x) => x.c.due && (i === 0 ? x.c.due <= z : x.c.due >= a && x.c.due <= z))) }; });
   const wMax = Math.max(1, ...W.map((x) => x.v));
+  const next = D.filter((x) => x.c.due).sort((a, z) => (a.c.due < z.c.due ? -1 : 1))[0];
   const bySup = {}; D.forEach((x) => { const k = x.c.supplierId || `x:${x.c.label}`; (bySup[k] = bySup[k] || { s: x.c.supplierId && supOf(g, x.c.supplierId), label: x.c.label, v: 0, n: 0 }); bySup[k].v += x.r; bySup[k].n++; });
   const S2 = Object.values(bySup).sort((a, z) => z.v - a.v), sMax = Math.max(1, ...S2.map((x) => x.v));
-  const MET = { Virement: 'gbill', Carte: 'wallet' };
-  const row = (x, tn) => { const t = A.trip(x.c.tripId), s = x.c.supplierId && supOf(g, x.c.supplierId), tot2 = Number(x.c.amount), pp = tot2 ? Math.min(100, (x.p / tot2) * 100) : 0;
-    return `<div class="gx-row gx-prow">${dateTile(x.c.due, tn)}${thumb(supImg(s), s ? KIC[s.kind] : 'gbill', 'sm')}
-     <span class="gx-main"><b>${esc(s ? s.name : x.c.label)}</b><span>${esc(s ? x.c.label : 'Sans fiche fournisseur')}${t ? ` · ${esc(tclient(t))}` : ''} · ${esc(x.c.tripId)}</span>
-      ${x.p > 0 ? `<span class="gx-pp"><span class="gx-bar sm"><i class="ok" style="width:${pp}%"></i></span><small>payé ${eur(x.p)} sur ${eur(tot2)}</small></span>` : `<small class="gx-due">${x.c.due ? `échéance ${when(x.c.due)}` : 'sans échéance'}${x.c.estimated ? ' · montant estimé' : ''}</small>`}</span>
-     <span class="gx-amt"><b>${eur(x.r)}</b>${x.c.currency && x.c.currency !== 'EUR' ? `<small>${esc(x.c.currency)}</small>` : ''}</span><button class="btn s" data-gpay="${esc(x.c.id)}">Payer</button></div>`; };
-  return `<section class="gx-hero">
-   <div class="gx-hero-m"><span class="gx-k">À payer aux fournisseurs</span>${money(tot, 'xl')}<p>${plural(D.length, 'facture ouverte', 'factures ouvertes')} chez ${plural(S2.length, 'fournisseur')}</p>
-    <div class="gx-buckets">${parts.map((p) => `<span class="gx-bk ${p.b[2]}"><small>${p.b[1]}</small><b>${eur(sum(p.L))}</b><em>${plural(p.L.length, 'ligne')}</em></span>`).join('')}</div></div>
-   <div class="gx-hero-r gx-weeks"><span class="gx-k">Échéancier, 10 semaines</span><div class="gx-wk">${W.map((x, i) => `<span class="gx-w" title="${fds(x.a)} → ${fds(x.z)} : ${eur(x.v)}"><i style="height:${x.v ? Math.max(6, (x.v / wMax) * 100) : 2}%" class="${i === 0 ? 'now' : ''}"></i><small>${i === 0 ? 'auj.' : fds(x.a).split(' ')[0]}</small></span>`).join('')}</div></div>
+  const row = (x, tn) => { const t = A.trip(x.c.tripId), s = x.c.supplierId && supOf(g, x.c.supplierId), tot2 = Number(x.c.amount), pp = tot2 ? Math.min(100, (x.p / tot2) * 100) : 0, soon = tn === 'r' || tn === 'u';
+    return `<div class="gx-row gx-prow">${dateTile(x.c.due, tn === 'r' ? 'r' : '')}${thumb(supImg(s), s ? KIC[s.kind] : 'gbill', 'sm')}
+     <span class="gx-main"><b>${esc(s ? s.name : x.c.label)}</b><span>${esc(s ? x.c.label : 'Sans fiche fournisseur')}${t ? ` · ${esc(tclient(t))}` : ''}</span>
+      ${x.p > 0 ? `<span class="gx-pp"><span class="gx-bar sm"><i style="width:${pp}%"></i></span><small>payé ${eur(x.p)} sur ${eur(tot2)}</small></span>` : `<small class="${tn === 'r' ? 'r' : ''}">${x.c.due ? `Échéance ${when(x.c.due)}` : 'Sans échéance'}${x.c.estimated ? ' · montant estimé' : ''}</small>`}</span>
+     <span class="gx-amt"><b>${eur(x.r)}</b><small>${esc(x.c.tripId)}${x.c.currency && x.c.currency !== 'EUR' ? ` · ${esc(x.c.currency)}` : ''}</small></span><button class="btn ${soon ? '' : 'g'} s" data-gpay="${esc(x.c.id)}">Payer</button></div>`; };
+  return `<section class="card gx-top">
+   <div class="gx-top-m"><span class="lbl">À payer aux fournisseurs</span>${money(tot, 'xl')}
+    <p>${plural(D.length, 'facture ouverte', 'factures ouvertes')} chez ${plural(S2.length, 'fournisseur')}${next ? ` · prochaine échéance le <b>${fds(next.c.due)}</b>` : ''}</p></div>
+   <div class="gx-top-s gx-weeks"><span class="lbl">Échéancier sur 10 semaines</span>
+    <div class="gx-wk" role="img" aria-label="Montants à payer par semaine">${W.map((x, i) => `<span class="gx-w ${x.v ? '' : 'z'}" title="${fds(x.a)} au ${fds(x.z)} : ${eur(x.v)}">${x.v ? `<em>${nf(x.v)}</em>` : ''}<i style="height:${x.v ? Math.max(8, (x.v / wMax) * 100) : 0}%"></i><small>${i === 0 ? 'auj.' : fds(x.a)}</small></span>`).join('')}</div></div>
+   <div class="gx-facts">${parts.map((p) => fact(p.b[1], eur(sum(p.L)), p.L.length ? plural(p.L.length, 'facture') : 'Rien à payer', p.b[2] === 'r' && p.L.length ? 'r' : '')).join('')}</div>
   </section>
   <div class="gx-2">
    <section class="card gx-list"><div class="card-h"><div><span class="lbl">Échéancier</span><h3>Ce qu'il faut payer</h3></div><span class="mute sm">Classé par échéance</span></div>
-    ${parts.filter((p) => p.L.length).map((p) => `<div class="gx-sec"><span class="gx-sec-h ${p.b[2]}"><i></i>${p.b[1]}<b>${eur(sum(p.L))}</b></span>${p.L.map((x) => row(x, p.b[2])).join('')}</div>`).join('') || empty('check', 'Tout est payé. Aucune facture fournisseur ouverte.')}
+    ${parts.filter((p) => p.L.length).map((p) => `<div class="gx-sec"><div class="gx-sec-h ${p.b[2] === 'r' ? 'r' : ''}"><span>${p.b[1]}</span><b>${eur(sum(p.L))}</b></div>${p.L.map((x) => row(x, p.b[2])).join('')}</div>`).join('') || empty('check', 'Tout est payé. Aucune facture fournisseur ouverte.')}
    </section>
    <div class="gcol">
     <section class="card"><div class="card-h"><div><span class="lbl">Par fournisseur</span><h3>Reste à payer</h3></div></div>
      ${S2.slice(0, 8).map((x) => `<button type="button" class="gx-sup" ${x.s ? `data-gsupgo="${esc(x.s.id)}"` : 'disabled'}>${thumb(supImg(x.s), x.s ? KIC[x.s.kind] : 'gbill', 'xs')}<span class="gx-sup-b"><span class="gx-sup-h"><b>${esc(x.s ? x.s.name : x.label)}</b><span>${eur(x.v)}</span></span><span class="gx-bar sm"><i style="width:${(x.v / sMax) * 100}%"></i></span></span></button>`).join('') || empty('check', 'Rien à payer.')}</section>
     <section class="card"><div class="card-h"><div><span class="lbl">Historique</span><h3>Derniers paiements</h3></div><span class="mute sm">${plural(P.length, 'paiement')}</span></div>
-     <ol class="gx-tl">${P.slice(0, 10).map((p) => { const c = g.costs.find((x) => x.id === p.costId) || {}, mb = member(p.who); return `<li><span class="gx-tl-i">${ic(MET[p.method] || 'check', 's')}</span><div><b>${eur(p.amount)} · ${esc(c.id ? supName(g, c) : 'Paiement')}</b><span>${fd(p.at)} · ${esc(p.method || '')}${p.ref ? ` · ${esc(p.ref)}` : ''}${c.tripId ? ` · ${esc(c.tripId)}` : ''}</span></div>${mb ? mono(mb, 'sm') : ''}</li>`; }).join('') || `<li class="mute">Aucun paiement enregistré.</li>`}</ol></section>
+     <ol class="gx-tl">${P.slice(0, 10).map((p) => { const c = g.costs.find((x) => x.id === p.costId) || {}, mb = member(p.who); return `<li><div><b>${esc(c.id ? supName(g, c) : 'Paiement')}</b><span>${fd(p.at)} · ${esc(p.method || '')}${c.tripId ? ` · ${esc(c.tripId)}` : ''}${mb ? ` · ${esc(mb.n)}` : ''}</span></div><em>${eur(p.amount)}</em></li>`; }).join('') || `<li class="mute">Aucun paiement enregistré.</li>`}</ol></section>
    </div>
   </div>`;
 }
@@ -489,16 +495,17 @@ let bkF = 'all';
 const bPill = (b, late) => `<span class="pill ${late ? 'r' : BTONE[b.status] || ''} n">${late ? 'À relancer' : esc(GC.BSTATUS[b.status] || b.status)}</span>`;
 function bkCard(g, b, late) {
   const s = supOf(g, b.supplierId) || {}, t = A.trip(b.tripId), dt = b.details || {}, ct = b.contactId && g.contacts.find((c) => c.id === b.contactId);
-  const step = Math.max(0, BSTEPS.indexOf(b.status === 'refusee' || b.status === 'annulee' ? 'envoyee' : b.status));
+  const off = b.status === 'refusee' || b.status === 'annulee', step = Math.max(0, BSTEPS.indexOf(off ? 'envoyee' : b.status));
   const act = b.status === 'a_envoyer' ? ['send', 'Envoyer la demande'] : late ? ['mail', 'Relancer l\'hôtel'] : b.status === 'envoyee' ? ['check', 'Noter la réponse'] : b.status === 'option' ? ['check', 'Confirmer l\'option'] : ['mail', 'Voir la demande'];
-  const info = b.status === 'confirmee' ? `<span class="gx-ok">${ic('check', 's')}Confirmée n° <b>${esc(b.confRef || '—')}</b></span>` : b.status === 'option' ? `<span class="gx-wn">${ic('clock', 's')}Option jusqu'au <b>${fd(b.optionUntil)}</b> · ${when(b.optionUntil)}</span>` : b.status === 'envoyee' ? `<span class="${late ? 'gx-er' : 'gx-in'}">${ic('clock', 's')}Envoyée ${b.sentAt ? when(String(b.sentAt).slice(0, 10)) : ''}${late ? ', sans réponse' : ''}</span>` : b.status === 'a_envoyer' ? `<span class="gx-wn">${ic('mail', 's')}Mail prêt pour ${esc(ct ? ct.name : b.emailTo || 'le contact')}</span>` : `<span class="gx-er">${esc(GC.BSTATUS[b.status])}</span>`;
+  const info = b.status === 'confirmee' ? `Confirmation n° <b>${esc(b.confRef || '—')}</b>` : b.status === 'option' ? `Option jusqu'au <b>${fd(b.optionUntil)}</b>, ${when(b.optionUntil)}` : b.status === 'envoyee' ? `Envoyée ${b.sentAt ? when(String(b.sentAt).slice(0, 10)) : ''}${late ? ', <b>sans réponse</b>' : ''}` : b.status === 'a_envoyer' ? `Mail prêt pour <b>${esc(ct ? ct.name : b.emailTo || 'le contact')}</b>` : `<b>${esc(GC.BSTATUS[b.status])}</b>`;
   const img = supImg(s) || (s.kind === 'hotel' ? tripImg(t) : '');
-  return `<article class="gx-bk-c ${late ? 'late' : ''}"><button type="button" class="gx-bk-ph" data-gbk="${esc(b.id)}" aria-label="Ouvrir la demande">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="gx-bk-ic">${ic(KIC[s.kind] || 'gsup')}</span>`}<span class="gx-bk-pl">${bPill(b, late)}</span></button>
-   <div class="gx-bk-b"><div class="gx-steps" aria-hidden="true">${BSTEPS.map((x, i) => `<i class="${i <= step ? 'on' : ''} ${b.status === 'refusee' && i === 1 ? 'r' : ''}"></i>`).join('')}</div>
+  const facts = [dt.arrivee ? dRange(dt.arrivee, dt.nuits) : '', dt.chambres ? plural(dt.chambres, 'chambre') : '', dt.voyageurs ? plural(dt.voyageurs, 'voyageur') : '', dt.departs && dt.departs.length ? `${plural(dt.departs.length, 'départ')} de golf` : ''].filter(Boolean);
+  return `<article class="gx-bk-c ${late ? 'late' : ''}"><button type="button" class="gx-bk-ph ${img ? '' : 'no'}" data-gbk="${esc(b.id)}" aria-label="Ouvrir la demande">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="gx-bk-ic">${ic(KIC[s.kind] || 'gsup')}</span>`}</button>
+   <div class="gx-bk-b"><div class="gx-bk-s"><span class="gx-stt ${late || off ? 'r' : ''}"><i></i>${late ? 'À relancer' : esc(GC.BSTATUS[b.status] || b.status)}</span><span class="gx-steps" aria-hidden="true">${BSTEPS.map((x, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</span></div>
     <h4>${esc(s.name || b.supplierId)}</h4><p>${esc(t ? tclient(t) : '')} · ${esc(b.tripId)}</p>
-    <div class="gx-chips">${dt.arrivee ? `<span class="gx-chip">${ic('cal', 's')}${dRange(dt.arrivee, dt.nuits)}</span>` : ''}${dt.chambres ? `<span class="gx-chip">${plural(dt.chambres, 'chambre')}</span>` : ''}${dt.voyageurs ? `<span class="gx-chip">${plural(dt.voyageurs, 'voyageur')}</span>` : ''}${dt.departs && dt.departs.length ? `<span class="gx-chip">${plural(dt.departs.length, 'départ')} de golf</span>` : ''}<span class="gx-chip">${b.lang === 'en' ? 'EN' : 'FR'}</span></div>
-    <div class="gx-bk-i">${info}</div>
-    <div class="gx-bk-f"><button type="button" class="btn ${b.status === 'confirmee' ? 'g' : ''} s" data-gbk="${esc(b.id)}">${ic(act[0], 's')}${act[1]}</button>${t ? `<button type="button" class="btn g s ib" data-gtrip="${esc(t.id)}" aria-label="Ouvrir le dossier" title="Ouvrir le dossier">${ic('trips', 's')}</button>` : ''}</div></div></article>`;
+    <ul class="gx-bk-d">${facts.map((x) => `<li>${esc(x)}</li>`).join('')}<li>Mail en ${b.lang === 'en' ? 'anglais' : 'français'}</li></ul>
+    <p class="gx-bk-i ${late || off ? 'r' : ''}">${info}</p>
+    <div class="gx-bk-f"><button type="button" class="btn ${b.status === 'confirmee' || off ? 'g' : ''} s" data-gbk="${esc(b.id)}">${ic(act[0], 's')}${act[1]}</button>${t ? `<button type="button" class="btn g s ib" data-gtrip="${esc(t.id)}" aria-label="Ouvrir le dossier" title="Ouvrir le dossier">${ic('trips', 's')}</button>` : ''}</div></div></article>`;
 }
 function bookings(g) {
   const B = g.bookings.slice().sort((a, b) => ((a.createdAt || '') < (b.createdAt || '') ? 1 : -1));
@@ -506,13 +513,13 @@ function bookings(g) {
   const cnt = (st) => B.filter((b) => b.status === st).length;
   const F = { all: () => true, late: (b) => late.has(b.id), a_envoyer: (b) => b.status === 'a_envoyer', envoyee: (b) => b.status === 'envoyee', option: (b) => b.status === 'option', confirmee: (b) => b.status === 'confirmee' };
   const L2 = B.filter(F[bkF] || F.all).sort((a, z) => (late.has(z.id) - late.has(a.id)) || (BSTEPS.indexOf(a.status) - BSTEPS.indexOf(z.status)));
-  const steps = [['a_envoyer', 'À envoyer', 'mail'], ['envoyee', 'Envoyées', 'send'], ['option', 'Options', 'clock'], ['confirmee', 'Confirmées', 'check']];
-  return `<section class="gx-pipe">${steps.map(([k, l, i], n) => `<button type="button" class="gx-st ${BTONE[k]}" data-gbf="${k}" aria-pressed="${bkF === k}"><span class="gx-st-i">${ic(i, 's')}</span><span class="gx-st-b"><b>${cnt(k)}</b><small>${l}</small></span>${k === 'envoyee' && late.size ? `<span class="gx-st-x">${late.size} à relancer</span>` : ''}</button>${n < steps.length - 1 ? '<span class="gx-st-a" aria-hidden="true"></span>' : ''}`).join('')}</section>
+  const steps = [['a_envoyer', 'À envoyer', 'Mail prêt, pas encore parti'], ['envoyee', 'Envoyées', "En attente de la réponse de l'hôtel"], ['option', 'Options', "Option posée, à confirmer"], ['confirmee', 'Confirmées', 'Numéro de confirmation reçu']];
+  return `<section class="card gx-pipe">${steps.map(([k, l, d], n) => `<button type="button" class="gx-st" data-gbf="${bkF === k ? 'all' : k}" aria-pressed="${bkF === k}"><span class="gx-st-n">${n + 1}</span><b>${cnt(k)}</b><span class="gx-st-b"><strong>${l}</strong><small>${k === 'envoyee' && late.size ? `<em>${late.size} à relancer</em>` : d}</small></span></button>`).join('')}</section>
   <div class="gx-2">
    <section class="gx-bk-col"><div class="gx-bk-h"><div class="chips"><button class="chip" data-gbf="all" aria-pressed="${bkF === 'all'}">Toutes · ${B.length}</button>${late.size ? `<button class="chip" data-gbf="late" aria-pressed="${bkF === 'late'}">À relancer · ${late.size}</button>` : ''}</div></div>
     <div class="gx-bk-grid">${L2.map((b) => bkCard(g, b, late.has(b.id))).join('') || `<section class="card">${empty('mail', 'Aucune demande dans cette étape.')}</section>`}</div></section>
    <div class="gcol">
-    <section class="card gx-new"><span class="gx-new-i">${ic('mail')}</span><h3>Réserver auprès d'un hôtel</h3><p>Le mail se prépare tout seul à partir du dossier : dates, chambres, noms des voyageurs, départs de golf, dans la langue du contact.</p><button class="btn" data-gnb>${ic('plus', 's')}Préparer une demande</button></section>
+    <section class="card gx-new"><span class="lbl">Nouvelle demande</span><h3>Réserver auprès d'un hôtel</h3><p>Le mail se prépare tout seul à partir du dossier : dates, chambres, noms des voyageurs, départs de golf, dans la langue du contact.</p><button class="btn" data-gnb>${ic('plus', 's')}Préparer une demande</button></section>
     <section class="card gx-cl"><div class="gx-cl-h"><span class="gx-cl-i">${S.brand ? S.brand('claude') : ic('spark')}</span><div><b>Avec Claude</b><span>Les mêmes actions depuis l'app Claude, avec Outlook et SharePoint</span></div></div>
      <ul>${['Prépare la demande du dossier Leroy pour l’hôtel et envoie-la depuis Outlook', 'Le Penina a répondu dans ma boîte mail : enregistre la confirmation', 'Quelles demandes aux hôtels faut-il relancer ?', 'Va chercher les nouveaux tarifs reçus par mail ou sur SharePoint et mets à jour les contrats'].map((x) => `<li>« ${x} »</li>`).join('')}</ul></section>
    </div>
