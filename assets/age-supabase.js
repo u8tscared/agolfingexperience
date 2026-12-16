@@ -27,6 +27,7 @@
   const ENT = ['offers', 'clients', 'trips', 'emails'];
   const snap = {};
   let acts = new Set();
+  let snapContent = '{}';
   let applying = false, pushing = Promise.resolve(), timer = null, rt = null;
   const keyAct = (a) => a.at + '|' + a.text;
   const strip = (o) => { const c = Object.assign({}, o); delete c.pw; return c };
@@ -34,10 +35,12 @@
   function remember(state) {
     for (const k of ENT) { snap[k] = {}; for (const x of state[k] || []) snap[k][x.id] = JSON.stringify(strip(x)) }
     acts = new Set((state.activity || []).map(keyAct));
+    snapContent = JSON.stringify(state.content || {});
   }
   function apply(remote) {
     const s = A.st(), session = s.session;
     for (const k of ['offers', 'clients', 'trips', 'emails', 'activity', 'seq']) s[k] = remote[k];
+    s.content = remote.content || {};
     s.session = session && remote.clients.some((c) => c.id === session) ? session : null;
     remember(remote);
     applying = true; try { A.save() } finally { applying = false }
@@ -65,6 +68,11 @@
     if (del.length) { out.deleteOffers = del; n += del.length; del.forEach((id) => delete snap.offers[id]) }
     const na = (s.activity || []).filter((a) => !acts.has(keyAct(a)));
     if (na.length) { out.activity = na.slice().reverse(); n += na.length; na.forEach((a) => acts.add(keyAct(a))) }
+    // textes du site modifiés dans le Studio : envoyés clé par clé (null = texte d'origine)
+    const cur = s.content || {}, was = JSON.parse(snapContent);
+    const cc = {};
+    for (const k of new Set([...Object.keys(cur), ...Object.keys(was)])) if (JSON.stringify(cur[k]) !== JSON.stringify(was[k])) cc[k] = k in cur ? cur[k] : null;
+    if (Object.keys(cc).length) { out.content = cc; n++; snapContent = JSON.stringify(cur) }
     if (!n) return;
     const body = JSON.stringify(out);
     (out.clients || []).forEach((c) => { const x = A.client(c.id); if (x) delete x.pw });

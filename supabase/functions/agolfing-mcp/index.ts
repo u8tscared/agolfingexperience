@@ -266,7 +266,7 @@ const actLine = (r: any) => {
 // ---------- écritures ----------
 async function log(text: string, tripId: string | null, k = "claude") {
   const a = me();
-  await sql`insert into age_activity (trip_id, k, text, who, via) values (${tripId}, ${k}, ${a.who === "claude" ? text : text.replace(/\bClaude\b/, a.n)}, ${a.who}, 'claude')`;
+  await sql`insert into age_activity (trip_id, k, text, who, via, at) values (${tripId}, ${k}, ${a.who === "claude" ? text : text.replace(/\bClaude\b/, a.n)}, ${a.who}, 'claude', date_trunc('milliseconds', now()))`;
 }
 // qui signe un message à un client : la personne connectée si c'est un membre de l'équipe, sinon le conseiller du voyage
 const signer = (t: any, de?: string) => {
@@ -450,7 +450,8 @@ const TOOLS: Tool[] = [
         devis_en_attente_de_signature: live.filter((t: any) => t.status === "devis").map((t: any) => `${t.id} · ${nm(t)} · ${t.hotel} · ${eur(totalOf(linesOf(t)))}`),
         demandes_a_traiter: live.filter((t: any) => t.status === "demande").map((t: any) => `${t.id} · ${nm(t)} · ${DN(t.dest)}, ${t.pax.g} golfeurs`),
         rappels_demandes: live.filter((t: any) => t.callback).map((t: any) => `${nm(t)} (${cl[t.clientId]?.phone}) · ${t.callback.slot} · ${t.id}`),
-        soldes_a_relancer: live.filter((t: any) => ["signe", "acompte"].includes(t.status) && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(totalOf(linesOf(t)) - paidOf(t))} avant le ${fmtD(dueOf(t))}`),
+        acomptes_attendus: live.filter((t: any) => t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")).map((t: any) => `${t.id} · ${nm(t)} · acompte de ${eur(payPlan(t).deposit)} ${payPlan(t).depositDue ? `avant le ${fmtD(payPlan(t).depositDue)}` : "dû à la signature"}`),
+        soldes_a_relancer: live.filter((t: any) => t.status === "acompte" && dueOf(t) <= iso(addDays(new Date(), 15))).map((t: any) => `${t.id} · ${nm(t)} · reste ${eur(totalOf(linesOf(t)) - paidOf(t))} avant le ${fmtD(dueOf(t))}`),
         prochains_departs: live.filter((t: any) => t.start >= todayS && t.start <= in60).map((t: any) => `${fmtD(t.start)} · ${nm(t)} · ${t.hotel} (${SL[t.status]})`),
         offres_qui_expirent_sous_30_jours: st.offers.filter((o: any) => o.published && o.until && o.until <= iso(addDays(new Date(), 30))).map((o: any) => `${o.name} (${o.id}) · jusqu'au ${fmtD(o.until)}`),
         dernieres_activites: st.activity.slice(0, 8).map(actLine),
@@ -546,13 +547,13 @@ const TOOLS: Tool[] = [
       offre: str("Offre : identifiant ou nom de l'hôtel ; sinon destination + hotel + prix_base"), destination: str("Code ou nom de destination (voir la description)"),
       hotel: str("Nom de l'hôtel"), prix_base: { type: "number", description: "Prix 7 nuits par golfeur, en €" },
       nuits: int("Nombre de nuits"), parcours: int("Nombre de parcours"), golfeurs: int("Golfeurs"), accompagnants: int("Non-golfeurs"),
-      standing: str("4 ou 5 étoiles", { enum: ["4", "5"] }), chambre: str("double ou single", { enum: ["double", "single"] }),
+      standing: str("4 ou 5 étoiles", { enum: ["4", "5"] }), chambre: str("double ou single", { enum: ["double", "single"] }), type_chambre: str("Type de chambre de l'hôtel (voir voir_offre, rubrique chambres) ; son supplément éventuel est ajouté au devis"), 
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
     }),
     run: async (a) => {
       const cfg = await cfgFrom(a);
       const q = quote(cfg);
-      return { destination: DN(cfg.dest), hotel: cfg.hotel, nuits: cfg.nights, parcours: cfg.tours, lignes: q.lines.map((l: any) => `${l[0]}${l[1] ? ` (${l[1]})` : ""} : ${l[2]} × ${eur(l[3])} = ${eur(l[2] * l[3])}`), total: eur(q.total), par_personne: eur(q.pp), acompte_30: eur(q.deposit) };
+      return { destination: DN(cfg.dest), hotel: cfg.hotel, chambre: (cfg as any).roomType, nuits: cfg.nights, parcours: cfg.tours, lignes: q.lines.map((l: any) => `${l[0]}${l[1] ? ` (${l[1]})` : ""} : ${l[2]} × ${eur(l[3])} = ${eur(l[2] * l[3])}`), total: eur(q.total), par_personne: eur(q.pp), acompte_30: eur(q.deposit) };
     },
   },
   {
@@ -561,7 +562,7 @@ const TOOLS: Tool[] = [
     inputSchema: S({
       client: str("Nom, email ou identifiant du client"), depart: str("Date de départ AAAA-MM-JJ"),
       offre: str("Offre : identifiant ou nom de l'hôtel"), destination: str(`Sinon, destination : ${DEST_HELP()}`), hotel: str(""), prix_base: { type: "number" },
-      nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""), standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }),
+      nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""), standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }), type_chambre: str("Type de chambre de l'hôtel (voir voir_offre, rubrique chambres) ; son supplément éventuel est ajouté au devis"), 
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
       statut: str("demande ou devis (par défaut devis)", { enum: ["demande", "devis"] }), conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
       lignes: { type: "array", description: "Devis entièrement sur mesure : ces lignes remplacent le calcul automatique (prestations libres, remises en prix négatif)", items: S({ prestation: str("Libellé"), detail: str(""), quantite: { type: "number" }, prix_unitaire: { type: "number", description: "€ TTC, négatif pour une remise" } }, ["prestation", "prix_unitaire"]) },
@@ -582,6 +583,7 @@ const TOOLS: Tool[] = [
         custom = lines; t.total = totalOf(lines);
       }
       await sql`insert into age_trips ${sql({ id, client_id: c.id, dest: t.dest, hotel: t.hotel, img: t.img, offer_id: t.offerId ?? null, start: t.start, nights: t.nights, tours: t.tours, std: t.std, pax: sql.json(t.pax), room: t.room, board: t.board, base_pp: t.basePP, opts: sql.json(t.opts), days: sql.json(t.days), total: t.total, status, advisor: t.advisor, notes: t.notes ?? null })}`;
+      if (t.roomType) await patchExtra("age_trips", id, { roomType: t.roomType, roomSupp: t.roomSupp });
       if (custom) await setLines(id, custom);
       if (status === "devis") await mail(id, c.id, "devis");
       await log(`Claude a créé le ${status === "devis" ? "devis" : "dossier"} ${id} pour ${c.first} ${c.last} : ${t.hotel}, ${eur(t.total)}`, id);
@@ -593,7 +595,7 @@ const TOOLS: Tool[] = [
     description: "Change les paramètres d'un voyage (dates, nuits, parcours, voyageurs, chambre, options, hôtel, conseiller, notes). Le prix et le programme sont recalculés, sauf si la facture a des lignes modifiées à la main (elles sont alors conservées).",
     inputSchema: S({
       voyage: str("Référence ou nom du client"), depart: str("AAAA-MM-JJ"), nuits: int(""), parcours: int(""), golfeurs: int(""), accompagnants: int(""),
-      standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }), hotel: str(""), prix_base: { type: "number" },
+      standing: str("", { enum: ["4", "5"] }), chambre: str("", { enum: ["double", "single"] }), type_chambre: str("Type de chambre de l'hôtel (voir voir_offre, rubrique chambres) ; son supplément éventuel est ajouté au devis"),  hotel: str(""), prix_base: { type: "number" },
       transferts: { type: "boolean" }, voiturettes: { type: "boolean" }, vols: { type: "boolean" }, assurance: { type: "boolean" },
       conseiller: str("stephane, sophie, christie ou steve"), notes: str("Notes internes"),
     }, ["voyage"]),
@@ -614,6 +616,11 @@ const TOOLS: Tool[] = [
       for (const [k, o] of [["transferts", "transfer"], ["voiturettes", "cart"], ["vols", "flights"], ["assurance", "insurance"]]) if (a[k] !== undefined) t.opts = { ...t.opts, [o]: a[k] ? 1 : 0 };
       if (a.conseiller) t.advisor = a.conseiller.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
       if (a.notes !== undefined) t.notes = a.notes;
+      if (a.type_chambre !== undefined) {
+        const o = t.offerId ? (await sql`select * from age_offers where id = ${t.offerId}`)[0] : null;
+        Object.assign(t, a.type_chambre ? roomOf(o ?? { name: t.hotel }, a.type_chambre) : { roomType: null, roomSupp: 0 });
+        await patchExtra("age_trips", t.id, { roomType: t.roomType, roomSupp: t.roomSupp });
+      }
       if (a.depart || a.nuits || a.parcours) t.days = buildDays(t, t.start);
       if (!t.invoiceLines) t.total = quote(t).total;
       t.status = statusAfter(t);
@@ -745,6 +752,7 @@ const TOOLS: Tool[] = [
       const c = await clientById(t.clientId);
       const reste = totalOf(linesOf(t)) - paidOf(t);
       if (reste <= 0) throw new Error("Ce voyage est déjà soldé.");
+      if (t.status === "signe" && !t.payments.some((p: any) => p.kind === "acompte")) throw new Error(`L'acompte de ${t.id} (${eur(payPlan(t).deposit)}) n'est pas encore réglé : c'est lui qu'il faut demander, par exemple avec envoyer_lien_paiement (type acompte).`);
       if (["demande", "devis", "annule", "termine"].includes(t.status)) throw new Error(`Le voyage ${t.id} est au statut « ${SL[t.status]} » : pas de solde à relancer.${t.status === "devis" ? " Le devis n'est pas encore signé." : ""}`);
       await mail(t.id, c.id, "relance");
       await log(`Claude a relancé le solde de ${t.id} (${eur(reste)})`, t.id, "email");
@@ -1089,7 +1097,17 @@ async function cfgFrom(a: any) {
     room: a.chambre ?? "double", board: o?.board ?? "Logement et petit-déjeuner",
     basePP: o && o.nights === 3 ? price * 7 / 3 * 0.62 : price,
     opts: { transfer: a.transferts === false ? 0 : 1, cart: a.voiturettes ? 1 : 0, flights: a.vols ? 1 : 0, insurance: a.assurance ? 1 : 0 },
+    ...roomOf(o, a.type_chambre),
   };
+}
+// type de chambre d'une offre (offer.rooms) : nom et supplément, pour quote()
+function roomOf(o: any, q: unknown) {
+  if (!q) return {};
+  const rooms = o?.extra?.rooms ?? [];
+  if (!rooms.length) return { roomType: String(q), roomSupp: 0 };
+  const n = nrm(q), r = rooms.find((x: any) => nrm(x.name) === n) ?? rooms.find((x: any) => nrm(x.name).includes(n) || n.includes(nrm(x.name)));
+  if (!r) throw new Error(`Chambre « ${q} » inconnue pour ${o.name}. Chambres : ${rooms.map((x: any) => x.name).join(", ")}.`);
+  return { roomType: r.name, roomSupp: Number(r.supp) || 0 };
 }
 
 // ---------- données de démonstration ----------
@@ -1159,7 +1177,7 @@ async function siteSync(body: any) {
   for (const e of up.emails ?? []) await sql`insert into age_emails ${sql({ id: e.id, trip_id: e.tripId ?? null, client_id: e.clientId ?? null, kind: e.kind, at: e.at })} on conflict (id) do nothing`;
   for (const a of up.activity ?? []) {
     // plusieurs onglets ouverts peuvent renvoyer la même entrée : une seule par instant et texte
-    const dup = await sql`select 1 from age_activity where at = ${a.at} and text = ${a.text} limit 1`;
+    const dup = await sql`select 1 from age_activity where date_trunc('milliseconds', at) = date_trunc('milliseconds', ${a.at}::timestamptz) and text = ${a.text} limit 1`;
     if (!dup.length) await sql`insert into age_activity ${sql({ trip_id: a.tripId ?? null, k: a.k ?? "info", text: a.text, at: a.at, who: a.who ?? null, via: a.via ?? (a.who ? "studio" : "site") })}`;
   }
   if (up.content) await ensureContent();

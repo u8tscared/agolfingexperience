@@ -1511,3 +1511,36 @@ html{scroll-padding-top:96px}
 #nav:not(.solid):not(.mo) .ncta:hover{background:#e9edf3;color:var(--navy)}
 #nav:not(.solid):not(.mo) .mn{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 @media (max-width:760px){#nav:not(.solid):not(.mo) .acc .av:empty{background:transparent}}
+
+/* ---------- fiche hôtel : chambres (offer.rooms) ---------- */
+.hrmi{font-size:14px;color:var(--mute);margin-top:8px;max-width:60ch}
+.hrg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:24px}
+.hrc{display:flex;flex-direction:column;background:#fff;border-radius:var(--r2,20px);overflow:hidden;box-shadow:var(--sh1,0 12px 32px -18px rgba(4,38,98,.28)),inset 0 0 0 1px var(--line)}
+.hrc .ph{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:var(--mist)}
+.hrc .ph img{width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--ease)}
+.hrc:hover .ph img{transform:scale(1.04)}
+.hrb{display:flex;flex-direction:column;gap:12px;padding:18px 20px 20px;flex:1}
+.hrb h3{font:400 23px/1.2 var(--serif);color:var(--navy)}
+.hrf{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hrf li{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 8px;border-radius:99px;background:var(--mist);font-size:12.5px;font-weight:700;color:var(--navy);white-space:nowrap}
+.hrf svg{width:16px;height:16px;flex:none;color:var(--royal)}
+.hrd{font-size:14px;line-height:1.55;color:var(--mute)}
+.hrx{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.hrp{display:flex;align-items:baseline;gap:6px;color:var(--navy)}
+.hrp b{font:500 22px/1 var(--serif)}.hrp small{font-size:12.5px;color:var(--mute)}
+.hrp.inc b{color:var(--royal)}
+.hrr{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 16px;border-radius:99px;font-weight:700;font-size:13.5px;color:var(--navy);box-shadow:inset 0 0 0 1px var(--line);transition:background .3s}
+.hrr i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff}.hrr .arrow{width:11px;height:11px}
+.hrr:hover{background:var(--sky)}
+@media (max-width:640px){.hrg{grid-template-columns:1fr;gap:14px}.hrb{padding:16px}.hrb h3{font-size:21px}}
+
+/* ---------- plan : carte de score officielle (offer.card) ---------- */
+.hpln a{color:var(--royal);font-weight:700;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:4px}.hpln a .arrow{width:10px;height:10px}
+.hnote a{color:var(--royal);text-decoration:underline}
+
+
+/* ---------- carte : hôtels géolocalisés (offer.geo) ---------- */
+.mkh{position:absolute;pointer-events:auto;translate:-50% -50%;z-index:0;display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.mkh i{display:block;width:10px;height:10px;border-radius:50%;background:#9fb8ea;box-shadow:0 0 0 2px rgba(4,38,98,.85),0 3px 8px -2px rgba(0,0,0,.5);transition:transform .3s var(--ease)}
+.mkh span{position:absolute;left:16px;top:50%;translate:0 -50%;white-space:nowrap;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(2,26,71,.85);opacity:0;pointer-events:none;transition:opacity .25s}
+.mkh:hover i,.mkh:focus-visible i{transform:scale(1.5);background:#fff}.mkh:hover span,.mkh:focus-visible span{opacity:1}

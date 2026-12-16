@@ -261,7 +261,7 @@ function price(){const tot=curTotal(),pax=B.cfg.pax.g+(B.cfg.pax.n||0);
 function head(){const c=B.cfg,D=A.DEST[c.dest],o=c.opts||{};$('#bk-h').textContent=c.hotel;$('#bk-dn').textContent=D.country&&D.country!==D.n?`${D.n} · ${D.country}`:D.n;
   const im=$('#bk-img');if(!im.src.endsWith(c.img+'.webp'))im.src=`${AGE.img(c.img)}`;
   const opts=A.OPTS.filter(x=>o[x[0]]||(x[0]==='flights'&&D.vol)).map(x=>({transfer:'Transferts',cart:'Voiturettes',flights:'Vols',insurance:'Assurance'})[x[0]]);
-  $('#bk-rc').innerHTML=[['Dates',`${fmtDS(B.start)} → ${fmtDS(endOf())}`],['Séjour',`${S2(c.nights,'nuit')} · ${c.tours} parcours`],['Voyageurs',`${S2(c.pax.g,'golfeur')}${c.pax.n?` · ${S2(c.pax.n,'accompagnant')}`:''}${c.pax.k?` · ${S2(c.pax.k,'enfant')} (tarif sur demande)`:''}`],['Chambre',c.room==='single'?'Individuelle':'Double ou twin'],['Options',opts.join(', ')||'Aucune']].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}
+  $('#bk-rc').innerHTML=[['Dates',`${fmtDS(B.start)} → ${fmtDS(endOf())}`],['Séjour',`${S2(c.nights,'nuit')} · ${c.tours} parcours`],['Voyageurs',`${S2(c.pax.g,'golfeur')}${c.pax.n?` · ${S2(c.pax.n,'accompagnant')}`:''}${c.pax.k?` · ${S2(c.pax.k,'enfant')} (tarif sur demande)`:''}`],['Chambre',(c.roomType?c.roomType+', ':'')+(c.room==='single'?(c.roomType?'individuelle':'Individuelle'):(c.roomType?'double ou twin':'Double ou twin'))],['Options',opts.join(', ')||'Aucune']].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}
 const stepper=(k,v,lbl,min,max)=>`<div class="ct-st"><button type="button" data-s="${k}" data-d="-1" aria-label="Moins" ${v<=min?'disabled':''}>${I('minus',16,1.8)}</button><output id="bo-${k}" class="tn">${lbl}</output><button type="button" data-s="${k}" data-d="1" aria-label="Plus" ${v>=max?'disabled':''}>${I('plus',16,1.8)}</button></div>`;
 const LIM={nights:[2,14],g:[1,24],n:[0,12],tours:[1,14]};
 const row=(ic,t,s,ctl,id)=>`<div class="ct-r"${id?` id="${id}"`:''}><span class="ct-ic">${I(ic,20)}</span><div class="ct-t"><b>${t}</b><small>${s}</small></div>${ctl}</div>`;
@@ -276,6 +276,7 @@ const R={
    ${row('users','Golfeurs','Green fees et départs réservés',stepper('g',c.pax.g,c.pax.g,...LIM.g))}
    ${row('heart','Accompagnants','Même séjour, sans green fees',stepper('n',c.pax.n||0,c.pax.n||0,...LIM.n))}
    ${row('flag','Parcours','Un parcours par jour au plus',stepper('tours',c.tours,c.tours,LIM.tours[0],c.nights),'ct-tours')}
+   ${(()=>{const RM=roomsFor(c);return RM.length?`<div class="ct-r ct-rt"><span class="ct-ic">${I('bed',20)}</span><div class="ct-t"><b>Type de chambre</b><small id="ct-rt-s"></small></div><label class="ct-rts"><span class="sr">Type de chambre</span><select id="bk-rt">${RM.map(r=>`<option value="${esc(r.name)}"${r.name===c.roomType?' selected':''}>${esc(r.name)}${rSupp(r)?` · +${rSupp(r)} € / nuit / pers.`:' · inclus'}</option>`).join('')}</select></label></div>`:''})()}
    ${row('bed','Chambre','<span id="ct-room-s"></span>',seg('room',c.room,[['double','Double'],['single','Individuelle']]))}
    ${row('star','Hôtel','<span id="ct-std-s"></span>',seg('std',c.std==='4'?'4':'5',[['5','5 étoiles'],['4','4 étoiles']]))}
   </div>${D.vol?'<p class="ct-note">Vols aller-retour inclus pour cette destination.</p>':''}</div>`},
@@ -311,6 +312,7 @@ function upd0(){const c=B.cfg,D=A.DEST[c.dest],pax=c.pax.g+(c.pax.n||0),dep=pars
   $('#d-dep').textContent=fmtDS(dep);$('#d-depy').textContent=dep.getFullYear();$('#d-ret').textContent=fmtDS(ret);$('#d-rety').textContent=ret.getFullYear();
   const extra=c.tours-Math.min(5,c.nights);
   $('#ct-hint').innerHTML=`<b>${S2(c.nights,'nuit')}</b>, ${S2(c.nights+1,'jour')} sur place · ${S2(pax,'voyageur')} · ${c.tours} parcours${extra>0&&D.gf?`, dont ${extra} en supplément`:''}`;
+  if($('#ct-rt-s'))$('#ct-rt-s').textContent=c.roomSupp>0?`Supplément de ${c.roomSupp} € par nuit et par personne`:'Inclus dans le prix';
   $('#ct-room-s').textContent=c.room==='single'?'Supplément chambre individuelle':pax>1?'Chambre double ou twin':'Chambre double';
   $('#ct-std-s').textContent=c.std==='4'?`Sélection 4 étoiles, ${D.n}`:B.hotel0;
   $$('.ct-sg[data-k] button',$('#bk-b')).forEach(b=>{const k=b.parentNode.dataset.k;b.setAttribute('aria-pressed',String((k==='std'?(c.std==='4'?'4':'5'):c[k])===b.dataset.v))});
@@ -319,6 +321,7 @@ function bind(n){
   const c=B.cfg,body=$('#bk-b');body.onclick=null;
   if(n===0){const inp=$('#bk-date');
     inp.onchange=()=>{let v=inp.value;if(!v)return;if(v<minStart()){v=minStart();inp.value=v;toast('Départ possible à partir du '+fmtD(v)+'.')}B.start=v;upd0();if(ON)G.fromTo('#d-dep,#d-ret',{opacity:0,y:6},{opacity:1,y:0,duration:.5,stagger:.05})};
+    const rt=$('#bk-rt');if(rt)rt.onchange=()=>{const r=roomsFor(c).find(x=>x.name===rt.value);if(r){c.roomType=String(r.name);c.roomSupp=rSupp(r)}upd0()};
     $('#ct-dep').onclick=e=>{if(e.target!==inp){e.preventDefault();try{inp.showPicker()}catch(_){inp.focus()}}};
     body.onclick=e=>{const s=e.target.closest('[data-s]'),sg=e.target.closest('.ct-sg[data-k] button');
       if(s&&!s.disabled){const d=+s.dataset.d,k=s.dataset.s,[mn,mx]=LIM[k];
@@ -354,9 +357,12 @@ $('#bk-nx').onclick=()=>{const n=B.step,c=B.cfg;
     setTimeout(()=>{A.pay(B.tripId,B.kind,B.method||'Carte bancaire');b.innerHTML=`<span></span> <i>${AR}</i>`;b.disabled=false;go(6)},1500);return}
   close()};
 $('#bk-bk').onclick=()=>B.step>0&&!B.locked&&go(B.step-1,-1);
+const roomsFor=c=>{const o=c&&c.offerId&&A.st().offers.find(x=>x.id===c.offerId);return(o&&Array.isArray(o.rooms)?o.rooms:[]).filter(r=>r&&r.name)};
+const rSupp=r=>{const v=+r.supp;return v>0?Math.round(v):0};
 function open(cfg){const c={...cfg,pax:{g:2,n:0,...(cfg.pax||{})},opts:{...(cfg.opts||{})},room:cfg.room||'double',std:cfg.std==='4'?'4':'5'};
   B={cfg:c,hotel0:cfg.hotel,start:/^\d{4}-\d{2}-\d{2}$/.test(cfg.start||'')&&cfg.start>=minStart()?cfg.start:startDef(),step:0,tripId:null,kind:'acompte'};delete c.start;
   c.nights=Math.max(2,Math.min(14,+c.nights||7));c.tours=Math.max(1,Math.min(c.nights,+c.tours||5));c.pax.g=Math.max(1,+c.pax.g||1);c.pax.n=Math.max(0,+c.pax.n||0);if(c.std==='4')c.hotel=`Sélection 4 étoiles, ${A.DEST[c.dest].n}`;
+  {const RM=roomsFor(c);if(RM.length){const r=RM.find(x=>x.name===c.roomType)||[...RM].sort((a,b)=>rSupp(a)-rSupp(b))[0];c.roomType=String(r.name);c.roomSupp=rSupp(r)}else{delete c.roomType;delete c.roomSupp}}
   show();go(0)}
 function resume(t,step,kind){B={cfg:t,hotel0:t.hotel,start:t.start,step,tripId:t.id,kind,locked:1};show();go(step)}
 function show(){bk.classList.add('on');lock(1);if(ON){G.fromTo('.bk-l',{clipPath:'inset(0% 100% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:1.1,ease:'expo.inOut'});G.fromTo('.bk-r',{opacity:0,x:60},{opacity:1,x:0,duration:1,delay:.2,ease:'expo.out'});G.fromTo('#bk-img',{scale:1.3},{scale:1,duration:1.8,ease:'expo.out'});G.fromTo('.bk-lc>*',{opacity:0,y:20},{opacity:1,y:0,duration:1,stagger:.06,delay:.5,ease:'expo.out'})}}
