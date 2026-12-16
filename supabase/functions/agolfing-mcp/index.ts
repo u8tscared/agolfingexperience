@@ -390,7 +390,7 @@ const OFFER_PROPS: Record<string, any> = {
   chambres: { type: "array", description: "Types de chambres (remplace la liste)", items: S({ nom: str("ex. Chambre double vue golf"), surface_m2: { type: "number" }, vue: str(""), lits: str("ex. Grand lit ou lits jumeaux"), capacite: int("Personnes max"), description: str(""), photo: str("Adresse d'une photo"), supplement: { type: "number", description: "Supplément par nuit et par personne en €, 0 si chambre de base" } }, ["nom"]) },
   gps: S({ lat: { type: "number" }, lng: { type: "number" } }, ["lat", "lng"]),
   page: str("Adresse de la fiche sur l'ancien site agolfingexperience.com"),
-  rubriques: { type: "array", items: { type: "string", enum: ["luxe", "plage", "spa", "weekend"] } }, offre_speciale: { type: "boolean", description: "Mettre en avant parmi les offres spéciales" },
+  rubriques: { type: "array", description: "Codes de rubrique (voir l'outil rubriques : luxe, plage, spa, weekend ou rubriques créées)", items: { type: "string" } }, offre_speciale: { type: "boolean", description: "Mettre en avant parmi les offres spéciales" },
 };
 const fmtCourse = (c: any) => `${c.nom} — ${!c.distance_km ? "sur place" : `${String(Math.round(c.distance_km * 10) / 10).replace(".", ",")} km`}${c.trous && c.trous !== 18 ? ` · ${c.trous} trous` : ""}${c.par ? ` · par ${c.par}` : ""}${c.longueur_m ? ` · ${String(c.longueur_m).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} m` : ""}`;
 const parseCourse = (x: string) => {

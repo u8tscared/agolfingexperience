@@ -4,6 +4,8 @@
 // Le site lit state.destinations / state.rubriques / state.pages / state.menus (voir loadSite) et fusionne
 // avec ses valeurs par défaut : DEST[id] = {...DEST[id], ...d}, hidden retire l'élément des listes.
 
+import * as core from "./core.js";
+
 type Dep = {
   sql: any; log: (text: string, tripId: string | null, k?: string) => Promise<void>; me: () => { who: string | null; n: string };
   nrm: (x: unknown) => string; need: (v: unknown, what: string) => string; findOffer: (q: unknown) => Promise<any>;
@@ -142,11 +144,22 @@ export function makeSite(d: Dep) {
       inputSchema: S({ action: str("", { enum: ["lister", "creer", "modifier", "masquer", "supprimer"] }), id: str("Code court, ex. luxe"), titre: str(""), court: str("Libellé court (menu)"), texte: str("Présentation"), image: str(""), position: int(""), masquee: { type: "boolean" } }, ["action"]),
       run: async (a: any) => {
         const rows = await all("rubrique");
-        if (a.action === "lister") return rows;
+        const T: any = (core as any).TEXTS ?? {};
+        const DEF: Record<string, any> = {};
+        for (const k of Object.keys(T)) { const m = k.match(/^rubriques\.([a-z0-9-]+)\.titre$/); if (m) DEF[m[1]] = { titre: T[k], texte: T[`rubriques.${m[1]}.texte`] }; }
+        if (a.action === "lister") {
+          const offers = (await sql`select extra from age_offers`.catch(() => [])).map((r: any) => r.extra ?? {});
+          const count = (id: string) => offers.filter((o: any) => (o.rub ?? []).includes(id)).length;
+          const out = Object.keys(DEF).map((id) => { const db = rows.find((r: any) => r.id === id); return { id, ...DEF[id], ...(db ?? {}), origine: db ? "par défaut, modifiée" : "par défaut du site", offres: count(id) }; });
+          for (const r of rows) if (!DEF[r.id]) out.push({ ...r, origine: "créée", offres: count(r.id) });
+          return out;
+        }
         const id = slug(need(a.id ?? a.titre, "l'identifiant"));
-        const cur = rows.find((r: any) => r.id === id);
+        const cur = rows.find((r: any) => r.id === id) ?? (DEF[id] && a.action !== "creer" && a.action !== "supprimer" ? { id, ...DEF[id] } : undefined);
+        if (a.action === "creer" && DEF[id]) throw new Error(`La rubrique « ${id} » existe déjà (rubrique d'origine du site) : utilisez modifier.`);
         if (a.action === "supprimer") {
-          if (!cur) throw new Error(`Rubrique « ${id} » absente de la base (les rubriques d'origine se masquent avec masquer).`);
+          if (!cur && DEF[id]) throw new Error(`« ${id} » est une rubrique d'origine du site : elle se masque (action masquer) plutôt que de se supprimer.`);
+          if (!cur) throw new Error(`Rubrique « ${id} » introuvable. Appelez rubriques lister.`);
           await del("rubrique", id); await log(`Claude a supprimé la rubrique ${cur.titre ?? id}`, null, "site");
           return { ok: true, id };
         }
