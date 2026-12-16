@@ -36,3 +36,11 @@ La fonction déployée sur Supabase importe `index.ts` depuis ce dépôt, figé 
 ## Pour la production
 
 Projet Supabase dédié (offre Pro), comptes clients sur Supabase Auth (les règles RLS sont prêtes : `age_staff`, `age_my_client()`), OAuth sur le connecteur MCP à la place de la clé dans l'adresse, emails transactionnels (Resend), paiement (Stripe) et signature (Yousign) branchés sur les mêmes tables.
+
+## Gestion (gestion.ts)
+
+Fournisseurs et contrats, CRM fournisseurs, marges, paiements fournisseurs, groupes, tâches et export comptable : `supabase/functions/agolfing-mcp/gestion.ts`, règles partagées avec le Studio dans `assets/gestion-core.mjs`. Tables : migration `20261216_006_gestion.sql`, recopiée dans `gestion-schema.ts` (la fonction crée les tables au premier besoin si la migration n'a pas été appliquée ; régénérer ce fichier après toute modification de la migration).
+
+Outils : `tableau_gestion`, `lister_fournisseurs`, `voir_fournisseur`, `enregistrer_contrat`, `prix_offres`, `modifier_fournisseur`, `modifier_tarif`, `historique_prix`, `allotements`, `modifier_allotement`, `contacts_fournisseur`, `noter_echange`, `couts_dossier`, `marge`, `payer_fournisseur`, `paiements_fournisseurs`, `participants_groupe`, `voir_groupe`, `paiement_participant`, `relancer_participants`, `creer_tache`, `lister_taches`, `modifier_tache`, `generer_rappels`, `export_comptable`.
+
+API du Studio : `GET /api/gestion` (toutes les données de gestion), `POST /api/tool` `{name, arguments, who}` (mêmes outils, signés au nom du membre, via « studio »), `GET /api/export?du=&au=&format=csv|ecritures`.

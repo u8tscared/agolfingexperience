@@ -196,7 +196,7 @@ function liveSheet(){sheet(`<form id="lvf"><div class="sh-h"><div><span class="l
 
 
 /* ---------- navigation ---------- */
-function counts(){const s=A.st();return{home:todos().length,me:me?todos(me.id).length:0,trips:s.trips.filter(t=>t.status==='demande').length,docs:s.trips.filter(t=>['signe','acompte'].includes(t.status)).length}}
+function counts(){const s=A.st(),X={};for(const k in EXTC)try{X[k]=EXTC[k]()}catch(e){}return{...X,home:todos().length,me:me?todos(me.id).length:0,trips:s.trips.filter(t=>t.status==='demande').length,docs:s.trips.filter(t=>['signe','acompte'].includes(t.status)).length}}
 function navHTML(){const C=counts(),s=A.st(),td=iso(today());
   const mb=m=>{const cur=view==='me'&&(memSel||me.id)===m.id,n=todos(m.id).length;return `<button class="mem-b" data-v="me" data-mem="${esc(m.id)}" aria-current="${cur}" title="Espace de ${esc(m.n)}">${mono(m,'xs dk')}<span class="l">${esc(m.n)}${m.id===me.id?'<small>vous</small>':''}</span>${n&&m.id===me.id?`<span class="cnt">${n}</span>`:''}<i class="dot ${online(m)?'on':''}" title="${online(m)?'En ligne':'Hors ligne'}"></i></button>`};
   $('#nav').innerHTML=V.map(v=>v[0]==='grp'?`<p class="grp">${v[1]}</p>`:v[0]==='@claude'?'':v[0]==='@team'?team().map(mb).join('')+`<button data-act="invite" class="inv-b" title="Inviter un membre">${ic('plus')}<span class="l">Inviter un membre</span></button>`:`<button data-v="${v[0]}" aria-current="${view===v[0]}" title="${esc(v[1])}">${ic(v[2])}<span class="l">${v[1]}</span>${C[v[0]]?`<span class="cnt ${v[0]==='trips'?'h':''}">${C[v[0]]}</span>`:''}</button>`).join('');
@@ -1138,6 +1138,16 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='prf'||!open)r
 /* ---------- application installable ---------- */
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e});
 
+/* ---------- modules ajoutés par d'autres fichiers (assets/st-gestion.js…) ----------
+   STUDIO.register({id,label,icon,group,title:()=>html,view:()=>html,tact,count,icons}) ajoute une page et son entrée de menu. */
+const EXTC={};
+window.STUDIO={A,$,$$,ic,esc,eur,toast,sheet,closeAll,member,mono,team,openTrip,openClient,plural,
+ me:()=>me,view:()=>view,go:v=>go(v),render:()=>{if(me)render()},
+ register(m){if(VIEWS[m.id])return;Object.assign(P,m.icons||{});
+  let gi=V.findIndex(v=>v[0]==='grp'&&v[1]==='Équipe');if(gi<0)gi=V.length;
+  if(m.group&&!V.some(v=>v[0]==='grp'&&v[1]===m.group))V.splice(gi++,0,['grp',m.group]);
+  V.splice(gi,0,[m.id,m.label,m.icon]);VN[m.id]=m.label;TITLES[m.id]=[m.kicker||m.group||'Agence',m.title||(()=>esc(m.label))];VIEWS[m.id]=m.view;
+  if(m.tact)TACT[m.id]=m.tact;if(m.count)EXTC[m.id]=m.count;if(me)render()}};
 /* fond marine du haut : suit le bandeau de la version réelle quand il est affiché */
 (()=>{const m=$('main'),fit=()=>{const l=$('#lvb'),t=$('#top');if(!m||!t)return;if(l&&l.offsetHeight){m.style.setProperty('--nh',Math.round(t.getBoundingClientRect().bottom-m.getBoundingClientRect().top+68)+'px')}else m.style.removeProperty('--nh')};
   if(window.ResizeObserver){const ro=new ResizeObserver(fit);['#lvb','#top'].forEach(q=>$(q)&&ro.observe($(q)))}addEventListener('resize',fit)})();
