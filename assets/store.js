@@ -1061,7 +1061,7 @@ function menuDefault(which){const O=pub(),D=A.dests(),R=A.rubs(),C=A.countries()
   if(which==='pied'){return[
     {titre:'Destinations',liens:[...D.filter(d=>nDest(d.id).length).slice(0,9).map(d=>({label:d.n,lien:'#destination-'+d.id})),{label:'Toutes les destinations',lien:'#destinations'}]},
     {titre:'Nos séjours',liens:[{label:'Tous nos séjours',lien:'#sejours'},{label:'Offres spéciales',lien:'#offres'},...R.map(r=>({label:r.titre,lien:'#sejours/'+r.id}))]},
-    {titre:'L\'agence',liens:[{label:'Qui sommes-nous',lien:'#agence'},{label:'Le service A Golfing',lien:'#agence/service'},{label:'Témoignages',lien:'#agence/avis'},{label:'Devis express',lien:'#devis'},...A.pages().map(p=>({label:p.titre||p.slug,lien:'#page-'+p.slug})),{label:'Mon espace client',lien:'#espace'}]}]}
+    {titre:'L\'agence',liens:[{label:'Qui sommes-nous',lien:'#agence'},{label:'Le service A Golfing',lien:'#agence/service'},{label:'Témoignages',lien:'#agence/avis'},{label:'Devis express',lien:'#devis'},{label:'Le journal',lien:'blog/'},...A.pages().map(p=>({label:p.titre||p.slug,lien:'#page-'+p.slug})),{label:'Mon espace client',lien:'#espace'}]}]}
   const feat=sp[0]||O[0];
   return[
    {label:'Séjours',lien:'#sejours',colonnes:[
@@ -1074,7 +1074,8 @@ function menuDefault(which){const O=pub(),D=A.dests(),R=A.rubs(),C=A.countries()
      mise_en_avant:sp[1]||sp[0]?(o=>({titre:o.name,texte:(o.tag||'Offre spéciale')+' · dès '+eur(o.price),img:o.img,lien:'#hotel-'+o.id}))(sp[1]||sp[0]):null},
    {label:'L\'agence',lien:'#agence',colonnes:[{titre:'L\'agence',liens:[{label:'Qui sommes-nous',lien:'#agence',texte:'Trente ans de voyages de golf'},{label:'Le service A Golfing',lien:'#agence/service',texte:'Départs, transferts, conciergerie'},{label:'Témoignages',lien:'#agence/avis',texte:'Ils sont partis avec nous'}]},
      {titre:'Vous accompagner',liens:[{label:'Devis express',lien:'#devis',texte:'Une estimation immédiate'},{label:'Mon espace client',lien:'#espace',texte:'Vos voyages et documents'},...A.pages().map(p=>({label:p.titre||p.slug,lien:'#page-'+p.slug,texte:p.sous_titre||''}))]}],
-     mise_en_avant:{titre:'Un conseiller vous répond',texte:'Du lundi au vendredi, 9h – 18h, au 04 78 39 48 20.',img:'couple',lien:'#devis'}}]}
+     mise_en_avant:{titre:'Un conseiller vous répond',texte:'Du lundi au vendredi, 9h – 18h, au 04 78 39 48 20.',img:'couple',lien:'#devis'}},
+   {label:'Le journal',lien:'blog/'}]}
 A.menuDefault=menuDefault;
 A.menu=which=>{const m=(ensure(A.st()).menus||{})[which];return Array.isArray(m)&&m.length?m:menuDefault(which)};
 /* l'ordre compte : cet abonnement passe avant ceux des pages, qui lisent A.DEST déjà à jour */

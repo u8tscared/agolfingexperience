@@ -1,0 +1,49 @@
+/* AGE Studio — Le journal (blog SEO). Marine, bleu royal, gris clair ; rouge réservé aux alertes. */
+.bl{display:grid;gap:22px}
+.bl-k .fig .cu{font-size:.45em;margin-left:4px;color:var(--mute)}
+.bl-2{display:grid;grid-template-columns:1.1fr 1fr;gap:22px}
+@media(max-width:1100px){.bl-2{grid-template-columns:1fr}}
+.bl-p{color:var(--mute);font-size:14.5px;line-height:1.55;margin-bottom:14px}
+.bl-pr,.bl-ideas,.bl-rows{list-style:none;padding:0;margin:0}
+.bl-pr li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--mist);margin-top:8px;font-size:14px;color:var(--navy)}
+.bl-pr li span{flex:1;font-family:var(--serif);font-size:16px;line-height:1.35}
+.bl-ideas li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.bl-ideas li:first-child{border-top:0;padding-top:0}
+.bl-ideas li div{flex:1;display:flex;flex-direction:column;gap:2px}
+.bl-ideas b{color:var(--navy);font-size:14.5px}.bl-ideas span{font-size:12.5px;color:var(--mute)}
+.bl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:8px}
+.bl-tabs{display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--mist)}
+.bl-tabs button{height:34px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:700;color:var(--mute)}
+.bl-tabs button small{font-weight:400;margin-left:3px}
+.bl-tabs button[aria-selected="true"]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(4,38,98,.12)}
+.bl-q{flex:1;min-width:200px;max-width:380px;height:42px;border-radius:99px;margin-left:auto}
+.bl-r{display:grid;grid-template-columns:72px minmax(0,1fr) 130px 92px auto;align-items:center;gap:18px;padding:14px 0;border-top:1px solid var(--line)}
+.bl-th{width:72px;height:52px;border-radius:10px;overflow:hidden;background:var(--grey)}
+.bl-th img{width:100%;height:100%;object-fit:cover;display:block}
+.bl-t{display:flex;flex-direction:column;gap:3px}
+.bl-n{text-align:left;font-family:var(--serif);font-size:18px;line-height:1.25;color:var(--navy)}
+.bl-n:hover{color:var(--royal)}
+.bl-t span{font-size:12.5px;color:var(--mute)}
+.bl-s{display:flex;align-items:center;gap:10px}
+.bl-s b{font-family:var(--serif);font-weight:400;font-size:22px;color:var(--navy);min-width:30px}
+.bl-s .gbar{flex:1}
+.bl-s.ok .gbar i{background:var(--navy)}.bl-s.b .gbar i{background:var(--royal)}.bl-s.w .gbar i{background:#9aa8c2}
+.bl-a{display:flex;gap:6px;justify-content:flex-end}
+@media(max-width:820px){.bl-r{grid-template-columns:56px minmax(0,1fr);row-gap:10px}.bl-th{width:56px;height:44px}.bl-s,.bl-r .pill,.bl-a{grid-column:2}.bl-a{justify-content:flex-start}.bl-q{max-width:none;margin-left:0}}
+#sheet .bl-w{width:min(1040px,100%)}
+.bl-ew{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;align-items:start}
+.bl-ew .f span small{float:right;color:var(--mute);font-weight:400;letter-spacing:0;text-transform:none}
+.bl-body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.55;min-height:300px}
+select.inp[multiple]{height:auto;padding:8px;background-image:none}
+.bl-au{position:sticky;top:0;background:var(--mist);border-radius:16px;padding:18px}
+.bl-sc{display:flex;align-items:baseline;gap:4px;margin:6px 0 12px}
+.bl-sc b{font-family:var(--serif);font-weight:300;font-size:52px;line-height:1;color:var(--navy)}
+.bl-sc.b b{color:var(--royal)}.bl-sc.w b{color:#6b7a99}
+.bl-sc small{color:var(--mute)}
+.bl-au ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:12.5px;line-height:1.45;color:var(--ink)}
+.bl-au li{padding-left:14px;position:relative}.bl-au li::before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--royal)}
+.bl-au li.ok::before{background:var(--navy)}
+.bl-del{margin-right:auto}
+@media(max-width:900px){.bl-ew{grid-template-columns:1fr}.bl-au{position:static}}
+@media(min-width:900px){#sheet:has(.bl-w){width:min(1040px,calc(100% - 48px));max-height:min(92vh,920px)}}
+.bl-w{display:flex;flex-direction:column;min-height:0;max-height:inherit}.bl-w .sh-b{overflow:auto;flex:1;min-height:0}

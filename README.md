@@ -19,3 +19,10 @@ L'admin a un sélecteur Démo / Réel. Démo : données d'exemple (compte client
 
 - `supabase/` : base commune (tables `age_*`) et fonction `agolfing-mcp` qui sert à la fois le serveur MCP pour Claude et l'API du site. Voir `mcp/README.md`.
 - `assets/age-supabase.js` : branche le site et l'admin sur cette base. Inactif par défaut (démo dans le navigateur) ; ouvrir une page avec `?live=<clé du site>` pour passer en direct, `?demo` pour revenir.
+
+## Le journal (blog SEO)
+
+- `blog/src/*.md` : articles d'origine (en-tête + markdown). Liens internes : `[Nom](hotel:id)`, `[Titre](article:slug)`, `[Texte](dest:id)`, `[Texte](devis)`.
+- `node tools/build-blog.mjs [--api URL]` génère `blog/` (pages article avec balises SEO, JSON-LD BlogPosting/FAQ/fil d'Ariane, pages catégorie et destination, `articles.json`, `feed.xml`), `sitemap.xml` et `robots.txt`. L'adresse du site (balises canonical) est dans `blog/config.json`.
+- En direct, Claude rédige et publie via le serveur MCP (`supabase/functions/agolfing-mcp/blog.ts`, table `age_entities`, kind `article`) ; AGE Studio a une page « Le journal » (`assets/st-blog.js`). Le score SEO est calculé par `assets/blog-core.mjs`, partagé par les deux.
+- `.github/workflows/blog.yml` régénère les pages toutes les heures à partir de `GET /api/blog` (articles publiés, public).

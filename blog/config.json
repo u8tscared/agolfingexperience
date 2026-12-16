@@ -1,0 +1,11 @@
+{
+ "site": "https://u8tscared.github.io/agolfingexperience/",
+ "v": "1612b",
+ "intro": "Parcours, saisons, hôtels et conseils de voyage : trente ans de séjours de golf racontés par nos conseillers, de l'Algarve à l'île Maurice.",
+ "categories": {
+  "destinations": { "n": "Destinations", "t": "Nos guides de destinations golf : les parcours à jouer, la meilleure saison, où dormir et comment s'organiser." },
+  "saisons": { "n": "Où jouer et quand", "t": "Mois par mois, les destinations où le golf est le plus agréable, au soleil et au bon prix." },
+  "conseils": { "n": "Conseils de voyage", "t": "Sac de golf en avion, voyage en groupe, premier séjour, golfeur et non-golfeur : nos conseils pratiques." },
+  "selections": { "n": "Nos sélections", "t": "Les plus beaux resorts, les meilleurs golfs-spas et nos coups de cœur, choisis par nos conseillers." }
+ }
+}
