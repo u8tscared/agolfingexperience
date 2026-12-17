@@ -45,6 +45,7 @@ const journal = {
       ? await sql`select id, at, who, tool, booking, action, ok, error, undone_at, undone_by, undo_of from mars.journal where booking = ${a.booking} order by id desc limit ${lim}`
       : await sql`select id, at, who, tool, booking, action, ok, error, undone_at, undone_by, undo_of from mars.journal order by id desc limit ${lim}`;
   },
+  async lastCheck() { await ensureJournal(); return (await sql`select at, ok, after from mars.journal where tool = 'mars_verifier' order by id desc limit 1`)[0] ?? null; },
   async markUndone(id: number) { await sql`update mars.journal set undone_at = now(), undone_by = ${who()} where id = ${id}`; },
 };
 
