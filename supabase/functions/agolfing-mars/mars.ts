@@ -21,6 +21,12 @@ const doc = (html: string) => (parseHTML(html) as any).document;
 const POST_OK = [/\/Mars3\/Account\/Logon\.aspx$/, /\/Mars3\/BookingSearch\.aspx$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Reports\/Report\.aspx\?ReportName=[\w-]+$/, /\/Mars3\/Booking\.aspx\?BookingID=\d+&ProductTab=1$/];
 const FORBIDDEN = /(Save|Delete|Ok$|Apply|Update|Insert|cmdOk|cmdApply|Confirm|Invoice|Payment|Refund|Email|Send|CloseBooking|Duplicate|New)/i;
 
+// ---------- alerte « Mars a changé » ----------
+// Levée quand un écran de Mars n'a plus la forme attendue (champ, tableau ou libellé disparu).
+export const CHANGED = "⚠️ ATTENTION : la présentation de Mars a changé";
+class MarsChanged extends Error { constructor(where: string, what: string) { super(`${CHANGED} (${where} : ${what}). Le connecteur doit être ajusté : prévenez Marceau.`); } }
+const expect = (cond: unknown, where: string, what: string) => { if (!cond) throw new MarsChanged(where, what); };
+
 // ---------- session ----------
 const jar = new Map<string, string>();
 let loggedIn = false;
@@ -58,6 +64,8 @@ async function login() {
   jar.clear(); loggedIn = false;
   const L = `${BASE()}/Mars3/Account/Logon.aspx`;
   const first = await http(L);
+  const names0 = P.names(doc(first.html));
+  expect(["txtUserName", "txtPassword", "cmdLogon"].every((k) => names0.includes(k)), "page de connexion", "champs identifiant / mot de passe");
   const f = new URLSearchParams(P.formState(doc(first.html)).filter(([k]: [string]) => k !== "chkUserName"));
   f.set("txtUserName", user); f.set("txtPassword", pw); f.set("cmdLogon", "Logon");
   const r = await http(L, f.toString());
@@ -85,7 +93,7 @@ async function submit(path: string, opt: { from?: any; set?: Record<string, stri
     if (!d0) { const r0 = await http(BASE() + path); d0 = doc(r0.html); if (isLogon(r0.url, d0)) { await login(); d0 = doc((await http(BASE() + path)).html); } }
     const f = new URLSearchParams(P.formState(d0));
     const all = P.names(d0);
-    for (const [k, v] of Object.entries(opt.set ?? {})) { const n = all.find((x: string) => x.endsWith(k)); if (!n) throw new Error(`Champ « ${k} » absent de l'écran Mars.`); f.set(n, v); }
+    for (const [k, v] of Object.entries(opt.set ?? {})) { const n = all.find((x: string) => x.endsWith(k)); if (!n) throw new MarsChanged(path.split("?")[0].split("/").pop() ?? path, `champ « ${k} » absent`); f.set(n, v); }
     f.set("__EVENTTARGET", target); f.set("__EVENTARGUMENT", "");
     if (opt.button) { const n = all.find((x: string) => x.endsWith(opt.button![0])); if (!n || FORBIDDEN.test(opt.button[0])) throw new Error("Bouton refusé."); f.set(n, opt.button[1]); }
     const r = await http(BASE() + path, f.toString());
@@ -149,6 +157,7 @@ async function runReport(nom: string, a: { du?: string; au?: string; devise?: st
   }
   const d = await submit(path, { from: d0, set, target: "SearchReady" });
   const g = P.gridById(d, "dgReport") ?? P.grid(d.querySelector("table.reportGrid"));
+  expect(g || /no (records|data)|aucun/i.test(P.clean(d.body?.textContent ?? "")), `rapport ${nom}`, "tableau de résultats");
   const params = { du: set.txtFromDate && P.isoDate(set.txtFromDate), au: set.txtToDate && P.isoDate(set.txtToDate), annee: set.ddlYear, devise: set.ddlCurrency && P.selectOptions(d0, "ddlCurrency").find((x: any) => x.value === set.ddlCurrency)?.text, type: set.ddlType && P.selectOptions(d0, "ddlType").find((x: any) => x.value === set.ddlType)?.text };
   return { params, head: g?.head ?? [], rows: g?.rows ?? [] };
 }
@@ -160,7 +169,9 @@ async function bookingFull(id: string, detail: boolean) {
   const admin = await page(B(id, "0"));
   if (!P.labelled(admin, "Booking Ref:")) throw new Error(`Dossier Mars ${id} introuvable.`);
   const itin = await page(B(id, "1"));
+  expect(P.gridById(itin, "dgItinerary") || /Itinerary/i.test(itin.body?.textContent ?? ""), "onglet Itinerary", "tableau d'itinéraire");
   const pricing = await page(B(id, "7"));
+  expect(P.gridById(pricing, "dgPricing"), "onglet Pricing", "tableau des prix");
   const notes = await page(B(id, "1&InfoTab=5"));
   const tasks = await page(B(id, "1&InfoTab=1"));
   const accom = await page(B(id, "3"));
@@ -186,7 +197,54 @@ async function bookingFull(id: string, detail: boolean) {
   return o;
 }
 
-type Journal = { add: (e: any) => Promise<number>; update: (id: number, p: any) => Promise<void>; get: (id: number) => Promise<any>; list: (a: any) => Promise<any[]>; markUndone: (id: number) => Promise<void> };
+type Journal = { lastCheck: () => Promise<any>; add: (e: any) => Promise<number>; update: (id: number, p: any) => Promise<void>; get: (id: number) => Promise<any>; list: (a: any) => Promise<any[]>; markUndone: (id: number) => Promise<void> };
+// Contrôle complet des écrans utilisés par le connecteur (lecture seule)
+async function verifyScreens(ref?: string) {
+  const res: { ecran: string; ok: boolean; detail?: string }[] = [];
+  const step = async (ecran: string, fn: () => Promise<void>) => { try { await fn(); res.push({ ecran, ok: true }); } catch (e) { res.push({ ecran, ok: false, detail: (e as Error).message.replace(CHANGED, "").replace(/^ \(|\)\..*$/g, "") }); } };
+  let id = ref;
+  await step("Connexion", async () => { loggedIn = false; await login(); });
+  await step("Recherche de dossiers", async () => {
+    const r = await runReport("listofquotes", { du: addDays(todayIso(), -30), au: todayIso() });
+    expect(r.head.includes("Booking Ref"), "List of Quotes", "colonne Booking Ref");
+    id = id ?? r.rows.map((x: any) => x["Booking Ref"]).filter((x: string) => /^\d+$/.test(x)).pop();
+    expect(id, "List of Quotes", "aucun dossier récent pour tester");
+    const d = await submit("/Mars3/BookingSearch.aspx", { set: { txtBookingRef: id!, lbBookingStates: "-1" }, button: ["cmdSearch", "Search"] });
+    expect(P.gridById(d, "dgBookings")?.head.includes("Booking Ref"), "Booking Search", "tableau des résultats");
+  });
+  await step("Dossier (onglets Admin, Itinerary, Pricing, Notes, Tasks)", async () => {
+    const admin = await page(B(id!, "0"));
+    expect(P.labelled(admin, "Booking Ref:"), "onglet Admin", "libellé Booking Ref");
+    expect(P.fieldsById(admin, { prefix: "AdminTabPanel" }).lblBookingStatus !== undefined, "onglet Admin", "statut du dossier");
+    const o = await bookingFull(id!, false);
+    expect(o.prix && typeof o.prix.prix_total === "number", "onglet Pricing", "total du dossier");
+    const notes = await page(B(id!, "1&InfoTab=5"));
+    expect(P.gridById(notes, "gvNotes"), "onglet Notes", "tableau des notes");
+  });
+  await step("Ligne d'itinéraire (fournisseur, coûts)", async () => {
+    const itin = await page(B(id!, "1"));
+    const t = P.postbackTargets(itin, "cmdItineraryEdit");
+    if (!t.length) return; // dossier sans ligne : rien à vérifier ici
+    const d = await submit(B(id!, "1"), { from: itin, target: t[0] });
+    const f = P.fieldsById(d, { prefix: "Itinerary", skipEmpty: false });
+    expect("ddlItineraryType" in f && "ddlItinerarySupplier" in f, "ligne d'itinéraire", "type ou fournisseur");
+    expect(P.gridById(d, "dgPrices"), "ligne d'itinéraire", "tableau des coûts");
+    await page(B(id!, "1"));
+  });
+  await step("Base clients (CAS)", async () => {
+    const d = await submit("/Mars3/CASSearch.aspx", { set: { txtName: "zzzz-test", ddlDBase: "0" }, button: ["cmdSearch", "Search"] });
+    expect(d.body, "CAS", "page de résultats");
+  });
+  await step("Rapports (liste + ventes et marges)", async () => {
+    reportsCache = null;
+    const l = await reports();
+    expect(l.length >= 40, "liste des rapports", `${l.length} rapports seulement`);
+    const r = await runReport("BookingMarginsXTabCreator", { du: addDays(todayIso(), -365), au: todayIso(), devise: "EUR", type: "Sales Person" });
+    expect(["Invoice Total", "Profit"].every((h) => r.head.includes(h)), "Booking Margins", "colonnes Invoice Total / Profit");
+  });
+  return { dossier_teste: id, ok: res.every((x) => x.ok), ecrans: res };
+}
+
 export function makeMars(ctx: { journal: Journal; who: () => string; writeEnabled: () => boolean }) {
   const tools: Tool[] = [
     {
@@ -309,12 +367,39 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_verifier", title: "Mars : vérifier que rien n'a changé", annotations: RO,
+      description: "Contrôle tous les écrans de Mars utilisés par le connecteur (connexion, recherche, dossier, ligne d'itinéraire, base clients, rapports) et dit si leur présentation a changé. Se lance aussi tout seul une fois par jour ; en cas de changement, chaque réponse du connecteur commence par une alerte. Lecture seule.",
+      inputSchema: S({ reference: str("Dossier Mars à utiliser pour le test (sinon le plus récent)") }),
+      run: async (a) => { const r = await verifyScreens(a.reference ? refOf(a.reference) : undefined); await ctx.journal.add({ tool: "mars_verifier", action: "verification", after: r, ok: r.ok }); return r.ok ? { ...r, message: "Tout est conforme : les écrans de Mars n'ont pas changé." } : { ...r, message: `${CHANGED}. Le connecteur doit être ajusté : prévenez Marceau.` }; },
+    },
+    {
       name: "mars_journal", title: "Mars : journal des actions de Claude", annotations: RO,
       description: "Liste ce que Claude a fait dans Mars via ce connecteur (qui, quand, quel dossier, quelle action, réussite ou erreur, annulée ou non), avec le numéro d'entrée à donner à mars_annuler. Chaque écriture garde une photo du dossier avant et après.",
       inputSchema: S({ reference: str("Filtrer sur un dossier Mars (facultatif)"), max: int("Nombre d'entrées (30 par défaut)") }),
       run: async (a) => ({ ecriture: ctx.writeEnabled() ? "autorisée" : "verrouillée", entrees: await ctx.journal.list({ booking: a.reference ? refOf(a.reference) : undefined, limit: a.max }) }),
     },
   ];
+  let checking = false;
+  const daily = async () => {
+    const last = await ctx.journal.lastCheck().catch(() => null);
+    if ((!last || Date.now() - new Date(last.at).getTime() > 24 * 3600_000) && !checking) {
+      checking = true;
+      const job = verifyScreens().then((r) => ctx.journal.add({ tool: "mars_verifier", action: "verification automatique", after: r, ok: r.ok })).catch(() => {}).finally(() => { checking = false; });
+      (globalThis as any).EdgeRuntime?.waitUntil?.(job); // laisse le contrôle finir après la réponse
+    }
+    return last && last.ok === false ? last : null;
+  };
+  for (const t of tools) {
+    if (t.name === "mars_verifier") continue;
+    const run = t.run;
+    t.run = async (a: any) => {
+      const bad = await daily().catch(() => null);
+      const out = await run(a);
+      if (!bad) return out;
+      const ko = (bad.after?.ecrans ?? []).filter((x: any) => !x.ok).map((x: any) => `${x.ecran} (${x.detail})`).join(" ; ");
+      return { alerte: `${CHANGED} (contrôle du ${String(bad.at).slice(0, 16)}) : ${ko}. Les réponses peuvent être incomplètes ; prévenez Marceau.`, ...(typeof out === "object" ? out : { resultat: out }) };
+    };
+  }
   return { tools };
 }
 
@@ -323,4 +408,5 @@ Mars (logiciel de réservation actuel de l'agence, en lecture seule) :
 - Outils mars_* : mars_chercher (dossier par référence, nom ou e-mail), mars_dossier (tout un dossier, couts_par_ligne=true pour fournisseurs et coûts), mars_clients (base clients CAS), mars_devis (dossiers créés sur une période, avec la note de calcul), mars_ventes_marges (CA et marge par vendeur, EUR et GBP), mars_point_du_jour (options qui expirent, départs, prépaiements, tâches), mars_rapports puis mars_rapport (les ~80 rapports Mars).
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
+- Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
 - Ces outils ne modifient jamais Mars. Pour une création ou une modification dans Mars, dis à la personne que ce n'est pas encore activé.`;
