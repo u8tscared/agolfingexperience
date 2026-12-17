@@ -354,6 +354,7 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
   const nt = P.postbackTargets(itin, "$cmdNewItinerary2")[0] ?? P.nameEnding(itin, "cmdNewItinerary2");
   if (!nt) throw new MarsChanged("onglet Itinerary", "bouton New");
   const { d: f1 } = await post(p, { from: itin, target: nt });
+  if (l.cout_fournisseur !== undefined && !l.fournisseur) throw new Error("Pour un coût fournisseur, indiquez aussi le fournisseur (nom tel qu'il est dans Mars) : Mars l'exige.");
   const ty = LINE_TYPES[(l.type ?? "divers").toLowerCase()];
   if (!ty) throw new Error(`Type de ligne « ${l.type} » inconnu : ${Object.keys(LINE_TYPES).join(", ")}.`);
   const { d: f2 } = await post(p, { from: f1, set: { ddlItineraryType: ty }, target: P.nameEnding(f1, "ddlItineraryType") });
@@ -371,7 +372,7 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
     if (e.date) set[`tb${k}SDate`] = P.frDate(e.date);
     if (e.description && has(`txt${k}Desc`)) set[`txt${k}Desc`] = e.description;
     if (e.heure_debut) set[`tb${k}STime`] = e.heure_debut;
-    if (has(`tb${k}EDate`) && (e.date_fin || e.heure_fin)) set[`tb${k}EDate`] = P.frDate(e.date_fin ?? e.date ?? l.date);
+    if (has(`tb${k}EDate`)) set[`tb${k}EDate`] = P.frDate(e.date_fin ?? e.date ?? l.date); // Mars veut l'étape complète
     if (e.heure_fin && has(`tb${k}ETime`)) set[`tb${k}ETime`] = e.heure_fin;
   }
   if (l.ref_billet) set.txtItineraryeTicketReference = l.ref_billet;
