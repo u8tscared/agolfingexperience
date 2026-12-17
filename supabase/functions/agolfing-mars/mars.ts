@@ -251,7 +251,7 @@ async function verifyScreens(ref?: string) {
 // Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
 // Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
 const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=5)?$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/];
-const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton7|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect)$/;
+const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect)$/;
 const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord)$/;
 const W_ARGS = /^(|CancelBooking)$/;
 class Locked extends Error {}
@@ -356,14 +356,15 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
   if (l.fournisseur) set.ddlItinerarySupplier = pick(f2, "ddlItinerarySupplier", l.fournisseur, "Fournisseur").value;
   if (l.devise) set.ddlSupplierCurrency = pick(f2, "ddlSupplierCurrency", ({ EUR: "Euro", GBP: "Sterling" } as any)[l.devise.toUpperCase()] ?? l.devise, "Devise").value;
   if (l.ref_fournisseur) set.txtSupplierReference = l.ref_fournisseur;
-  if (l.voucher) set.txtVoucherComment = l.voucher;
+  const notes: string[] = [];
+  if (l.voucher) { if (f2.querySelector("textarea[name$='txtVoucherComment'][disabled]")) notes.push("Commentaire de voucher non modifiable par Mars sur cette ligne : ignoré."); else set.txtVoucherComment = l.voucher; }
   let form = f2;
   if (l.cout_fournisseur !== undefined) {
     // coût fournisseur de la ligne (grille « Add Priceline ») : c'est ce qui donne la marge dans Mars
     const at = P.postbackTargets(f2, "$lbAddPrice")[0];
     if (!at) throw new MarsChanged("ligne d'itinéraire", "lien Add Priceline");
     const { d: g1 } = await post(p, { from: f2, set, all: ["lbItineraryCustomers"], target: at });
-    const st = P.postbackTargets(g1, "$Linkbutton7")[0];
+    const st = P.postbackTargets(g1, "$Linkbutton6")[0]; // « Update » de la ligne de coût (Linkbutton7 = Cancel)
     if (!st || !P.nameEnding(g1, "txtSupplierCost")) throw new MarsChanged("ligne d'itinéraire", "ligne de coût à saisir");
     const { d: g2 } = await post(p, { from: g1, set: { ...set, txtPriceDescription: l.libelle_cout ?? l.description.slice(0, 80), txtSupplierCost: String(l.cout_fournisseur), txtPrice: String(l.prix ?? 0) }, target: st });
     if (P.nameEnding(g2, "txtSupplierCost")) throw new Error("Mars n'a pas pris le coût fournisseur de la ligne.");
@@ -375,6 +376,7 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
     await post(p, { from: f3, button: ["cmdEICancel", "Cancel"] }).catch(() => {});
     throw new Error(`Mars n'a pas enregistré la ligne${errs.length ? " : " + errs.join(" ; ") : " (formulaire resté ouvert)"}.`);
   }
+  return notes;
 }
 async function deleteItineraryLine(id: string, description: string) {
   const p = B(id, "1");
@@ -678,7 +680,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       run: async (a) => {
         const id = refOf(a.reference);
         const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher, cout_fournisseur: a.cout_fournisseur === undefined ? undefined : Number(a.cout_fournisseur), prix: a.prix === undefined ? undefined : Number(a.prix), libelle_cout: a.libelle_cout };
-        return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l }, run: async () => { await addItineraryLine(id, l); return { ligne: l.description }; } });
+        return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l }, run: async () => { const notes = await addItineraryLine(id, l); return { ligne: l.description, ...(notes.length ? { remarques: notes } : {}) }; } });
       },
     },
     {

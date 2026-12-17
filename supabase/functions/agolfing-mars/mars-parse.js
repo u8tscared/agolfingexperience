@@ -57,6 +57,8 @@ export function formState(doc) {
   }
   for (const s of doc.querySelectorAll("select")) {
     const n = s.getAttribute("name"); if (!n) continue;
+    // liste à choix multiples : toutes les options cochées (sinon on perdrait des voyageurs d'une ligne)
+    if (s.hasAttribute("multiple")) { for (const o of optionsOf(s)) if (o.hasAttribute("selected")) f.push([n, o.getAttribute("value") ?? clean(o.textContent)]); continue; }
     const o = selected(s); if (o) f.push([n, o.getAttribute("value") ?? clean(o.textContent)]);
   }
   for (const t of doc.querySelectorAll("textarea")) if (t.getAttribute("name")) f.push([t.getAttribute("name"), t.textContent ?? ""]);
