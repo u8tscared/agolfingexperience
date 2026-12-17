@@ -218,7 +218,7 @@ export function makeWp(ctx: {
     image: int("Numéro de l'image mise en avant (médiathèque WordPress ; reprise de l'offre copiée par défaut)"),
     page_accueil: bool("Afficher sur la page d'accueil"),
     pages_pays: bool("Afficher sur les pages pays / régions"),
-    expiration: str("Date (AAAA-MM-JJ) où l'offre repasse toute seule en brouillon (PublishPress Future). Par défaut : la fin du séjour. Vide = aucune"),
+    expiration: str("Date limite de l'offre (AAAA-MM-JJ) : ce jour-là elle repasse toute seule en brouillon (PublishPress Future). C'est souvent la date limite de réservation donnée par l'hôtel, bien avant le séjour : la reprendre du contrat ou du mail. À défaut : la fin du séjour. Vide = aucune"),
   };
 
   const tools: Tool[] = [
@@ -240,6 +240,7 @@ export function makeWp(ctx: {
         for (const l of langs) all = all.concat(await listAll(l, { status, search: a.texte, orderby: "title", order: "asc" }));
         if (all[0]) checkAcf(all[0]);
         let rows = all.map((p) => offer(p, p.lang));
+        if (a.texte) { const q = String(a.texte).toLowerCase(); rows = rows.filter((r) => String(r.titre).toLowerCase().includes(q)); }
         if (a.hotel) rows = rows.filter((r) => r.hotel.includes(Number(a.hotel)));
         if (a.entre) {
           const [d, f] = String(a.entre).split("/");
