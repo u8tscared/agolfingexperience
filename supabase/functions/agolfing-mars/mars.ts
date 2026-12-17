@@ -378,12 +378,18 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
   }
   return notes;
 }
+// Supprime une ligne de grille puis relit la page pour vérifier (une nouvelle tentative si Mars ne l'a pas prise)
+async function deleteRow(p: string, gridSuffix: string, match: string, suffix: string, what: string) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const d0 = await page(p);
+    const tg = rowTarget(d0, gridSuffix, match, suffix);
+    if (!tg) { if (attempt) return; throw new Error(`${what} « ${cut(match, 60)} » introuvable ou non supprimable.`); }
+    await post(p, { from: d0, target: tg });
+  }
+  if (rowTarget(await page(p), gridSuffix, match, suffix)) throw new Error(`${what} « ${cut(match, 60)} » toujours présente après suppression : à vérifier dans Mars.`);
+}
 async function deleteItineraryLine(id: string, description: string) {
-  const p = B(id, "1");
-  const itin = await page(p);
-  const tg = rowTarget(itin, "dgItinerary", description, "$cmdItineraryDelete");
-  if (!tg) throw new Error(`Ligne « ${cut(description, 60)} » introuvable ou non supprimable (par exemple déjà sur une facture fournisseur).`);
-  await post(p, { from: itin, target: tg });
+  await deleteRow(B(id, "1"), "dgItinerary", description, "$cmdItineraryDelete", "Ligne (peut-être déjà sur une facture fournisseur)");
 }
 async function addPriceLine(id: string, l: { description: string; quantite: number; montant: number }) {
   const p = B(id, "7");
@@ -397,11 +403,7 @@ async function addPriceLine(id: string, l: { description: string; quantite: numb
   if (P.nameEnding(f2, "txtPriceDescription")) { const errs = marsErrors(f2); throw new Error(`Mars n'a pas enregistré le prix${errs.length ? " : " + errs.join(" ; ") : ""}.`); }
 }
 async function deletePriceLine(id: string, description: string) {
-  const p = B(id, "7");
-  const pr = await page(p);
-  const tg = rowTarget(pr, "dgPricing", description, "$cmdDeletePrice");
-  if (!tg) throw new Error(`Ligne de prix « ${cut(description, 60)} » introuvable.`);
-  await post(p, { from: pr, target: tg });
+  await deleteRow(B(id, "7"), "dgPricing", description, "$cmdDeletePrice", "Ligne de prix");
 }
 async function addNote(id: string, texte: string) {
   const p = B(id, "1&InfoTab=5");
@@ -434,13 +436,14 @@ async function setAdminField(id: string, champ: string, valeur: string) {
 }
 // Ligne d'itinéraire : ouvre la n-ième ligne (1 = première), lit ses valeurs, en change certaines puis Ok
 const LINE_FIELDS: Record<string, string> = { description: "txtItineraryDescription", date: "tbItineraryDate", fournisseur: "ddlItinerarySupplier", devise: "ddlSupplierCurrency", ref_fournisseur: "txtSupplierReference", voucher: "txtVoucherComment", categorie: "ddlItineraryInvoiceItemCategory" };
-async function editItineraryLine(id: string, ligne: number, changes: Record<string, string>) {
+async function editItineraryLine(id: string, ligne: number, changes: Record<string, string>, expect?: string) {
   const p = B(id, "1");
   const itin = await page(p);
   const tg = P.postbackTargets(itin, "$cmdItineraryEdit")[ligne - 1];
   if (!tg) throw new Error(`Ligne ${ligne} introuvable dans l'itinéraire du dossier ${id}.`);
   const { d: f } = await post(p, { from: itin, target: tg });
   const it = P.itineraryItem(f);
+  if (expect && !String(it.description ?? "").toLowerCase().includes(expect.toLowerCase())) { await post(p, { from: f, button: ["cmdEICancel", "Cancel"] }).catch(() => {}); throw new Error(`La ligne ${ligne} ouverte est « ${it.description} », pas celle attendue : rien n'a été modifié.`); }
   if (/Misc|Divers/i.test(it.type ?? "") === false && changes.categorie) throw new Error("La catégorie ne se change que sur une ligne « Misc ».");
   const avant: Record<string, string> = { description: it.description ?? "", date: it.date ?? "", fournisseur: it.fournisseur ?? "", devise: it.devise_fournisseur ?? "", ref_fournisseur: it.ref_fournisseur ?? "", voucher: it.voucher ?? "", categorie: it.categorie ?? "" };
   const set: Record<string, string> = {};
@@ -717,7 +720,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
     {
       name: "mars_modifier_ligne", title: "Mars : modifier une ligne d'itinéraire", annotations: WR,
       description: "Modifie une ligne de l'itinéraire d'un devis Mars (statut Option seulement), désignée par son numéro dans mars_dossier (1 = première) : description, date, fournisseur, devise, référence fournisseur, commentaire du voucher, catégorie. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), ligne: int("Numéro de la ligne (1 = première)"), description: str("Nouvelle description"), date: DATE("Nouvelle date"), fournisseur: str("Nouveau fournisseur (nom dans Mars)"), devise: str("Devise fournisseur"), ref_fournisseur: str("Référence fournisseur"), voucher: str("Commentaire du voucher"), categorie: str("Catégorie (lignes Misc)"), confirmer: CONF }, ["reference", "ligne"]),
+      inputSchema: S({ reference: str("Référence du devis Mars"), ligne: int("Numéro de la ligne (1 = première, dans l'ordre de mars_dossier : Mars trie par date)"), description_actuelle: str("Description actuelle de cette ligne (ou un morceau), pour être sûr de modifier la bonne"), description: str("Nouvelle description"), date: DATE("Nouvelle date"), fournisseur: str("Nouveau fournisseur (nom dans Mars)"), devise: str("Devise fournisseur"), ref_fournisseur: str("Référence fournisseur"), voucher: str("Commentaire du voucher"), categorie: str("Catégorie (lignes Misc)"), confirmer: CONF }, ["reference", "ligne", "description_actuelle"]),
       run: async (a) => {
         const id = refOf(a.reference); const ligne = Number(a.ligne);
         const changes: Record<string, string> = {};
@@ -725,7 +728,9 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
         if (!Object.keys(changes).length) throw new Error("Indiquez au moins un champ à changer.");
         const cur = ((await snap(id) as any).itineraire ?? [])[ligne - 1];
         if (!cur) throw new Error(`Ligne ${ligne} introuvable dans le dossier ${id}.`);
-        return write({ tool: "mars_modifier_ligne", booking: id, action: `ligne ${ligne} (${cut(cur.description, 60)}) : ${Object.keys(changes).join(", ")}`, confirmer: a.confirmer === true, apercu: { dossier: id, ligne, actuelle: cur, changements: changes }, run: async () => ({ ligne, ...(await editItineraryLine(id, ligne, changes)), apres: changes }) });
+        const want = need(a.description_actuelle, "la description actuelle de la ligne").toLowerCase();
+        if (!String(cur.description ?? "").toLowerCase().includes(want)) throw new Error(`La ligne ${ligne} est « ${cur.description} », pas « ${a.description_actuelle} » : relisez mars_dossier (Mars trie les lignes par date).`);
+        return write({ tool: "mars_modifier_ligne", booking: id, action: `ligne ${ligne} (${cut(cur.description, 60)}) : ${Object.keys(changes).join(", ")}`, confirmer: a.confirmer === true, apercu: { dossier: id, ligne, actuelle: cur, changements: changes }, run: async () => ({ ligne, ...(await editItineraryLine(id, ligne, changes, cur.description)), apres: changes }) });
       },
     },
     {
@@ -754,7 +759,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
           mars_ajouter_prix: [`supprimer la ligne de prix « ${args.description} » du dossier ${id}`, () => deletePriceLine(id, args.description)],
           mars_ajouter_note: [`supprimer la note ajoutée au dossier ${id}`, () => deleteNote(id, args.note ?? "")],
           mars_modifier_dossier: [`remettre ${res.champ} à « ${res.avant} » sur le dossier ${id}`, async () => { await setAdminField(id, res.champ, res.avant); }],
-          mars_modifier_ligne: [`remettre la ligne ${res.ligne} du dossier ${id} comme avant (${Object.entries(res.avant ?? {}).map(([k, v]) => `${k} : ${v || "vide"}`).join(", ")})`, async () => { await editItineraryLine(id, res.ligne, res.avant ?? {}); }],
+          mars_modifier_ligne: [`remettre la ligne ${res.ligne} du dossier ${id} comme avant (${Object.entries(res.avant ?? {}).map(([k, v]) => `${k} : ${v || "vide"}`).join(", ")})`, async () => { await editItineraryLine(id, res.ligne, res.avant ?? {}, res.apres?.description); }],
         };
         const plan = plans[e.tool];
         if (!plan || !id) throw new Error(`L'action « ${e.tool} » ne se défait pas automatiquement${e.tool === "mars_annuler_dossier" ? " (Mars n'a pas de bouton pour rétablir un dossier annulé : à voir avec Mach Associates)" : ""}.`);
