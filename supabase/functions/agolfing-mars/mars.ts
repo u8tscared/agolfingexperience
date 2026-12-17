@@ -18,7 +18,7 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) as string | unde
 const BASE = () => (env("MARS_BASE") ?? "https://clientprod3.mars-on-the-net.com/age").replace(/\/+$/, "");
 const doc = (html: string) => (parseHTML(html) as any).document;
 // Garde-fou : seuls ces écrans peuvent recevoir un envoi de formulaire, et jamais avec un bouton d'enregistrement.
-const POST_OK = [/\/Mars3\/Account\/Logon\.aspx$/, /\/Mars3\/BookingSearch\.aspx$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=8&DocumentBar=3$/, /\/Mars3\/Reports\/Report\.aspx\?ReportName=[\w-]+$/, /\/Mars3\/Booking\.aspx\?BookingID=\d+&ProductTab=1$/];
+const POST_OK = [/\/Mars3\/Account\/Logon\.aspx$/, /\/Mars3\/BookingSearch\.aspx$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Reports\/Report\.aspx\?ReportName=[\w-]+$/, /\/Mars3\/Booking\.aspx\?BookingID=\d+&ProductTab=1$/];
 const FORBIDDEN = /(Save|Delete|Ok$|Apply|Update|Insert|cmdOk|cmdApply|Confirm|Invoice|Payment|Refund|Email|Send|CloseBooking|Duplicate|New)/i;
 
 // ---------- alerte « Mars a changé » ----------
@@ -250,11 +250,12 @@ async function verifyScreens(ref?: string) {
 // ---------- écriture (verrouillée tant que le secret MARS_WRITE ≠ "on") ----------
 // Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
 // Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
-const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=(1|5))?$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/, /\/Mars3\/Forms\/Inputbox\.aspx\?Type=TransferBooking&BookingID=[1-9]\d*$/];
+const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=(1|5))?$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=8&DocumentBar=3$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/, /\/Mars3\/Forms\/Inputbox\.aspx\?Type=TransferBooking&BookingID=[1-9]\d*$/];
 const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel|lbMarkDone|Edit|lbGenerate)$/;
 const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord|cmdSaveStatus)$/;
 const W_ARGS = /^(|CancelBooking)$/;
 class Locked extends Error {}
+const OFF = "\u0000off"; // case à cocher décochée (absente du formulaire envoyé)
 async function post(path: string, opt: { from?: any; set?: Record<string, string>; all?: string[]; target?: string; arg?: string; button?: [string, string] }) {
   if (!W_PATHS.some((re) => re.test(path))) throw new Error(`Écriture refusée : écran non autorisé (${path}).`);
   const target = opt.target ?? "", arg = opt.arg ?? "";
@@ -268,7 +269,7 @@ async function post(path: string, opt: { from?: any; set?: Record<string, string
     const f = new URLSearchParams(P.formState(d0));
     const names = P.names(d0);
     const nm = (k: string) => { const n = names.find((x: string) => x.endsWith("$" + k) || x === k); if (!n) throw new MarsChanged(path.split("?")[0].split("/").pop() ?? path, `champ « ${k} » absent`); return n; };
-    for (const [k, v] of Object.entries(opt.set ?? {})) f.set(nm(k), v);
+    for (const [k, v] of Object.entries(opt.set ?? {})) { if (v === OFF) f.delete(nm(k)); else f.set(nm(k), v); }
     for (const k of opt.all ?? []) { const n = nm(k); f.delete(n); for (const o of P.selectOptions(d0, k)) f.append(n, o.value); }
     f.set("__EVENTTARGET", target); f.set("__EVENTARGUMENT", arg);
     if (opt.button) f.set(nm(opt.button[0]), opt.button[1]);
@@ -344,14 +345,38 @@ async function setLeadBooker(id: string, c: { nom: string; prenom?: string; civi
   await post(path, { from: saved, button: ["cmdUseRecord", "Use Customer"] });
   return { client: `${c.prenom ?? ""} ${c.nom.toUpperCase()}`.trim(), fiche: "créée" };
 }
-async function addItineraryLine(id: string, l: { description: string; date: string; categorie?: string; fournisseur?: string; devise?: string; ref_fournisseur?: string; voucher?: string; cout_fournisseur?: number; prix?: number; libelle_cout?: string }) {
+// Types de ligne Mars (liste « New » de l'itinéraire). Leurs vrais dossiers utilisent surtout « horaires » (vols, transferts) et « divers » (hôtel, golf)
+const LINE_TYPES: Record<string, string> = { divers: "6", misc: "6", horaires: "7", vol: "1", voiture: "2", ferry: "3", hotel: "4", "hôtel": "4", train: "5" };
+type Etape = { date?: string; description?: string; heure_debut?: string; date_fin?: string; heure_fin?: string };
+async function addItineraryLine(id: string, l: { description: string; date: string; type?: string; date_fin?: string; heure_debut?: string; heure_fin?: string; retour?: Etape; hotel?: string; ref_billet?: string; commissionnable?: boolean; imprimer_voucher?: boolean; categorie?: string; fournisseur?: string; devise?: string; ref_fournisseur?: string; voucher?: string; cout_fournisseur?: number; prix?: number; libelle_cout?: string }) {
   const p = B(id, "1");
   const itin = await page(p);
   const nt = P.postbackTargets(itin, "$cmdNewItinerary2")[0] ?? P.nameEnding(itin, "cmdNewItinerary2");
   if (!nt) throw new MarsChanged("onglet Itinerary", "bouton New");
   const { d: f1 } = await post(p, { from: itin, target: nt });
-  const { d: f2 } = await post(p, { from: f1, set: { ddlItineraryType: "6" }, target: P.nameEnding(f1, "ddlItineraryType") });
-  const set: Record<string, string> = { txtItineraryDescription: l.description, tbItineraryDate: P.frDate(l.date) };
+  const ty = LINE_TYPES[(l.type ?? "divers").toLowerCase()];
+  if (!ty) throw new Error(`Type de ligne « ${l.type} » inconnu : ${Object.keys(LINE_TYPES).join(", ")}.`);
+  const { d: f2 } = await post(p, { from: f1, set: { ddlItineraryType: ty }, target: P.nameEnding(f1, "ddlItineraryType") });
+  if (!P.nameEnding(f2, "ddlItinerarySupplier")) throw new MarsChanged("ligne d'itinéraire", `formulaire du type ${l.type}`);
+  const has = (n: string) => !!P.nameEnding(f2, n);
+  const set: Record<string, string> = {};
+  if (has("txtItineraryDescription")) set.txtItineraryDescription = l.description;
+  if (has("tbItineraryDate")) set.tbItineraryDate = P.frDate(l.date);
+  if (has("tbItineraryDepartureDate") && l.date_fin) set.tbItineraryDepartureDate = P.frDate(l.date_fin);
+  if (has("tbMarsHotelLinkage")) set.tbMarsHotelLinkage = l.hotel ?? l.description;
+  // étapes horaires (aller / retour) des lignes vol, voiture, ferry, train et « divers + horaires »
+  const etapes: [string, Etape | undefined][] = [["IR1", { date: l.date, description: l.description, heure_debut: l.heure_debut, date_fin: l.date_fin, heure_fin: l.heure_fin }], ["IR2", l.retour]];
+  for (const [k, e] of etapes) {
+    if (!e || !has(`tb${k}SDate`)) continue;
+    if (e.date) set[`tb${k}SDate`] = P.frDate(e.date);
+    if (e.description && has(`txt${k}Desc`)) set[`txt${k}Desc`] = e.description;
+    if (e.heure_debut) set[`tb${k}STime`] = e.heure_debut;
+    if (has(`tb${k}EDate`) && (e.date_fin || e.heure_fin)) set[`tb${k}EDate`] = P.frDate(e.date_fin ?? e.date ?? l.date);
+    if (e.heure_fin && has(`tb${k}ETime`)) set[`tb${k}ETime`] = e.heure_fin;
+  }
+  if (l.ref_billet) set.txtItineraryeTicketReference = l.ref_billet;
+  if (l.commissionnable !== undefined) set.cbIsCommissionable = l.commissionnable ? "on" : OFF;
+  if (l.imprimer_voucher !== undefined) set.cbPrintVoucher = l.imprimer_voucher ? "on" : OFF;
   if (l.categorie) set.ddlItineraryInvoiceItemCategory = pick(f2, "ddlItineraryInvoiceItemCategory", CATS[l.categorie.toLowerCase()] ?? l.categorie, "Catégorie").value;
   if (l.fournisseur) set.ddlItinerarySupplier = pick(f2, "ddlItinerarySupplier", l.fournisseur, "Fournisseur").value;
   if (l.devise) set.ddlSupplierCurrency = pick(f2, "ddlSupplierCurrency", ({ EUR: "Euro", GBP: "Sterling" } as any)[l.devise.toUpperCase()] ?? l.devise, "Devise").value;
@@ -371,7 +396,7 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
     form = g2;
   }
   const { d: f3 } = await post(p, { from: form, set, all: ["lbItineraryCustomers"], button: ["cmdOK", "Ok"] });
-  if (P.nameEnding(f3, "txtItineraryDescription")) {
+  if (P.nameEnding(f3, "cmdEICancel")) {
     const errs = marsErrors(f3);
     await post(p, { from: f3, button: ["cmdEICancel", "Cancel"] }).catch(() => {});
     throw new Error(`Mars n'a pas enregistré la ligne${errs.length ? " : " + errs.join(" ; ") : " (formulaire resté ouvert)"}.`);
@@ -435,7 +460,7 @@ async function setAdminField(id: string, champ: string, valeur: string) {
   return o.text;
 }
 // Ligne d'itinéraire : ouvre la n-ième ligne (1 = première), lit ses valeurs, en change certaines puis Ok
-const LINE_FIELDS: Record<string, string> = { description: "txtItineraryDescription", date: "tbItineraryDate", fournisseur: "ddlItinerarySupplier", devise: "ddlSupplierCurrency", ref_fournisseur: "txtSupplierReference", voucher: "txtVoucherComment", categorie: "ddlItineraryInvoiceItemCategory" };
+const LINE_FIELDS: Record<string, string> = { description: "txtItineraryDescription", date: "tbItineraryDate", fournisseur: "ddlItinerarySupplier", devise: "ddlSupplierCurrency", ref_fournisseur: "txtSupplierReference", voucher: "txtVoucherComment", categorie: "ddlItineraryInvoiceItemCategory", date_fin: "tbItineraryDepartureDate", heure_debut: "tbIR1STime", heure_fin: "tbIR1ETime", date_depart: "tbIR1SDate", date_arrivee: "tbIR1EDate", retour_date: "tbIR2SDate", retour_description: "txtIR2Desc", retour_heure_debut: "tbIR2STime", retour_heure_fin: "tbIR2ETime", ref_billet: "txtItineraryeTicketReference", hotel: "tbMarsHotelLinkage" };
 async function editItineraryLine(id: string, ligne: number, changes: Record<string, string>, expect?: string) {
   const p = B(id, "1");
   const itin = await page(p);
@@ -446,16 +471,19 @@ async function editItineraryLine(id: string, ligne: number, changes: Record<stri
   if (expect && !String(it.description ?? "").toLowerCase().includes(expect.toLowerCase())) { await post(p, { from: f, button: ["cmdEICancel", "Cancel"] }).catch(() => {}); throw new Error(`La ligne ${ligne} ouverte est « ${it.description} », pas celle attendue : rien n'a été modifié.`); }
   if (/Misc|Divers/i.test(it.type ?? "") === false && changes.categorie) throw new Error("La catégorie ne se change que sur une ligne « Misc ».");
   const avant: Record<string, string> = { description: it.description ?? "", date: it.date ?? "", fournisseur: it.fournisseur ?? "", devise: it.devise_fournisseur ?? "", ref_fournisseur: it.ref_fournisseur ?? "", voucher: it.voucher ?? "", categorie: it.categorie ?? "" };
+  const cur = (suf: string) => { const e: any = [...f.querySelectorAll("input,textarea")].find((x: any) => (x.getAttribute("name") ?? "").endsWith("$" + suf)); return e ? (e.tagName === "TEXTAREA" ? e.textContent : e.getAttribute("value")) ?? "" : ""; };
+  for (const k of Object.keys(changes)) if (!(k in avant) && LINE_FIELDS[k]) avant[k] = cur(LINE_FIELDS[k]);
   const set: Record<string, string> = {};
   for (const [k, v] of Object.entries(changes)) {
     const suf = LINE_FIELDS[k]; if (!suf) throw new Error(`Champ « ${k} » non modifiable : ${Object.keys(LINE_FIELDS).join(", ")}.`);
     if (!P.nameEnding(f, suf)) throw new MarsChanged("ligne d'itinéraire", `champ ${suf}`);
     if (k === "date") set[suf] = P.frDate(isoIn(v, "date"));
+    else if (/^tb.*Date$/.test(suf)) set[suf] = /^\d{4}-\d{2}-\d{2}$/.test(v) ? P.frDate(v) : v;
     else if (suf.startsWith("ddl")) set[suf] = pick(f, suf, k === "devise" ? (({ EUR: "Euro", GBP: "Sterling" } as any)[v.toUpperCase()] ?? v) : k === "categorie" ? (CATS[v.toLowerCase()] ?? v) : v, k).value;
     else set[suf] = v;
   }
   const { d: f2 } = await post(p, { from: f, set, button: ["cmdOK", "Ok"] });
-  if (P.nameEnding(f2, "txtItineraryDescription")) {
+  if (P.nameEnding(f2, "cmdEICancel")) {
     const errs = marsErrors(f2);
     await post(p, { from: f2, button: ["cmdEICancel", "Cancel"] }).catch(() => {});
     throw new Error(`Mars n'a pas enregistré la modification${errs.length ? " : " + errs.join(" ; ") : ""}.`);
@@ -803,11 +831,13 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
     },
     {
       name: "mars_ajouter_ligne", title: "Mars : ajouter une ligne d'itinéraire", annotations: WR,
-      description: "Ajoute une ligne à l'itinéraire d'un devis Mars (dans un dossier confirmé, double confirmation) : golf, hôtel, vol, transfert ou divers, avec date, description, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur, commentaire du voucher et coût fournisseur (pour la marge). Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
-      inputSchema: S({ reference: str("Référence du devis Mars"), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), cout_fournisseur: { type: "number", description: "Coût fournisseur total de la ligne, dans la devise du fournisseur (donne la marge dans Mars)" }, prix: { type: "number", description: "Prix de vente de la ligne (0 par défaut : en tarification manuelle, le prix est sur les lignes de prix)" }, libelle_cout: str("Libellé de la ligne de coût (sinon la description)"), confirmer: CONF, confirmation: CONF2 }, ["reference", "description", "date"]),
+      description: "Ajoute une ligne à l'itinéraire d'un dossier Mars (dans un dossier confirmé, double confirmation), de n'importe quel type Mars : divers (golf, hôtel comme dans leurs dossiers), horaires (vols et transferts avec heure de début et de fin, comme dans leurs dossiers), vol, voiture, ferry, train, hôtel (avec date d'arrivée et de départ). Avec date, description, horaires et étape retour, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur, commentaire du voucher et coût fournisseur (pour la marge). Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
+      inputSchema: S({ reference: str("Référence du devis Mars"), type: str("Type de ligne Mars (divers par défaut)", { enum: ["divers", "horaires", "vol", "voiture", "ferry", "train", "hotel"] }), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), heure_debut: str("Heure de début HH:MM (horaires, vol, voiture…)"), heure_fin: str("Heure de fin HH:MM"), date_fin: str("Date de fin AAAA-MM-JJ (départ de l'hôtel, arrivée d'un vol de nuit…)"), retour: { type: "object", description: "Étape retour d'un vol, d'une location de voiture ou d'une ligne à horaires", properties: { date: str("AAAA-MM-JJ"), description: str("ex. « Faro - Lyon »"), heure_debut: str("HH:MM"), date_fin: str("AAAA-MM-JJ"), heure_fin: str("HH:MM") } }, hotel: str("Nom de l'hôtel (type hotel)"), ref_billet: str("Référence du billet électronique"), commissionnable: { type: "boolean", description: "Ligne commissionnable" }, imprimer_voucher: { type: "boolean", description: "Imprimer un voucher pour cette ligne" }, description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), cout_fournisseur: { type: "number", description: "Coût fournisseur total de la ligne, dans la devise du fournisseur (donne la marge dans Mars)" }, prix: { type: "number", description: "Prix de vente de la ligne (0 par défaut : en tarification manuelle, le prix est sur les lignes de prix)" }, libelle_cout: str("Libellé de la ligne de coût (sinon la description)"), confirmer: CONF, confirmation: CONF2 }, ["reference", "description", "date"]),
       run: async (a) => {
         const id = refOf(a.reference);
-        const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher, cout_fournisseur: a.cout_fournisseur === undefined ? undefined : Number(a.cout_fournisseur), prix: a.prix === undefined ? undefined : Number(a.prix), libelle_cout: a.libelle_cout };
+        const opt = (v: any, w: string) => (v ? isoIn(v, w) : undefined);
+        const r = a.retour && typeof a.retour === "object" ? { ...a.retour, date: opt(a.retour.date, "date du retour"), date_fin: opt(a.retour.date_fin, "date de fin du retour") } : undefined;
+        const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), type: a.type, heure_debut: a.heure_debut, heure_fin: a.heure_fin, date_fin: opt(a.date_fin, "date de fin"), retour: r, hotel: a.hotel, ref_billet: a.ref_billet, commissionnable: a.commissionnable, imprimer_voucher: a.imprimer_voucher, categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher, cout_fournisseur: a.cout_fournisseur === undefined ? undefined : Number(a.cout_fournisseur), prix: a.prix === undefined ? undefined : Number(a.prix), libelle_cout: a.libelle_cout };
         return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, ...l }, run: async () => { const notes = await addItineraryLine(id, l); return { ligne: l.description, ...(notes.length ? { remarques: notes } : {}) }; } });
       },
     },
@@ -844,8 +874,8 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
     },
     {
       name: "mars_modifier_ligne", title: "Mars : modifier une ligne d'itinéraire", annotations: WR,
-      description: "Modifie une ligne de l'itinéraire d'un devis Mars (dans un dossier confirmé, double confirmation), désignée par son numéro dans mars_dossier (1 = première) : description, date, fournisseur, devise, référence fournisseur, commentaire du voucher, catégorie. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), ligne: int("Numéro de la ligne (1 = première, dans l'ordre de mars_dossier : Mars trie par date)"), description_actuelle: str("Description actuelle de cette ligne (ou un morceau), pour être sûr de modifier la bonne"), description: str("Nouvelle description"), date: DATE("Nouvelle date"), fournisseur: str("Nouveau fournisseur (nom dans Mars)"), devise: str("Devise fournisseur"), ref_fournisseur: str("Référence fournisseur"), voucher: str("Commentaire du voucher"), categorie: str("Catégorie (lignes Misc)"), confirmer: CONF, confirmation: CONF2 }, ["reference", "ligne", "description_actuelle"]),
+      description: "Modifie une ligne de l'itinéraire d'un devis Mars (dans un dossier confirmé, double confirmation), désignée par son numéro dans mars_dossier (1 = première) : description, date, horaires (début, fin, étape retour), dates d'hôtel, fournisseur, devise, références, commentaire du voucher, catégorie. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), ligne: int("Numéro de la ligne (1 = première, dans l'ordre de mars_dossier : Mars trie par date)"), description_actuelle: str("Description actuelle de cette ligne (ou un morceau), pour être sûr de modifier la bonne"), description: str("Nouvelle description"), date: DATE("Nouvelle date"), fournisseur: str("Nouveau fournisseur (nom dans Mars)"), devise: str("Devise fournisseur"), ref_fournisseur: str("Référence fournisseur"), voucher: str("Commentaire du voucher"), categorie: str("Catégorie (lignes Misc)"), date_fin: str("Date de départ de l'hôtel (ligne hôtel), AAAA-MM-JJ"), hotel: str("Hôtel (ligne hôtel)"), date_depart: str("Date de début de l'étape (lignes à horaires), AAAA-MM-JJ"), heure_debut: str("Heure de début, HH:MM (vol, transfert…)"), date_arrivee: str("Date de fin de l'étape, AAAA-MM-JJ"), heure_fin: str("Heure de fin, HH:MM"), retour_date: str("Date de l'étape retour, AAAA-MM-JJ"), retour_description: str("Description de l'étape retour"), retour_heure_debut: str("Heure de début du retour"), retour_heure_fin: str("Heure de fin du retour"), ref_billet: str("Référence du billet électronique"), confirmer: CONF, confirmation: CONF2 }, ["reference", "ligne", "description_actuelle"]),
       run: async (a) => {
         const id = refOf(a.reference); const ligne = Number(a.ligne);
         const changes: Record<string, string> = {};
