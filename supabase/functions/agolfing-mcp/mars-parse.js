@@ -161,11 +161,13 @@ export function prices(doc) {
 export function itineraryItem(doc) {
   const f = fieldsById(doc, { prefix: "Itinerary", skipEmpty: true });
   const g = gridById(doc, "dgPrices");
-  const rooms = gridById(doc, "dgRooms");
+  // la grille des chambres n'a pas de ligne d'en-tête : on prend la 1re cellule de chaque ligne
+  const rt = [...doc.querySelectorAll("table[id]")].find((t) => /dgRooms$/.test(t.getAttribute("id")));
+  const rooms = rt ? rowsOf(rt).map((tr) => clean(cellsOf(tr)[0]?.textContent)).filter((x) => x && !/^Add Room/i.test(x)) : [];
   return {
     type: f.ddlItineraryType, description: f.txtItineraryDescription ?? f.tbItineraryDescription, hotel: f.tbMarsHotelLinkage, date: isoDate(f.tbItineraryDate), depart: isoDate(f.tbItineraryDepartureDate),
     categorie: f.ddlItineraryInvoiceItemCategory, fournisseur: f.ddlItinerarySupplier, devise_fournisseur: f.ddlSupplierCurrency, ref_fournisseur: f.txtSupplierReference,
-    chambres: rooms?.rows.map((r) => Object.values(r)[0]).filter((x) => x && !/^Add Room/.test(x)),
+    chambres: rooms,
     lignes_de_prix: g?.rows.filter((r) => r.Description).map((r) => ({ description: r.Description, cout_fournisseur: num(r["Supplier Cost"]), cout: num(r.Cost), prix: num(r.Price) })),
     voucher: f.txtVoucherComment, champs: f,
   };
