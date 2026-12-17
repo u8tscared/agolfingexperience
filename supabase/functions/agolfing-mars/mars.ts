@@ -1,8 +1,8 @@
-// Connecteur Claude ↔ Mars (logiciel de réservation de l'agence, Mach Associates) — LECTURE SEULE.
+// Connecteur Claude ↔ Mars (logiciel de réservation de l'agence, Mach Associates).
 // Le robot se connecte à Mars comme un navigateur (identifiant + mot de passe en secrets Supabase
 // MARS_USER / MARS_PASSWORD), garde la session, lit les pages et rejoue les recherches et les rapports.
-// Aucun outil n'enregistre quoi que ce soit dans Mars : on n'envoie que des recherches, des rapports
-// et l'ouverture de lignes pour les lire (jamais « Ok », « Apply », « Save » ni « Delete »).
+// Lecture : submit() n'envoie que des recherches, des rapports et l'ouverture de lignes (jamais Ok / Save / Delete).
+// Écriture : post(), chemin séparé, verrouillé tant que MARS_WRITE ≠ "on", journalisé avec photo avant / après.
 import { parseHTML } from "npm:linkedom@0.18.5";
 import * as P from "./mars-parse.js";
 
@@ -74,6 +74,7 @@ async function login() {
 }
 // Page lue (GET), avec reconnexion automatique si la session a expiré
 async function page(path: string) {
+  if (/BookingID=0(\D|$)/.test(path)) throw new Error("Lecture refusée : BookingID=0 créerait un dossier dans Mars.");
   return serial(async () => {
     if (!loggedIn) await login();
     let r = await http(BASE() + path), d = doc(r.html);
@@ -84,6 +85,7 @@ async function page(path: string) {
 // Rejoue un écran : on part de `from` (document déjà lu) ou on le relit, on règle les champs (par fin de nom),
 // puis on envoie avec un bouton de recherche ou un __EVENTTARGET autorisé.
 async function submit(path: string, opt: { from?: any; set?: Record<string, string>; button?: [string, string]; target?: string }) {
+  if (/BookingID=0(\D|$)/.test(path)) throw new Error("Refusé : BookingID=0 créerait un dossier.");
   if (!POST_OK.some((re) => re.test(path))) throw new Error("Envoi refusé : écran non autorisé en lecture seule.");
   const target = opt.target ?? "";
   if (target && FORBIDDEN.test(target.split("$").pop() ?? "") && !/cmdItineraryEdit$/.test(target)) throw new Error(`Action refusée en lecture seule : ${target}`);
@@ -245,6 +247,171 @@ async function verifyScreens(ref?: string) {
   return { dossier_teste: id, ok: res.every((x) => x.ok), ecrans: res };
 }
 
+// ---------- écriture (verrouillée tant que le secret MARS_WRITE ≠ "on") ----------
+// Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
+// Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
+const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(1|7)(&InfoTab=5)?$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/];
+const W_TARGETS = /\$(cmdNewItinerary2|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect)$/;
+const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord)$/;
+const W_ARGS = /^(|CancelBooking)$/;
+class Locked extends Error {}
+async function post(path: string, opt: { from?: any; set?: Record<string, string>; all?: string[]; target?: string; arg?: string; button?: [string, string] }) {
+  if (!W_PATHS.some((re) => re.test(path))) throw new Error(`Écriture refusée : écran non autorisé (${path}).`);
+  const target = opt.target ?? "", arg = opt.arg ?? "";
+  if (target && !(W_TARGETS.test(target) || (/\$lnkPostBack$/.test(target) && arg === "CancelBooking"))) throw new Error(`Écriture refusée : action non autorisée (${target}).`);
+  if (!W_ARGS.test(arg)) throw new Error(`Écriture refusée : argument non autorisé (${arg}).`);
+  if (opt.button && !W_BUTTONS.test(opt.button[0])) throw new Error(`Écriture refusée : bouton non autorisé (${opt.button[0]}).`);
+  return serial(async () => {
+    if (!loggedIn) await login();
+    let d0 = opt.from;
+    if (!d0) { const r0 = await http(BASE() + path); d0 = doc(r0.html); if (isLogon(r0.url, d0)) { await login(); d0 = doc((await http(BASE() + path)).html); } }
+    const f = new URLSearchParams(P.formState(d0));
+    const names = P.names(d0);
+    const nm = (k: string) => { const n = names.find((x: string) => x.endsWith("$" + k) || x === k); if (!n) throw new MarsChanged(path.split("?")[0].split("/").pop() ?? path, `champ « ${k} » absent`); return n; };
+    for (const [k, v] of Object.entries(opt.set ?? {})) f.set(nm(k), v);
+    for (const k of opt.all ?? []) { const n = nm(k); f.delete(n); for (const o of P.selectOptions(d0, k)) f.append(n, o.value); }
+    f.set("__EVENTTARGET", target); f.set("__EVENTARGUMENT", arg);
+    if (opt.button) f.set(nm(opt.button[0]), opt.button[1]);
+    const r = await http(BASE() + path, f.toString());
+    const d = doc(r.html);
+    if (isLogon(r.url, d)) { loggedIn = false; throw new Error("Session Mars expirée pendant l'écriture : vérifiez le dossier avec mars_dossier avant de relancer."); }
+    return { d, url: r.url };
+  });
+}
+// Lien __doPostBack d'une ligne de grille dont le texte contient `match`
+function rowTarget(d: any, gridSuffix: string, match: string, suffix: string) {
+  const t = [...d.querySelectorAll("table[id]")].find((x: any) => x.getAttribute("id").endsWith(gridSuffix));
+  if (!t) return null;
+  const want = P.clean(match).toLowerCase();
+  const rows = P.rowsOf(t).filter((r: any) => P.clean(r.textContent).toLowerCase().includes(want));
+  for (const r of rows.reverse()) { const tg = P.postbackTargets(r, suffix)[0]; if (tg) return tg; }
+  return null;
+}
+// Message de validation de Mars resté à l'écran (champ obligatoire, date invalide…)
+const marsErrors = (d: any) => [...d.querySelectorAll("span[id], div.validation-summary-errors, .error, .ErrorText")].map((e: any) => P.clean(e.textContent)).filter((x: string) => x && /(required|invalid|must|error|please|obligatoire)/i.test(x) && x.length < 300).slice(0, 5);
+const pick = (d: any, suffix: string, want: string, what: string) => {
+  const opts = P.selectOptions(d, suffix).filter((o: any) => o.value !== "" && o.value !== "-1");
+  const w = want.toLowerCase().trim();
+  const exact = opts.filter((o: any) => o.text.toLowerCase() === w);
+  const m = exact.length ? exact : opts.filter((o: any) => o.text.toLowerCase().includes(w));
+  if (m.length === 1) return m[0];
+  if (!m.length) throw new Error(`${what} « ${want} » introuvable dans Mars.`);
+  throw new Error(`${what} « ${want} » ambigu : ${m.slice(0, 12).map((o: any) => o.text).join(" ; ")}${m.length > 12 ? "…" : ""}. Précisez.`);
+};
+const CATS: Record<string, string> = { golf: "Golf", "hôtel": "Hotel", hotel: "Hotel", vol: "Flight", transfert: "Transfer", voiture: "Car", divers: "Misc" };
+async function statusOf(id: string) {
+  const admin = await page(B(id, "0"));
+  if (!P.labelled(admin, "Booking Ref:")) throw new Error(`Dossier Mars ${id} introuvable.`);
+  const ti = P.fieldsById(admin, { prefix: "lblTourInfo" });
+  return { statut: P.labelled(admin, "Status:") ?? "", circuit: ti.lblTourInfoTourCode ?? "" };
+}
+// N'écrit que dans un devis (statut Option) : jamais dans un dossier confirmé, soldé ou annulé
+async function assertQuote(id: string) {
+  const s = await statusOf(id);
+  if (!/^Option/i.test(s.statut)) throw new Error(`Dossier ${id} au statut « ${s.statut} » : Claude n'écrit que dans les devis (statut Option).`);
+  return s;
+}
+const snap = async (id: string) => { try { const o = await bookingFull(id, false); delete o.lien; return o; } catch (e) { return { erreur: (e as Error).message }; } };
+
+async function createBooking(societe: "FR" | "UK") {
+  const tour = societe === "UK" ? "145" : "144"; // 144 = FR-Quoting, 145 = UK-Quoting
+  return serial(async () => {
+    if (!loggedIn) await login();
+    // ATTENTION : ce simple appel crée le dossier dans Mars (Option, expiration J+2)
+    const r = await http(`${BASE()}/Mars3/Booking.aspx?BookingID=0&TourID=${tour}`);
+    const d = doc(r.html);
+    if (isLogon(r.url, d)) { loggedIn = false; throw new Error("Session Mars expirée : rien n'a été créé, relancez."); }
+    const id = (/BookingID=([1-9]\d*)/.exec(r.url) ?? [])[1] ?? (P.labelled(d, "Booking Ref:") ?? "").replace(/\D/g, "");
+    if (!id) throw new MarsChanged("création de dossier", "numéro du nouveau dossier");
+    return id;
+  });
+}
+async function setLeadBooker(id: string, c: { nom: string; prenom?: string; civilite?: string; fiche_existante?: string }) {
+  const path = `/Mars3/Forms/CASSearch.aspx?Type=LeadBooker&BookingID=${id}`;
+  const { d: res } = await post(path, { set: { txtName: c.nom, ddlDBase: "0" }, button: ["cmdSearch", "Search"] });
+  if (c.fiche_existante) {
+    const tg = rowTarget(res, "dgList", c.fiche_existante, "$lnkSelect");
+    if (!tg) throw new Error(`Fiche client « ${c.fiche_existante} » introuvable dans la base CAS (cherchez-la avec mars_clients).`);
+    await post(path, { from: res, target: tg });
+    return { client: c.fiche_existante, fiche: "existante" };
+  }
+  const nt = P.postbackTargets(res, "$lnkNewCustomerRecord")[0];
+  if (!nt) throw new MarsChanged("client principal", "lien New");
+  const { d: form } = await post(path, { from: res, target: nt });
+  const set: Record<string, string> = { txtLastName: c.nom.toUpperCase(), txtFirstName: c.prenom ?? "", txtTitle: c.civilite ?? "", ddlType: "A" };
+  const { d: saved } = await post(path, { from: form, set, button: ["cmdSaveRecord", "Save"] });
+  const errs = marsErrors(saved); if (errs.length) throw new Error(`Mars a refusé la fiche client : ${errs.join(" ; ")}`);
+  await post(path, { from: saved, button: ["cmdUseRecord", "Use Customer"] });
+  return { client: `${c.prenom ?? ""} ${c.nom.toUpperCase()}`.trim(), fiche: "créée" };
+}
+async function addItineraryLine(id: string, l: { description: string; date: string; categorie?: string; fournisseur?: string; devise?: string; ref_fournisseur?: string; voucher?: string }) {
+  const p = B(id, "1");
+  const itin = await page(p);
+  const nt = P.postbackTargets(itin, "$cmdNewItinerary2")[0] ?? P.nameEnding(itin, "cmdNewItinerary2");
+  if (!nt) throw new MarsChanged("onglet Itinerary", "bouton New");
+  const { d: f1 } = await post(p, { from: itin, target: nt });
+  const { d: f2 } = await post(p, { from: f1, set: { ddlItineraryType: "6" }, target: P.nameEnding(f1, "ddlItineraryType") });
+  const set: Record<string, string> = { txtItineraryDescription: l.description, tbItineraryDate: P.frDate(l.date) };
+  if (l.categorie) set.ddlItineraryInvoiceItemCategory = pick(f2, "ddlItineraryInvoiceItemCategory", CATS[l.categorie.toLowerCase()] ?? l.categorie, "Catégorie").value;
+  if (l.fournisseur) set.ddlItinerarySupplier = pick(f2, "ddlItinerarySupplier", l.fournisseur, "Fournisseur").value;
+  if (l.devise) set.ddlSupplierCurrency = pick(f2, "ddlSupplierCurrency", ({ EUR: "Euro", GBP: "Sterling" } as any)[l.devise.toUpperCase()] ?? l.devise, "Devise").value;
+  if (l.ref_fournisseur) set.txtSupplierReference = l.ref_fournisseur;
+  if (l.voucher) set.txtVoucherComment = l.voucher;
+  const { d: f3 } = await post(p, { from: f2, set, all: ["lbItineraryCustomers"], button: ["cmdOK", "Ok"] });
+  if (P.nameEnding(f3, "txtItineraryDescription")) {
+    const errs = marsErrors(f3);
+    await post(p, { from: f3, button: ["cmdEICancel", "Cancel"] }).catch(() => {});
+    throw new Error(`Mars n'a pas enregistré la ligne${errs.length ? " : " + errs.join(" ; ") : " (formulaire resté ouvert)"}.`);
+  }
+}
+async function deleteItineraryLine(id: string, description: string) {
+  const p = B(id, "1");
+  const itin = await page(p);
+  const tg = rowTarget(itin, "dgItinerary", description, "$cmdItineraryDelete");
+  if (!tg) throw new Error(`Ligne « ${cut(description, 60)} » introuvable ou non supprimable (par exemple déjà sur une facture fournisseur).`);
+  await post(p, { from: itin, target: tg });
+}
+async function addPriceLine(id: string, l: { description: string; quantite: number; montant: number }) {
+  const p = B(id, "7");
+  const pr = await page(p);
+  const at = P.postbackTargets(pr, "$lnkAddManualPrice").pop();
+  if (!at) throw new MarsChanged("onglet Pricing", "lien Add Manual Price");
+  const { d: f1 } = await post(p, { from: pr, target: at });
+  const st = P.postbackTargets(f1, "$cmdSavePrice")[0];
+  if (!st || !P.nameEnding(f1, "txtPriceDescription")) throw new MarsChanged("onglet Pricing", "ligne de prix à saisir");
+  const { d: f2 } = await post(p, { from: f1, set: { txtPriceDescription: l.description, ddlSuppTypes: "1", txtPriceQuantity: String(l.quantite), txtPriceAmount: String(l.montant) }, target: st });
+  if (P.nameEnding(f2, "txtPriceDescription")) { const errs = marsErrors(f2); throw new Error(`Mars n'a pas enregistré le prix${errs.length ? " : " + errs.join(" ; ") : ""}.`); }
+}
+async function deletePriceLine(id: string, description: string) {
+  const p = B(id, "7");
+  const pr = await page(p);
+  const tg = rowTarget(pr, "dgPricing", description, "$cmdDeletePrice");
+  if (!tg) throw new Error(`Ligne de prix « ${cut(description, 60)} » introuvable.`);
+  await post(p, { from: pr, target: tg });
+}
+async function addNote(id: string, texte: string) {
+  const p = B(id, "1&InfoTab=5");
+  const n0 = await page(p);
+  const { d: f1 } = await post(p, { from: n0, set: { ddlNewItem: "100" }, target: P.nameEnding(n0, "ddlNewItem") });
+  const ut = P.postbackTargets(f1, "$lbUpdate")[0];
+  if (!ut || !P.nameEnding(f1, "txtComment")) throw new MarsChanged("onglet Notes", "zone de saisie de la note");
+  await post(p, { from: f1, set: { txtComment: texte }, target: ut });
+}
+async function deleteNote(id: string, texte: string) {
+  const p = B(id, "1&InfoTab=5");
+  const n0 = await page(p);
+  const tg = rowTarget(n0, "gvNotes", texte.slice(0, 60), "$lbDelete");
+  if (!tg) throw new Error("Cette note ne peut pas être supprimée par le connecteur : à retirer à la main dans Mars (onglet Notes).");
+  await post(p, { from: n0, target: tg });
+}
+async function cancelBooking(id: string) {
+  const p = B(id, "1");
+  const d0 = await page(p);
+  await post(p, { from: d0, target: P.nameEnding(d0, "lnkPostBack") ?? "ctl00$ContentPlaceHolder1$lnkPostBack", arg: "CancelBooking" });
+  const s = await statusOf(id);
+  if (!/Cancel/i.test(s.statut)) throw new Error(`Le dossier ${id} n'est pas passé à Cancelled (statut « ${s.statut} »).`);
+}
+
 export function makeMars(ctx: { journal: Journal; who: () => string; writeEnabled: () => boolean }) {
   const tools: Tool[] = [
     {
@@ -379,6 +546,119 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       run: async (a) => ({ ecriture: ctx.writeEnabled() ? "autorisée" : "verrouillée", entrees: await ctx.journal.list({ booking: a.reference ? refOf(a.reference) : undefined, limit: a.max }) }),
     },
   ];
+  // ---------- outils d'écriture ----------
+  const WR = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
+  const LOCKED = { verrouille: true, message: "L'écriture dans Mars n'est pas encore activée pour ce connecteur (secret MARS_WRITE). Rien n'a été fait : préparez le devis dans la conversation et saisissez-le dans Mars, ou demandez à Marceau d'activer l'écriture." };
+  // Aperçu sans confirmer, puis : photo avant → action → photo après → journal
+  const write = async (o: { tool: string; booking?: string; action: string; apercu: any; confirmer: boolean; quote?: boolean; run: (id?: string) => Promise<any> }) => {
+    if (!ctx.writeEnabled()) return LOCKED;
+    if (o.booking && o.quote !== false) await assertQuote(o.booking);
+    if (!o.confirmer) return { apercu: o.apercu, a_faire: "Rien n'a encore été écrit. Montrez cet aperçu à la personne ; relancez avec confirmer: true seulement après son accord." };
+    const before = o.booking ? await snap(o.booking) : null;
+    const jid = await ctx.journal.add({ tool: o.tool, booking: o.booking, action: o.action, before, ok: false, error: "en cours" });
+    try {
+      const res = await o.run(o.booking);
+      const id = res?.reference ?? o.booking;
+      const after = id ? await snap(id) : null;
+      await ctx.journal.update(jid, { after: { ...(after ?? {}), _resultat: res, _args: o.apercu }, ok: true });
+      return { ok: true, entree_journal: jid, ...res, dossier: after && { reference: id, statut: (after as any).statut, itineraire: (after as any).itineraire, prix: (after as any).prix }, annuler: `mars_annuler avec entree=${jid} pour revenir en arrière.`, lien: id ? `${BASE()}${B(id, "0")}` : undefined };
+    } catch (e) {
+      const after = o.booking ? await snap(o.booking) : null;
+      await ctx.journal.update(jid, { after: { ...(after ?? {}), _args: o.apercu }, ok: false, error: (e as Error).message });
+      throw new Error(`${(e as Error).message} (entrée de journal ${jid} : vérifiez le dossier avec mars_dossier).`);
+    }
+  };
+  const CONF = bool("false (par défaut) = aperçu seulement, rien n'est écrit ; true = écrire dans Mars, après accord explicite de la personne sur l'aperçu");
+  tools.push(
+    {
+      name: "mars_creer_devis", title: "Mars : créer un devis", annotations: WR,
+      description: "Crée un dossier devis dans Mars (statut Option, circuit FR-Quoting pour AGE France ou UK-Quoting pour AGE Ltd, expiration J+2 réglée par Mars), avec son client principal (fiche CAS existante, ou nouvelle fiche nom / prénom) et une note facultative (ex. le calcul du devis). Ensuite mars_ajouter_ligne et mars_ajouter_prix. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (le dossier passe à Cancelled).",
+      inputSchema: S({ societe: str("FR = AGE France (SARL, EUR), UK = AGE Ltd (GBP)", { enum: ["FR", "UK"] }), nom: str("Nom de famille du client principal"), prenom: str("Prénom"), civilite: str("Mr, Mrs, Ms…"), fiche_existante: str("Nom exact d'une fiche CAS existante (vu avec mars_clients), pour ne pas créer de doublon"), note: str("Note du dossier (facultative)"), confirmer: CONF }, ["societe", "nom"]),
+      run: async (a) => {
+        const societe = a.societe === "UK" ? "UK" : "FR";
+        const c = { nom: need(a.nom, "le nom du client"), prenom: a.prenom, civilite: a.civilite, fiche_existante: a.fiche_existante };
+        return write({ tool: "mars_creer_devis", action: `nouveau devis ${societe}-Quoting pour ${c.prenom ?? ""} ${c.nom}`.replace(/\s+/g, " "), confirmer: a.confirmer === true,
+          apercu: { circuit: `${societe}-Quoting`, statut: "Option (expiration J+2)", client_principal: c.fiche_existante ? `fiche existante « ${c.fiche_existante} »` : `nouvelle fiche ${c.civilite ?? ""} ${c.prenom ?? ""} ${c.nom.toUpperCase()}`.replace(/\s+/g, " "), note: a.note },
+          run: async () => {
+            const id = await createBooking(societe);
+            const out: any = { reference: id };
+            try { out.client = await setLeadBooker(id, c); if (a.note) { await addNote(id, String(a.note)); out.note = "ajoutée"; } }
+            catch (e) { out.reste_a_faire = `Dossier ${id} créé mais : ${(e as Error).message}`; }
+            return out;
+          } });
+      },
+    },
+    {
+      name: "mars_ajouter_ligne", title: "Mars : ajouter une ligne d'itinéraire", annotations: WR,
+      description: "Ajoute une ligne à l'itinéraire d'un devis Mars (statut Option seulement) : golf, hôtel, vol, transfert ou divers, avec date, description, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur et commentaire du voucher. Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
+      inputSchema: S({ reference: str("Référence du devis Mars"), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), confirmer: CONF }, ["reference", "description", "date"]),
+      run: async (a) => {
+        const id = refOf(a.reference);
+        const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher };
+        return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l }, run: async () => { await addItineraryLine(id, l); return { ligne: l.description }; } });
+      },
+    },
+    {
+      name: "mars_ajouter_prix", title: "Mars : ajouter une ligne de prix", annotations: WR,
+      description: "Ajoute une ligne de prix manuelle dans l'onglet Pricing d'un devis Mars (statut Option seulement), ex. « Séjour golf 7 nuits – prix par personne » × 4 à 1 290. Montant dans la devise du dossier. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), description: str("Libellé de la ligne de prix"), quantite: { type: "number", description: "Quantité (souvent le nombre de personnes)" }, montant: { type: "number", description: "Prix unitaire dans la devise du dossier" }, confirmer: CONF }, ["reference", "description", "quantite", "montant"]),
+      run: async (a) => {
+        const id = refOf(a.reference);
+        const l = { description: need(a.description, "le libellé"), quantite: Number(a.quantite), montant: Number(a.montant) };
+        if (!(l.quantite > 0) || !Number.isFinite(l.montant)) throw new Error("Quantité et montant doivent être des nombres.");
+        return write({ tool: "mars_ajouter_prix", booking: id, action: `prix : ${cut(l.description, 100)} ${l.quantite} × ${l.montant}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l, total: Math.round(l.quantite * l.montant * 100) / 100 }, run: async () => { await addPriceLine(id, l); return { prix: l }; } });
+      },
+    },
+    {
+      name: "mars_ajouter_note", title: "Mars : ajouter une note", annotations: WR,
+      description: "Ajoute une note (Booking Note) à un devis Mars, statut Option seulement : par exemple le détail du calcul du devis. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), texte: str("Texte de la note"), confirmer: CONF }, ["reference", "texte"]),
+      run: async (a) => {
+        const id = refOf(a.reference); const texte = need(a.texte, "le texte");
+        return write({ tool: "mars_ajouter_note", booking: id, action: `note : ${cut(texte, 100)}`, confirmer: a.confirmer === true, apercu: { dossier: id, note: texte }, run: async () => { await addNote(id, texte); return { note: cut(texte, 200) }; } });
+      },
+    },
+    {
+      name: "mars_annuler_dossier", title: "Mars : annuler un devis", annotations: { ...WR, destructiveHint: true },
+      description: "Passe un devis Mars (statut Option seulement) à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Jamais sur un dossier confirmé ou soldé. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF }, ["reference"]),
+      run: async (a) => {
+        const id = refOf(a.reference);
+        return write({ tool: "mars_annuler_dossier", booking: id, action: "devis annulé (Cancelled)", confirmer: a.confirmer === true, apercu: { dossier: id, effet: "statut Option → Cancelled, irréversible dans Mars" }, run: async () => { await cancelBooking(id); return { statut: "Cancelled" }; } });
+      },
+    },
+    {
+      name: "mars_annuler", title: "Mars : revenir en arrière", annotations: { ...WR, destructiveHint: true },
+      description: "Défait une action faite par Claude dans Mars, d'après son numéro d'entrée dans mars_journal : supprime la ligne d'itinéraire, la ligne de prix ou la note ajoutée, ou passe à Cancelled le devis créé. Montre la photo du dossier d'avant. Sans confirmer: true, montre seulement ce qui sera défait.",
+      inputSchema: S({ entree: int("Numéro d'entrée du journal (mars_journal)"), confirmer: CONF }, ["entree"]),
+      run: async (a) => {
+        if (!ctx.writeEnabled()) return LOCKED;
+        const e = await ctx.journal.get(Number(a.entree));
+        if (!e) throw new Error(`Entrée ${a.entree} introuvable dans le journal.`);
+        if (e.undone_at) throw new Error(`Entrée ${e.id} déjà défaite le ${String(e.undone_at).slice(0, 16)} par ${e.undone_by}.`);
+        const args = e.after?._args ?? {}, res = e.after?._resultat ?? {};
+        const id = e.booking ?? res.reference;
+        const plans: Record<string, [string, () => Promise<void>]> = {
+          mars_creer_devis: [`passer le devis ${id} à Cancelled`, () => cancelBooking(id)],
+          mars_ajouter_ligne: [`supprimer la ligne « ${args.description} » du dossier ${id}`, () => deleteItineraryLine(id, args.description)],
+          mars_ajouter_prix: [`supprimer la ligne de prix « ${args.description} » du dossier ${id}`, () => deletePriceLine(id, args.description)],
+          mars_ajouter_note: [`supprimer la note ajoutée au dossier ${id}`, () => deleteNote(id, args.note ?? "")],
+        };
+        const plan = plans[e.tool];
+        if (!plan || !id) throw new Error(`L'action « ${e.tool} » ne se défait pas automatiquement${e.tool === "mars_annuler_dossier" ? " (Mars n'a pas de bouton pour rétablir un dossier annulé : à voir avec Mach Associates)" : ""}.`);
+        const avant = e.before ? { statut: e.before.statut, itineraire: e.before.itineraire, prix: e.before.prix } : undefined;
+        if (a.confirmer !== true) return { apercu: plan[0], photo_d_avant: avant, a_faire: "Relancez avec confirmer: true après accord de la personne." };
+        await assertQuote(id);
+        const before = await snap(id);
+        const jid = await ctx.journal.add({ tool: "mars_annuler", booking: id, action: `retour arrière de l'entrée ${e.id} : ${plan[0]}`, before, undo_of: e.id, ok: false, error: "en cours" });
+        try { await plan[1](); } catch (err) { await ctx.journal.update(jid, { after: await snap(id), ok: false, error: (err as Error).message }); throw err; }
+        const after = await snap(id);
+        await ctx.journal.update(jid, { after, ok: true });
+        await ctx.journal.markUndone(e.id);
+        return { ok: true, fait: plan[0], entree_journal: jid, dossier: { reference: id, statut: (after as any).statut, itineraire: (after as any).itineraire, prix: (after as any).prix }, photo_d_avant: avant };
+      },
+    },
+  );
   let checking = false;
   const daily = async () => {
     const last = await ctx.journal.lastCheck().catch(() => null);
@@ -404,9 +684,9 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
 }
 
 export const MARS_INSTRUCTIONS = `
-Mars (logiciel de réservation actuel de l'agence, en lecture seule) :
+Mars (logiciel de réservation actuel de l'agence) :
 - Outils mars_* : mars_chercher (dossier par référence, nom ou e-mail), mars_dossier (tout un dossier, couts_par_ligne=true pour fournisseurs et coûts), mars_clients (base clients CAS), mars_devis (dossiers créés sur une période, avec la note de calcul), mars_ventes_marges (CA et marge par vendeur, EUR et GBP), mars_point_du_jour (options qui expirent, départs, prépaiements, tâches), mars_rapports puis mars_rapport (les ~80 rapports Mars).
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
 - Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
-- Ces outils ne modifient jamais Mars. Pour une création ou une modification dans Mars, dis à la personne que ce n'est pas encore activé.`;
+- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_ajouter_prix, mars_ajouter_note, mars_annuler_dossier, mars_annuler) : seulement dans les devis au statut Option, jamais de facture, paiement, e-mail ni dossier confirmé. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
