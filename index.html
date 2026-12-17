@@ -910,6 +910,7 @@ function planHTML(o,co,sel){const pl=planOf(o),CD=pl.CD,N=pl.H.length,h=pl.H[cla
   return `<div class="hts2 hpl${CD?' hcd':''}" id="ht-plan"><h2>Le parcours <em>trou par trou</em></h2>
   <div class="hplh"><p class="hpln"><b>${esc(name)}</b><span>${meta?`${meta} · `:''}${lab}</span></p>
    <dl class="hplk"><div><dt>Par</dt><dd>${par}</dd></div><div><dt>Longueur</dt><dd>${n0(len)} m</dd></div><div><dt>Trous</dt><dd>${N}</dd></div></dl></div>
+  ${CD&&window.AGE_MAP&&AGE_MAP.has(o.id)?`<div class="hmap" hidden data-map="${esc(o.id)}"></div>`:''}
   <div class="hpls" role="group" aria-label="Choisir un trou">${GR.map(([l,a])=>`<div class="hplr"><span class="hplt">${l}</span><div class="hplp">${a.map(x=>`<button type="button" class="cph" data-hole="${x.n}" aria-pressed="${x.n===h.n}" aria-label="Trou ${x.n}, par ${x.par}"><b>${x.n}</b><small>${x.par}</small></button>`).join('')}</div></div>`).join('')}</div>
   <article class="hpli" aria-live="polite" data-n="${h.n}">${holeHTML(pl,h)}</article>
   <details class="hplc"><summary>Voir la carte de score <i aria-hidden="true"></i></summary><div class="hplcw">${GR.map(([l,a])=>`<table><thead><tr><th scope="col">${l==='Trous'?'Trou':l}</th>${a.map(x=>`<th scope="col">${x.n}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">Par</th>${a.map(x=>`<td>${x.par}</td>`).join('')}<td>${sum(a)}</td></tr><tr><th scope="row">Mètres</th>${a.map(x=>`<td>${x.m}</td>`).join('')}<td>${n0(sm(a))}</td></tr>${pl.H.some(hcpOk)?`<tr><th scope="row">Handicap</th>${a.map(x=>`<td>${hcpOk(x)?esc(x.hcp):'–'}</td>`).join('')}<td></td></tr>`:''}</tbody></table>`).join('')}</div></details>
@@ -982,6 +983,7 @@ const HT={open:false,id:null,i:0,start:null,g:2,cb:false,sent:null,pushed:false,
     </div></aside></div>
     ${sim.length?`<div class="in hsm"><p class="eyebrow">Dans la même veine</p><div class="hsg">${sim.map(x=>`<article class="hso" data-id="${esc(x.id)}" tabindex="0"><span class="ph" data-n="${esc(x.name)}">${pic(x.img,x.name)}</span><span><small>${esc(locOf(x))}</small><b>${esc(x.name)}</b><em>Dès ${n0(x.price)} €</em></span></article>`).join('')}</div></div>`:''}`;
     gTrack();
+    {const mp=$('#ht-plan .hmap');if(mp&&window.AGE_MAP){const pl=planOf(o);AGE_MAP.mount(mp,o.id,this.hole||1,n=>pl.H[n-1])}}
     if($('#ht-slot'))this.slot=Sel($('#ht-slot'),{opts:SLOTS.map(s=>({v:s,l:s})),value:this.slotV||SLOTS[0],change:v=>this.slotV=v});},
   show(id){const same=this.id===id;this.id=id;if(!same){this.i=0;this.start=null;this.cb=false;this.sent=null;this.hole=1}this.g=H.g;this.render();
     if(!this.open){this.open=true;ht.hidden=false;gTrack();lockScroll(true);requestAnimationFrame(()=>ht.classList.add('on'));ht.scrollTop=0;
@@ -1006,7 +1008,7 @@ const go=(n)=>{const o=HT.o(),Gl=gallery(o);if(Gl.length<2)return;const prev=HT.
   const F_=$$('#ht .hgs figure');gSync(Gl.length);
   if(ON){const f=F_[HT.i];G.fromTo(f,{clipPath:HT.i>prev?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',duration:.9,ease:'expo.inOut'});G.fromTo($('img',f)||f,{scale:1.15},{scale:1,duration:1.4,ease:'expo.out'})}};
 const pickHole=(n,dir)=>{const o=HT.o();if(!o)return;const pl=planOf(o),NH=pl.H.length,prev=HT.hole||1;n=((n-1+NH)%NH)+1;const box=$('#ht-plan .hpli');if(!box||n===prev&&box.dataset.n==n)return;HT.hole=n;
-  const ae=document.activeElement,fh=ae&&box.contains(ae)&&ae.dataset.hn;box.innerHTML=holeHTML(pl,pl.H[n-1]);box.dataset.n=n;if(fh){const t=$(`#ht-plan [data-hn="${fh}"]`);t&&t.focus({preventScroll:true})}
+  const ae=document.activeElement,fh=ae&&box.contains(ae)&&ae.dataset.hn;box.innerHTML=holeHTML(pl,pl.H[n-1]);box.dataset.n=n;window.AGE_MAP&&AGE_MAP.select($('#ht-plan .hmap'),n);if(fh){const t=$(`#ht-plan [data-hn="${fh}"]`);t&&t.focus({preventScroll:true})}
   $$('#ht-plan .hpls [data-hole]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hole===n));
   const sc=$('#ht-plan .hpls'),b=$(`#ht-plan .hpls [data-hole="${n}"]`);if(sc&&b&&sc.scrollWidth>sc.clientWidth+2)sc.scrollTo({left:Math.max(0,b.offsetLeft-(sc.clientWidth-b.offsetWidth)/2),behavior:RM?'auto':'smooth'});
   if(ON){const d=dir||(n>prev?1:-1);G.fromTo('#ht-plan .hplx>*',{opacity:0,x:10*d},{opacity:1,x:0,duration:.45,stagger:.035,ease:'power2.out'});G.fromTo('#ht-plan .hplv svg',{opacity:0,y:6},{opacity:1,y:0,duration:.5,ease:'power2.out'})}};
@@ -1223,6 +1225,7 @@ addEventListener('load',()=>ST.refresh());
 </script>
 <script src="assets/site-app.js?v=1217dx"></script>
 <script src="assets/site-pages.js?v=1612bj"></script>
+<script src="assets/course-map.js?v=1217a"></script>
 <script src="assets/motion.js?v=1612v"></script>
 <script src="assets/assistant.js?v=1612v" defer></script>
 </body>
