@@ -24,6 +24,7 @@ const ensureJournal = () => ready ??= (async () => {
     id bigserial primary key, at timestamptz not null default now(), who text not null, tool text not null,
     booking text, action text not null, before jsonb, after jsonb, ok boolean, error text,
     undone_at timestamptz, undone_by text, undo_of bigint)`;
+  await sql`create table if not exists agewp.cles (cle text primary key, prenom text not null, actif boolean not null default true, cree timestamptz not null default now())`;
   await sql`revoke all on schema agewp from anon, authenticated`.catch(() => {});
 })().catch((e) => { ready = null; throw e; });
 
@@ -55,8 +56,16 @@ const TOOLS = WP.tools;
 const INSTRUCTIONS = `AGE WordPress Connecteur (A Golfing Experience) : offres spéciales du site agolfingexperience.com (WordPress).${WP_INSTRUCTIONS}
 - Réponds en français, de façon concise.`;
 
-function keys(): Record<string, string> {
+function envKeys(): Record<string, string> {
   try { return JSON.parse(Deno.env.get("WP_MCP_KEYS") ?? Deno.env.get("MARS_MCP_KEYS") ?? "{}"); } catch { return {}; }
+}
+// Clés en plus, gérées en base (table privée agewp.cles : cle → prénom), pour ajouter ou retirer une adresse sans toucher aux secrets.
+async function nameOf(key: string): Promise<string | undefined> {
+  const fromEnv = envKeys()[key];
+  if (fromEnv) return fromEnv;
+  await ensureJournal();
+  const r = await sql`select prenom from agewp.cles where cle = ${key} and actif`;
+  return r[0]?.prenom;
 }
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -110,7 +119,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "");
   const key = url.searchParams.get("key") ?? (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const name = key ? keys()[key] : undefined;
+  const name = key ? await nameOf(key).catch(() => undefined) : undefined;
   if (!name) return json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Clé d'accès invalide" } }, 401);
   try {
     if (path.endsWith("/health")) {
