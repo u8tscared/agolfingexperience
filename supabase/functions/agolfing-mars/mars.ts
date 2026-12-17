@@ -251,7 +251,7 @@ async function verifyScreens(ref?: string) {
 // Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
 // Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
 const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=5)?$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/];
-const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect)$/;
+const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton7|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect)$/;
 const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord)$/;
 const W_ARGS = /^(|CancelBooking)$/;
 class Locked extends Error {}
@@ -344,7 +344,7 @@ async function setLeadBooker(id: string, c: { nom: string; prenom?: string; civi
   await post(path, { from: saved, button: ["cmdUseRecord", "Use Customer"] });
   return { client: `${c.prenom ?? ""} ${c.nom.toUpperCase()}`.trim(), fiche: "créée" };
 }
-async function addItineraryLine(id: string, l: { description: string; date: string; categorie?: string; fournisseur?: string; devise?: string; ref_fournisseur?: string; voucher?: string }) {
+async function addItineraryLine(id: string, l: { description: string; date: string; categorie?: string; fournisseur?: string; devise?: string; ref_fournisseur?: string; voucher?: string; cout_fournisseur?: number; prix?: number; libelle_cout?: string }) {
   const p = B(id, "1");
   const itin = await page(p);
   const nt = P.postbackTargets(itin, "$cmdNewItinerary2")[0] ?? P.nameEnding(itin, "cmdNewItinerary2");
@@ -357,7 +357,19 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
   if (l.devise) set.ddlSupplierCurrency = pick(f2, "ddlSupplierCurrency", ({ EUR: "Euro", GBP: "Sterling" } as any)[l.devise.toUpperCase()] ?? l.devise, "Devise").value;
   if (l.ref_fournisseur) set.txtSupplierReference = l.ref_fournisseur;
   if (l.voucher) set.txtVoucherComment = l.voucher;
-  const { d: f3 } = await post(p, { from: f2, set, all: ["lbItineraryCustomers"], button: ["cmdOK", "Ok"] });
+  let form = f2;
+  if (l.cout_fournisseur !== undefined) {
+    // coût fournisseur de la ligne (grille « Add Priceline ») : c'est ce qui donne la marge dans Mars
+    const at = P.postbackTargets(f2, "$lbAddPrice")[0];
+    if (!at) throw new MarsChanged("ligne d'itinéraire", "lien Add Priceline");
+    const { d: g1 } = await post(p, { from: f2, set, all: ["lbItineraryCustomers"], target: at });
+    const st = P.postbackTargets(g1, "$Linkbutton7")[0];
+    if (!st || !P.nameEnding(g1, "txtSupplierCost")) throw new MarsChanged("ligne d'itinéraire", "ligne de coût à saisir");
+    const { d: g2 } = await post(p, { from: g1, set: { ...set, txtPriceDescription: l.libelle_cout ?? l.description.slice(0, 80), txtSupplierCost: String(l.cout_fournisseur), txtPrice: String(l.prix ?? 0) }, target: st });
+    if (P.nameEnding(g2, "txtSupplierCost")) throw new Error("Mars n'a pas pris le coût fournisseur de la ligne.");
+    form = g2;
+  }
+  const { d: f3 } = await post(p, { from: form, set, all: ["lbItineraryCustomers"], button: ["cmdOK", "Ok"] });
   if (P.nameEnding(f3, "txtItineraryDescription")) {
     const errs = marsErrors(f3);
     await post(p, { from: f3, button: ["cmdEICancel", "Cancel"] }).catch(() => {});
@@ -661,11 +673,11 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
     },
     {
       name: "mars_ajouter_ligne", title: "Mars : ajouter une ligne d'itinéraire", annotations: WR,
-      description: "Ajoute une ligne à l'itinéraire d'un devis Mars (statut Option seulement) : golf, hôtel, vol, transfert ou divers, avec date, description, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur et commentaire du voucher. Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
-      inputSchema: S({ reference: str("Référence du devis Mars"), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), confirmer: CONF }, ["reference", "description", "date"]),
+      description: "Ajoute une ligne à l'itinéraire d'un devis Mars (statut Option seulement) : golf, hôtel, vol, transfert ou divers, avec date, description, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur, commentaire du voucher et coût fournisseur (pour la marge). Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
+      inputSchema: S({ reference: str("Référence du devis Mars"), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), cout_fournisseur: { type: "number", description: "Coût fournisseur total de la ligne, dans la devise du fournisseur (donne la marge dans Mars)" }, prix: { type: "number", description: "Prix de vente de la ligne (0 par défaut : en tarification manuelle, le prix est sur les lignes de prix)" }, libelle_cout: str("Libellé de la ligne de coût (sinon la description)"), confirmer: CONF }, ["reference", "description", "date"]),
       run: async (a) => {
         const id = refOf(a.reference);
-        const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher };
+        const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher, cout_fournisseur: a.cout_fournisseur === undefined ? undefined : Number(a.cout_fournisseur), prix: a.prix === undefined ? undefined : Number(a.prix), libelle_cout: a.libelle_cout };
         return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l }, run: async () => { await addItineraryLine(id, l); return { ligne: l.description }; } });
       },
     },
