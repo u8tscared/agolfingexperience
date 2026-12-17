@@ -18,7 +18,7 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) as string | unde
 const BASE = () => (env("MARS_BASE") ?? "https://clientprod3.mars-on-the-net.com/age").replace(/\/+$/, "");
 const doc = (html: string) => (parseHTML(html) as any).document;
 // Garde-fou : seuls ces écrans peuvent recevoir un envoi de formulaire, et jamais avec un bouton d'enregistrement.
-const POST_OK = [/\/Mars3\/Account\/Logon\.aspx$/, /\/Mars3\/BookingSearch\.aspx$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Reports\/Report\.aspx\?ReportName=[\w-]+$/, /\/Mars3\/Booking\.aspx\?BookingID=\d+&ProductTab=1$/];
+const POST_OK = [/\/Mars3\/Account\/Logon\.aspx$/, /\/Mars3\/BookingSearch\.aspx$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=8&DocumentBar=3$/, /\/Mars3\/Reports\/Report\.aspx\?ReportName=[\w-]+$/, /\/Mars3\/Booking\.aspx\?BookingID=\d+&ProductTab=1$/];
 const FORBIDDEN = /(Save|Delete|Ok$|Apply|Update|Insert|cmdOk|cmdApply|Confirm|Invoice|Payment|Refund|Email|Send|CloseBooking|Duplicate|New)/i;
 
 // ---------- alerte « Mars a changé » ----------
@@ -251,7 +251,7 @@ async function verifyScreens(ref?: string) {
 // Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
 // Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
 const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=(1|5))?$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/, /\/Mars3\/Forms\/Inputbox\.aspx\?Type=TransferBooking&BookingID=[1-9]\d*$/];
-const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel|lbMarkDone|Edit)$/;
+const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel|lbMarkDone|Edit|lbGenerate)$/;
 const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord|cmdSaveStatus)$/;
 const W_ARGS = /^(|CancelBooking)$/;
 class Locked extends Error {}
@@ -554,8 +554,17 @@ async function emailTemplate(id: string, modele: string) {
   if (!j.success) throw new Error(`Mars n'a pas pu préparer le modèle : ${j.message}`);
   return { modele: t[0], email: j.value.Email, pieces: j.value.AvailableAttachments ?? [] };
 }
-const htmlText = (h: string) => P.clean(String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&"));
+const HTML_ENT: Record<string, string> = { eacute: "é", egrave: "è", ecirc: "ê", agrave: "à", acirc: "â", ccedil: "ç", ocirc: "ô", ucirc: "û", ugrave: "ù", icirc: "î", iuml: "ï", euml: "ë", Eacute: "É", rsquo: "’", lsquo: "‘", laquo: "«", raquo: "»", euro: "€", pound: "£", hellip: "…", ndash: "–", mdash: "—" };
+const htmlText = (h: string) => P.clean(P.decode(String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&(\w+);/g, (m, e) => HTML_ENT[e] ?? m)));
 const PIECES: Record<string, string> = { facture: "Booking_Invoice_As_Pdf", vouchers: "Booking_Voucher_As_Pdf", atol: "ATOL_Certificate" };
+// Documents à générer (onglet Documents › Generate Documents) : nom, lien d'aperçu, action Generate
+async function docsToGenerate(id: string) {
+  const p = `/Mars3/Booking.aspx?BookingID=${id}&ProductTab=8&DocumentBar=3`;
+  const d = await page(p);
+  const t = [...d.querySelectorAll("table[id]")].find((x: any) => /gvNewDocs$/.test(x.getAttribute("id")));
+  expect(t, "Generate Documents", "liste des documents");
+  return { p, d, docs: P.rowsOf(t).slice(1).map((r: any) => { const a = [...r.querySelectorAll("a")].find((x: any) => /hlPreview$/.test(x.getAttribute("id") ?? "")); return { nom: P.clean(P.cellsOf(r)[0]?.textContent), apercu: a ? new URL(a.getAttribute("href"), BASE() + "/Mars3/").toString() : undefined, cible: P.postbackTargets(r, "$lbGenerate")[0] }; }).filter((x: any) => x.nom) };
+}
 async function cancelBooking(id: string) {
   const p = B(id, "1");
   const d0 = await page(p);
@@ -934,6 +943,24 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_generer_document", title: "Mars : générer un document", annotations: WR,
+      description: "Génère un document Mars pour un dossier, comme « Generate Documents » : document de devis (Quote Document), facture pro forma (Proforma Invoice), selon ce que Mars propose pour ce dossier. Sans confirmer, liste les documents possibles avec un aperçu du texte. La pro forma demande une double confirmation. Le document généré se retrouve dans mars_documents et peut être joint à un e-mail.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), document: str("Nom du document (ex. « Quote Document », « Proforma Invoice »)"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
+      run: async (a) => {
+        const id = refOf(a.reference);
+        const { docs } = await docsToGenerate(id);
+        if (!a.document) return { reference: id, documents_possibles: docs.map((x: any) => ({ nom: x.nom, apercu: x.apercu })) };
+        const w = String(a.document).toLowerCase();
+        const doc = docs.find((x: any) => x.nom.toLowerCase() === w) ?? docs.find((x: any) => x.nom.toLowerCase().includes(w));
+        if (!doc) throw new Error(`Document « ${a.document} » non proposé pour ce dossier : ${docs.map((x: any) => x.nom).join(", ")}.`);
+        let texte: string | undefined;
+        if (doc.apercu && a.confirmer !== true) { try { const u = new URL(doc.apercu); const pv = await page(u.pathname.replace(/^\/age/, "") + u.search); texte = cut(P.clean(pv.body?.textContent ?? ""), 3000); } catch { /* aperçu facultatif */ } }
+        const quote = /quote/i.test(doc.nom);
+        return write({ tool: "mars_generer_document", booking: id, action: `document généré : ${doc.nom}`, mot: quote ? undefined : "DOCUMENT", important: quote ? undefined : "un document officiel (pro forma / facture) est créé dans Mars", confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, document: doc.nom, apercu: doc.apercu, texte },
+          run: async () => { const { p, d, docs: again } = await docsToGenerate(id); const tg = again.find((x: any) => x.nom === doc.nom)?.cible; if (!tg) throw new MarsChanged("Generate Documents", "lien Generate"); await post(p, { from: d, target: tg }); return { document: doc.nom, irreversible: true }; } });
+      },
+    },
+    {
       name: "mars_annuler_dossier", title: "Mars : annuler un devis", annotations: { ...WR, destructiveHint: true },
       description: "ACTION IMPORTANTE (double confirmation). Passe un dossier Mars à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Sans confirmer: true, montre seulement l'aperçu.",
       inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
@@ -1019,4 +1046,4 @@ Mars (logiciel de réservation actuel de l'agence) :
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
 - Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
-- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email) : jamais de paiement. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) demandent une DOUBLE confirmation : l'aperçu donne une phrase « JE CONFIRME … » ; la personne doit l'écrire elle-même dans la conversation, puis tu la passes dans confirmation. Ne l'écris jamais à sa place. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
+- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email, mars_generer_document) : jamais de paiement. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) demandent une DOUBLE confirmation : l'aperçu donne une phrase « JE CONFIRME … » ; la personne doit l'écrire elle-même dans la conversation, puis tu la passes dans confirmation. Ne l'écris jamais à sa place. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
