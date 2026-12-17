@@ -250,8 +250,8 @@ async function verifyScreens(ref?: string) {
 // ---------- écriture (verrouillée tant que le secret MARS_WRITE ≠ "on") ----------
 // Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
 // Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
-const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(1|7)(&InfoTab=5)?$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/];
-const W_TARGETS = /\$(cmdNewItinerary2|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect)$/;
+const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=5)?$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/];
+const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect)$/;
 const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord)$/;
 const W_ARGS = /^(|CancelBooking)$/;
 class Locked extends Error {}
@@ -404,6 +404,47 @@ async function deleteNote(id: string, texte: string) {
   if (!tg) throw new Error("Cette note ne peut pas être supprimée par le connecteur : à retirer à la main dans Mars (onglet Notes).");
   await post(p, { from: n0, target: tg });
 }
+// Champs du dossier modifiables (listes à enregistrement immédiat de l'onglet Admin)
+const ADMIN_FIELDS: Record<string, [string, string]> = { marque: ["ddlBrand", "Marque"], langue: ["ddlLanguage", "Langue"], provenance: ["ddlAdverts", "Provenance (response code)"], type_traitement: ["ddlBookingProcessingTypes", "Type de traitement"] };
+async function setAdminField(id: string, champ: string, valeur: string) {
+  const [suffix, what] = ADMIN_FIELDS[champ] ?? [];
+  if (!suffix) throw new Error(`Champ « ${champ} » non modifiable : ${Object.keys(ADMIN_FIELDS).join(", ")}.`);
+  const p = B(id, "0");
+  const d0 = await page(p);
+  const o = pick(d0, suffix, valeur, what);
+  await post(p, { from: d0, set: { [suffix]: o.value }, target: P.nameEnding(d0, suffix) });
+  const d1 = await page(p);
+  const now = P.fieldsById(d1, { prefix: "AdminTabPanel" })[suffix];
+  if (now !== o.text) throw new Error(`${what} n'a pas pris la valeur « ${o.text} » (lu : « ${now} »).`);
+  return o.text;
+}
+// Ligne d'itinéraire : ouvre la n-ième ligne (1 = première), lit ses valeurs, en change certaines puis Ok
+const LINE_FIELDS: Record<string, string> = { description: "txtItineraryDescription", date: "tbItineraryDate", fournisseur: "ddlItinerarySupplier", devise: "ddlSupplierCurrency", ref_fournisseur: "txtSupplierReference", voucher: "txtVoucherComment", categorie: "ddlItineraryInvoiceItemCategory" };
+async function editItineraryLine(id: string, ligne: number, changes: Record<string, string>) {
+  const p = B(id, "1");
+  const itin = await page(p);
+  const tg = P.postbackTargets(itin, "$cmdItineraryEdit")[ligne - 1];
+  if (!tg) throw new Error(`Ligne ${ligne} introuvable dans l'itinéraire du dossier ${id}.`);
+  const { d: f } = await post(p, { from: itin, target: tg });
+  const it = P.itineraryItem(f);
+  if (/Misc|Divers/i.test(it.type ?? "") === false && changes.categorie) throw new Error("La catégorie ne se change que sur une ligne « Misc ».");
+  const avant: Record<string, string> = { description: it.description ?? "", date: it.date ?? "", fournisseur: it.fournisseur ?? "", devise: it.devise_fournisseur ?? "", ref_fournisseur: it.ref_fournisseur ?? "", voucher: it.voucher ?? "", categorie: it.categorie ?? "" };
+  const set: Record<string, string> = {};
+  for (const [k, v] of Object.entries(changes)) {
+    const suf = LINE_FIELDS[k]; if (!suf) throw new Error(`Champ « ${k} » non modifiable : ${Object.keys(LINE_FIELDS).join(", ")}.`);
+    if (!P.nameEnding(f, suf)) throw new MarsChanged("ligne d'itinéraire", `champ ${suf}`);
+    if (k === "date") set[suf] = P.frDate(isoIn(v, "date"));
+    else if (suf.startsWith("ddl")) set[suf] = pick(f, suf, k === "devise" ? (({ EUR: "Euro", GBP: "Sterling" } as any)[v.toUpperCase()] ?? v) : k === "categorie" ? (CATS[v.toLowerCase()] ?? v) : v, k).value;
+    else set[suf] = v;
+  }
+  const { d: f2 } = await post(p, { from: f, set, button: ["cmdOK", "Ok"] });
+  if (P.nameEnding(f2, "txtItineraryDescription")) {
+    const errs = marsErrors(f2);
+    await post(p, { from: f2, button: ["cmdEICancel", "Cancel"] }).catch(() => {});
+    throw new Error(`Mars n'a pas enregistré la modification${errs.length ? " : " + errs.join(" ; ") : ""}.`);
+  }
+  return { avant: Object.fromEntries(Object.keys(changes).map((k) => [k, avant[k]])) };
+}
 async function cancelBooking(id: string) {
   const p = B(id, "1");
   const d0 = await page(p);
@@ -534,6 +575,36 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_documents", title: "Mars : documents d'un dossier", annotations: RO,
+      description: "Documents d'un dossier Mars : liste des documents générés (factures, confirmations, vouchers, avec date), liens vers la facture et les vouchers en cours, et sur demande leur texte complet (contenu: facture ou vouchers). Lecture seule.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), contenu: str("Lire aussi le texte", { enum: ["aucun", "facture", "vouchers"] }) }, ["reference"]),
+      run: async (a) => {
+        const id = refOf(a.reference);
+        const d = await page(`/Mars3/Booking.aspx?BookingID=${id}&ProductTab=8&DocumentBar=4`);
+        const t = [...d.querySelectorAll("table[id]")].find((x: any) => /gvListOfDocs$/.test(x.getAttribute("id")));
+        const rows = t ? P.rowsOf(t).slice(1).map((r: any) => { const c = P.cellsOf(r).map((x: any) => P.clean(x.textContent)); const links = [...r.querySelectorAll("a")].map((x: any) => x.getAttribute("href") || "").filter((h: string) => /Webdocuments/.test(h)).map((h: string) => new URL(h, BASE() + "/Mars3/").toString()); return nonEmpty({ numero: c[1], date: c[2], liens: links.length ? links : undefined }); }).filter((x: any) => x.numero) : [];
+        const d8 = await page(`/Mars3/Booking.aspx?BookingID=${id}&ProductTab=8`);
+        const href = (re: RegExp) => { const h = [...d8.querySelectorAll("a")].map((x: any) => x.getAttribute("href") || "").find((x: string) => re.test(x)); return h ? new URL(h, BASE() + "/Mars3/").toString() : undefined; };
+        const out: any = { reference: id, documents: rows, facture_en_cours: href(/Webdocuments\/Invoice\.aspx/), vouchers_en_cours: href(/Webdocuments\/Vouchers\.aspx/) };
+        const want = a.contenu === "facture" ? out.facture_en_cours : a.contenu === "vouchers" ? out.vouchers_en_cours : undefined;
+        if (want) { const w = await page(new URL(want).pathname.replace(/^\/age/, "") + new URL(want).search); out.texte = cut(P.clean(w.body?.textContent ?? ""), 12000); }
+        return out;
+      },
+    },
+    {
+      name: "mars_circuits", title: "Mars : circuits et destinations", annotations: RO,
+      description: "Liste les circuits (tours) de Mars : un par destination en sur-mesure (ex. FR-PT-ALGA = Algarve vendu par AGE France), plus FR-Quoting et UK-Quoting pour les devis. Filtre facultatif sur le code ou le titre. Lecture seule.",
+      inputSchema: S({ filtre: str("Mot à chercher dans le code ou le titre (facultatif)") }),
+      run: async (a) => {
+        const d = await page("/Mars3/TourSearch.aspx");
+        const g = P.gridById(d, "gvTours");
+        expect(g, "Tour Search", "liste des circuits");
+        const f = String(a.filtre ?? "").toLowerCase();
+        const rows = g!.rows.filter((r: any) => !f || Object.values(r).join(" ").toLowerCase().includes(f));
+        return { total: rows.length, colonnes: g!.head, circuits: rows.slice(0, 200) };
+      },
+    },
+    {
       name: "mars_verifier", title: "Mars : vérifier que rien n'a changé", annotations: RO,
       description: "Contrôle tous les écrans de Mars utilisés par le connecteur (connexion, recherche, dossier, ligne d'itinéraire, base clients, rapports) et dit si leur présentation a changé. Se lance aussi tout seul une fois par jour ; en cas de changement, chaque réponse du connecteur commence par une alerte. Lecture seule.",
       inputSchema: S({ reference: str("Dossier Mars à utiliser pour le test (sinon le plus récent)") }),
@@ -619,6 +690,31 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_modifier_dossier", title: "Mars : modifier un devis", annotations: WR,
+      description: "Change un réglage d'un devis Mars (statut Option seulement) dans l'onglet Admin : marque (AGE France / AGE Ltd), langue, provenance (response code) ou type de traitement. La valeur d'avant est gardée : mars_annuler la remet. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), champ: str("Réglage", { enum: Object.keys(ADMIN_FIELDS) }), valeur: str("Nouvelle valeur, telle qu'elle apparaît dans la liste de Mars"), confirmer: CONF }, ["reference", "champ", "valeur"]),
+      run: async (a) => {
+        const id = refOf(a.reference); const champ = need(a.champ, "le champ"); const valeur = need(a.valeur, "la valeur");
+        const admin = (await snap(id) as any).admin ?? {};
+        const key = ({ marque: "marque", langue: "langue", provenance: "provenance", type_traitement: "type_traitement" } as any)[champ];
+        return write({ tool: "mars_modifier_dossier", booking: id, action: `${champ} : ${admin[key] ?? "?"} → ${valeur}`, confirmer: a.confirmer === true, apercu: { dossier: id, champ, avant: admin[key], apres: valeur }, run: async () => ({ champ, valeur: await setAdminField(id, champ, valeur), avant: admin[key] }) });
+      },
+    },
+    {
+      name: "mars_modifier_ligne", title: "Mars : modifier une ligne d'itinéraire", annotations: WR,
+      description: "Modifie une ligne de l'itinéraire d'un devis Mars (statut Option seulement), désignée par son numéro dans mars_dossier (1 = première) : description, date, fournisseur, devise, référence fournisseur, commentaire du voucher, catégorie. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), ligne: int("Numéro de la ligne (1 = première)"), description: str("Nouvelle description"), date: DATE("Nouvelle date"), fournisseur: str("Nouveau fournisseur (nom dans Mars)"), devise: str("Devise fournisseur"), ref_fournisseur: str("Référence fournisseur"), voucher: str("Commentaire du voucher"), categorie: str("Catégorie (lignes Misc)"), confirmer: CONF }, ["reference", "ligne"]),
+      run: async (a) => {
+        const id = refOf(a.reference); const ligne = Number(a.ligne);
+        const changes: Record<string, string> = {};
+        for (const k of Object.keys(LINE_FIELDS)) if (a[k] !== undefined && a[k] !== null) changes[k] = String(a[k]);
+        if (!Object.keys(changes).length) throw new Error("Indiquez au moins un champ à changer.");
+        const cur = ((await snap(id) as any).itineraire ?? [])[ligne - 1];
+        if (!cur) throw new Error(`Ligne ${ligne} introuvable dans le dossier ${id}.`);
+        return write({ tool: "mars_modifier_ligne", booking: id, action: `ligne ${ligne} (${cut(cur.description, 60)}) : ${Object.keys(changes).join(", ")}`, confirmer: a.confirmer === true, apercu: { dossier: id, ligne, actuelle: cur, changements: changes }, run: async () => ({ ligne, ...(await editItineraryLine(id, ligne, changes)), apres: changes }) });
+      },
+    },
+    {
       name: "mars_annuler_dossier", title: "Mars : annuler un devis", annotations: { ...WR, destructiveHint: true },
       description: "Passe un devis Mars (statut Option seulement) à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Jamais sur un dossier confirmé ou soldé. Sans confirmer: true, montre seulement l'aperçu.",
       inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF }, ["reference"]),
@@ -643,6 +739,8 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
           mars_ajouter_ligne: [`supprimer la ligne « ${args.description} » du dossier ${id}`, () => deleteItineraryLine(id, args.description)],
           mars_ajouter_prix: [`supprimer la ligne de prix « ${args.description} » du dossier ${id}`, () => deletePriceLine(id, args.description)],
           mars_ajouter_note: [`supprimer la note ajoutée au dossier ${id}`, () => deleteNote(id, args.note ?? "")],
+          mars_modifier_dossier: [`remettre ${res.champ} à « ${res.avant} » sur le dossier ${id}`, async () => { await setAdminField(id, res.champ, res.avant); }],
+          mars_modifier_ligne: [`remettre la ligne ${res.ligne} du dossier ${id} comme avant (${Object.entries(res.avant ?? {}).map(([k, v]) => `${k} : ${v || "vide"}`).join(", ")})`, async () => { await editItineraryLine(id, res.ligne, res.avant ?? {}); }],
         };
         const plan = plans[e.tool];
         if (!plan || !id) throw new Error(`L'action « ${e.tool} » ne se défait pas automatiquement${e.tool === "mars_annuler_dossier" ? " (Mars n'a pas de bouton pour rétablir un dossier annulé : à voir avec Mach Associates)" : ""}.`);
@@ -685,8 +783,8 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
 
 export const MARS_INSTRUCTIONS = `
 Mars (logiciel de réservation actuel de l'agence) :
-- Outils mars_* : mars_chercher (dossier par référence, nom ou e-mail), mars_dossier (tout un dossier, couts_par_ligne=true pour fournisseurs et coûts), mars_clients (base clients CAS), mars_devis (dossiers créés sur une période, avec la note de calcul), mars_ventes_marges (CA et marge par vendeur, EUR et GBP), mars_point_du_jour (options qui expirent, départs, prépaiements, tâches), mars_rapports puis mars_rapport (les ~80 rapports Mars).
+- Outils mars_* : mars_chercher (dossier par référence, nom ou e-mail), mars_dossier (tout un dossier, couts_par_ligne=true pour fournisseurs et coûts), mars_clients (base clients CAS), mars_devis (dossiers créés sur une période, avec la note de calcul), mars_ventes_marges (CA et marge par vendeur, EUR et GBP), mars_point_du_jour (options qui expirent, départs, prépaiements, tâches), mars_rapports puis mars_rapport (les ~80 rapports Mars), mars_documents (factures, vouchers), mars_circuits (destinations).
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
 - Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
-- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_ajouter_prix, mars_ajouter_note, mars_annuler_dossier, mars_annuler) : seulement dans les devis au statut Option, jamais de facture, paiement, e-mail ni dossier confirmé. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
+- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler) : seulement dans les devis au statut Option, jamais de facture, paiement, e-mail ni dossier confirmé. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
