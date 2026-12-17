@@ -445,12 +445,12 @@ export function makeWp(ctx: {
         if (!ctx.writeEnabled()) return LOCKED;
         const e = await ctx.journal.get(Number(a.entree));
         if (!e) throw new Error(`Entrée ${a.entree} introuvable dans le journal.`);
-        if (e.undone_at) throw new Error(`Entrée ${e.id} déjà défaite le ${String(e.undone_at).slice(0, 16)} par ${e.undone_by}.`);
+        if (e.undone_at) throw new Error(`Entrée ${e.id} déjà défaite le ${new Date(e.undone_at).toISOString().slice(0, 16).replace("T", " ")} par ${e.undone_by}.`);
         if (!e.ok) throw new Error(`L'entrée ${e.id} n'a pas abouti : rien à défaire.`);
         const id = Number(e.booking);
         if (e.tool === "wp_creer_offre") {
           const p = await getPost(id);
-          if (a.confirmer !== true) return { apercu: `mettre à la corbeille l'offre ${id} « ${raw(p.title)} » créée le ${String(e.at).slice(0, 16)} (statut actuel : ${p.status})`, a_faire: "Relancez avec confirmer: true après accord de la personne." };
+          if (a.confirmer !== true) return { apercu: `mettre à la corbeille l'offre ${id} « ${raw(p.title)} » créée le ${new Date(e.at).toISOString().slice(0, 16).replace("T", " ")} (statut actuel : ${p.status})`, a_faire: "Relancez avec confirmer: true après accord de la personne." };
           const jid = await ctx.journal.add({ tool: "wp_annuler", booking: String(id), action: `retour arrière de l'entrée ${e.id} : corbeille`, before: snapshot(p), undo_of: e.id, ok: false, error: "en cours" });
           await api(`sejour/${id}`, { method: "DELETE" });
           await ctx.journal.update(jid, { after: { status: "trash" }, ok: true });
