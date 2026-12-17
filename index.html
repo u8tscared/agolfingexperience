@@ -1084,6 +1084,8 @@ document.addEventListener('click',e=>{if(e.target.closest('#ft-acc,[data-acc]'))
   w.addEventListener('pointerenter',()=>{if(!w.classList.contains('go'))return;w.classList.remove('go');void w.offsetWidth;w.classList.add('go')})}else w.classList.add('done')}
 
 /* ---------- ancres ---------- */
+/* un lien du menu ferme toujours le menu, même vers la page déjà affichée */
+mnu.addEventListener('click',e=>{if(e.target.closest('a[href]')&&mnu.classList.contains('on'))menu(false)});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const h=a.getAttribute('href');if(mnu.classList.contains('on'))menu(false);
   if(/^#hotel-/.test(h))return;
   if(h in PAGEOF&&h!=='#offres'&&h!=='#top'){e.preventDefault();goto(h);return}
