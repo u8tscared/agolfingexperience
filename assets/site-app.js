@@ -283,6 +283,7 @@ const row=(ic,t,s,ctl,id)=>`<div class="ct-r"${id?` id="${id}"`:''}><span class=
 const seg=(k,cur,opts)=>`<div class="ct-sg" data-k="${k}">${opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${cur===o[0]}">${o[1]}</button>`).join('')}</div>`;
 const R={
  0(){const c=B.cfg,D=A.DEST[c.dest];return `<div><p class="bk-k">Étape 1 · Votre voyage</p><h2>Vos dates, <em>vos règles</em></h2><p class="lead">Chaque réglage se modifie ici, et l'estimation suit en direct.</p>
+  ${!B.bound&&window.AGE_DESTS?(()=>{const L=window.AGE_DESTS(),G=[...new Set(L.map(x=>x.g||''))];return `<label class="ct-dst"><small>${I('flag',15)} Destination</small><select id="bk-dst" aria-label="Destination">${G.map(g=>{const o=L.filter(x=>(x.g||'')===g).map(x=>`<option value="${esc(x.v)}"${x.v===c.dest?' selected':''}>${esc(x.l)}</option>`).join('');return g?`<optgroup label="${esc(g)}">${o}</optgroup>`:o}).join('')}</select></label>`})():''}
   <div class="ct-dates"><label class="ct-d" id="ct-dep"><small>${I('cal',15)} Départ</small><b id="d-dep"></b><span id="d-depy"></span><input type="date" id="bk-date" value="${B.start}" min="${rngB().min}"${rngB().max?` max="${rngB().max}"`:''} aria-label="Date de départ"></label>
    <div class="ct-n"><small>${I('moon',15)} Nuits</small>${stepper('nights',c.nights,c.nights,...LIM.nights)}</div>
    <div class="ct-d ro"><small>${I('cal',15)} Retour</small><b id="d-ret"></b><span id="d-rety"></span></div></div>
@@ -360,6 +361,7 @@ function upd0(){const c=B.cfg,D=A.DEST[c.dest],pax=c.pax.g+(c.pax.n||0),dep=pars
 function bind(n){
   const c=B.cfg,body=$('#bk-b');body.onclick=null;
   if(n===0){const inp=$('#bk-date');
+    const dst=$('#bk-dst');if(dst)dst.onchange=()=>{if(!window.AGE_HOT)return;Object.assign(c,window.AGE_HOT(dst.value));B.hotel0=c.hotel;delete c.roomType;c.roomSupp=0;go(0)};
     inp.onchange=()=>{let v=inp.value;if(!v)return;const rg=rngB(),o=offB();
       if(v<rg.min){v=rg.min;toast('Départ possible à partir du '+fmtD(v)+'.')}else if(rg.max&&v>rg.max){v=rg.max;toast('Cette offre est valable jusqu\'au '+fmtD(rg.max)+'.')}
       if(o){const w=A.offerStart(o,v,minStart());if(w!==v){v=w;toast('Premier départ possible à ce tarif : '+fmtD(v)+'.')}}
