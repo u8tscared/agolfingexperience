@@ -250,9 +250,9 @@ async function verifyScreens(ref?: string) {
 // ---------- écriture (verrouillée tant que le secret MARS_WRITE ≠ "on") ----------
 // Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
 // Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
-const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=5)?$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/, /\/Mars3\/Forms\/Inputbox\.aspx\?Type=TransferBooking&BookingID=[1-9]\d*$/];
-const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel)$/;
-const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord)$/;
+const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=(1|5))?$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/, /\/Mars3\/Forms\/Inputbox\.aspx\?Type=TransferBooking&BookingID=[1-9]\d*$/];
+const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel|lbMarkDone|Edit)$/;
+const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord|cmdSaveStatus)$/;
 const W_ARGS = /^(|CancelBooking)$/;
 class Locked extends Error {}
 async function post(path: string, opt: { from?: any; set?: Record<string, string>; all?: string[]; target?: string; arg?: string; button?: [string, string] }) {
@@ -421,7 +421,7 @@ async function deleteNote(id: string, texte: string) {
   await post(p, { from: n0, target: tg });
 }
 // Champs du dossier modifiables (listes à enregistrement immédiat de l'onglet Admin)
-const ADMIN_FIELDS: Record<string, [string, string]> = { marque: ["ddlBrand", "Marque"], langue: ["ddlLanguage", "Langue"], provenance: ["ddlAdverts", "Provenance (response code)"], type_traitement: ["ddlBookingProcessingTypes", "Type de traitement"] };
+const ADMIN_FIELDS: Record<string, [string, string]> = { devise: ["ddlCurrency", "Devise"], billetterie: ["ddlTicketingStatus", "Billetterie"], tarification_liste: ["ddlPricing", "Tarification"], marque: ["ddlBrand", "Marque"], langue: ["ddlLanguage", "Langue"], provenance: ["ddlAdverts", "Provenance (response code)"], type_traitement: ["ddlBookingProcessingTypes", "Type de traitement"] };
 async function setAdminField(id: string, champ: string, valeur: string) {
   const [suffix, what] = ADMIN_FIELDS[champ] ?? [];
   if (!suffix) throw new Error(`Champ « ${champ} » non modifiable : ${Object.keys(ADMIN_FIELDS).join(", ")}.`);
@@ -479,6 +479,46 @@ async function pricingLink(id: string, suffix: string) {
   const tg = P.postbackTargets(d0, "$" + suffix)[0];
   if (!tg) throw new Error(`Action indisponible sur ce dossier (lien ${suffix} absent de l'onglet Pricing).`);
   await post(p, { from: d0, target: tg });
+}
+// Date d'expiration de l'option (onglet Admin : txtExpiryDate + Save)
+async function setExpiry(id: string, iso: string) {
+  const p = B(id, "0");
+  const d0 = await page(p);
+  if (!P.nameEnding(d0, "txtExpiryDate")) throw new Error(`Le dossier ${id} n'a pas de date d'expiration modifiable (ce n'est plus une option ?).`);
+  await post(p, { from: d0, set: { txtExpiryDate: P.frDate(iso) }, button: ["cmdSaveStatus", "Save"] });
+  const now = P.isoDate(P.fieldsById(await page(p), { prefix: "AdminTabPanel" }).txtExpiryDate);
+  if (now !== iso) throw new Error(`La date d'expiration n'a pas été prise (lue : ${now}).`);
+}
+// Tâches du dossier (onglet Tasks) : marquer faite ou supprimer, par texte
+async function taskAction(id: string, match: string, action: "faite" | "supprimer") {
+  const p = B(id, "1&InfoTab=1");
+  const d0 = await page(p);
+  const tg = rowTarget(d0, "dgBQI", match, action === "faite" ? "$lbMarkDone" : "$lbDelete");
+  if (!tg) throw new Error(`Tâche « ${cut(match, 60)} » introuvable (ou déjà faite) dans le dossier ${id}.`);
+  await post(p, { from: d0, target: tg });
+}
+// Fiche client CAS (onglet Personal) : ouvre la fiche par son nom exact, lit, change, enregistre
+const CAS_FIELDS: Record<string, string> = { civilite: "txtTitle", prenom: "txtFirstName", nom: "txtLastName", naissance: "txtDOB", initiales: "txtInitials" };
+async function editCustomer(fiche: string, changes: Record<string, string>) {
+  const path = "/Mars3/CASSearch.aspx";
+  const last = fiche.trim().split(/\s+/).pop()!;
+  const { d: res } = await post(path, { set: { txtName: last, ddlDBase: "0" }, button: ["cmdSearch", "Search"] });
+  const t = [...res.querySelectorAll("table[id]")].find((x: any) => /dgList$/.test(x.getAttribute("id")));
+  const hits = t ? P.rowsOf(t).filter((r: any) => P.postbackTargets(r, "$Edit").length && P.clean(r.textContent).toLowerCase().includes(fiche.toLowerCase())) : [];
+  if (hits.length > 1) throw new Error(`Plusieurs fiches correspondent à « ${fiche} » : précisez le nom exact (voir mars_clients).`);
+  const tg = hits[0] && P.postbackTargets(hits[0], "$Edit")[0];
+  if (!tg) throw new Error(`Fiche « ${fiche} » introuvable dans la base CAS (voir mars_clients).`);
+  const { d: f } = await post(path, { from: res, target: tg });
+  const cur = P.fieldsById(f, { prefix: "CASDbases", skipEmpty: false });
+  const avant: Record<string, string> = {}, set: Record<string, string> = {};
+  for (const [k, v] of Object.entries(changes)) {
+    const suf = CAS_FIELDS[k]; if (!suf) throw new Error(`Champ « ${k} » non modifiable : ${Object.keys(CAS_FIELDS).join(", ")}.`);
+    avant[k] = k === "naissance" ? (P.isoDate(cur[suf]) ?? "") : (cur[suf] ?? "");
+    set[suf] = k === "naissance" && v ? P.frDate(isoIn(v, "naissance")) : k === "nom" ? v.toUpperCase() : v;
+  }
+  const { d: saved } = await post(path, { from: f, set, button: ["cmdSaveRecord", "Save"] });
+  const errs = marsErrors(saved); if (errs.length) throw new Error(`Mars a refusé la fiche : ${errs.join(" ; ")}`);
+  return avant;
 }
 async function cancelBooking(id: string) {
   const p = B(id, "1");
@@ -742,7 +782,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       run: async (a) => {
         const id = refOf(a.reference); const champ = need(a.champ, "le champ"); const valeur = need(a.valeur, "la valeur");
         const admin = (await snap(id) as any).admin ?? {};
-        const key = ({ marque: "marque", langue: "langue", provenance: "provenance", type_traitement: "type_traitement" } as any)[champ];
+        const key = ({ marque: "marque", langue: "langue", provenance: "provenance", type_traitement: "type_traitement", devise: "devise", billetterie: "billetterie", tarification_liste: "tarification" } as any)[champ];
         return write({ tool: "mars_modifier_dossier", booking: id, action: `${champ} : ${admin[key] ?? "?"} → ${valeur}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, champ, avant: admin[key], apres: valeur }, run: async () => ({ champ, valeur: await setAdminField(id, champ, valeur), avant: admin[key] }) });
       },
     },
@@ -791,6 +831,38 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_prolonger_option", title: "Mars : changer la date d'expiration d'un devis", annotations: WR,
+      description: "Change la date d'expiration de l'option d'un devis Mars (onglet Admin), par exemple pour prolonger un devis. L'ancienne date est gardée : mars_annuler la remet. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), date: DATE("Nouvelle date d'expiration"), confirmer: CONF, confirmation: CONF2 }, ["reference", "date"]),
+      run: async (a) => {
+        const id = refOf(a.reference); const iso = isoIn(a.date, "date"); const av = (await snap(id) as any).admin?.expiration_option;
+        return write({ tool: "mars_prolonger_option", booking: id, action: `expiration ${av ?? "?"} → ${iso}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, expiration_actuelle: av, nouvelle_expiration: iso }, run: async () => { await setExpiry(id, iso); return { avant: av, expiration: iso }; } });
+      },
+    },
+    {
+      name: "mars_tache", title: "Mars : tâche d'un dossier", annotations: WR,
+      description: "Marque faite (« Mark as Done ») ou supprime une tâche d'un dossier Mars, désignée par un morceau de son texte (voir mars_dossier, rubrique tâches). Supprimer demande une double confirmation. Ne se défait pas automatiquement.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), tache: str("Un morceau du texte de la tâche"), action: str("Action", { enum: ["faite", "supprimer"] }), confirmer: CONF, confirmation: CONF2 }, ["reference", "tache", "action"]),
+      run: async (a) => {
+        const id = refOf(a.reference); const t = need(a.tache, "la tâche"); const act = a.action === "supprimer" ? "supprimer" : "faite";
+        const found = ((await snap(id) as any).taches ?? []).filter((x: any) => String(x.description ?? "").toLowerCase().includes(t.toLowerCase()));
+        if (!found.length) throw new Error(`Aucune tâche du dossier ${id} ne contient « ${t} ».`);
+        if (found.length > 1) throw new Error(`Plusieurs tâches contiennent « ${t} » : ${found.map((x: any) => cut(x.description, 60)).join(" ; ")}. Précisez.`);
+        return write({ tool: "mars_tache", booking: id, action: `tâche ${act} : ${cut(found[0].description, 80)}`, mot: act === "supprimer" ? "SUPPRIMER TACHE" : undefined, important: act === "supprimer" ? "la tâche sera supprimée de Mars" : undefined, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, tache: found[0], action: act }, run: async () => { await taskAction(id, t, act); return { tache: found[0].description, action: act, irreversible: true }; } });
+      },
+    },
+    {
+      name: "mars_modifier_client", title: "Mars : modifier une fiche client", annotations: WR,
+      description: "Modifie une fiche de la base clients Mars (CAS), désignée par son nom exact tel que mars_clients l'affiche : civilité, prénom, nom, initiales, date de naissance. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ fiche: str("Nom exact de la fiche (ex. « Mr F Roullier »)"), civilite: str("Civilité"), prenom: str("Prénom"), nom: str("Nom"), initiales: str("Initiales"), naissance: DATE("Date de naissance"), confirmer: CONF, confirmation: CONF2 }, ["fiche"]),
+      run: async (a) => {
+        const fiche = need(a.fiche, "la fiche"); const changes: Record<string, string> = {};
+        for (const k of Object.keys(CAS_FIELDS)) if (a[k] !== undefined && a[k] !== null) changes[k] = String(a[k]);
+        if (!Object.keys(changes).length) throw new Error("Indiquez au moins un champ à changer.");
+        return write({ tool: "mars_modifier_client", action: `fiche ${fiche} : ${Object.entries(changes).map(([k, v]) => `${k} → ${v}`).join(", ")}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { fiche, changements: changes }, run: async () => ({ fiche, avant: await editCustomer(fiche, changes), apres: changes }) });
+      },
+    },
+    {
       name: "mars_annuler_dossier", title: "Mars : annuler un devis", annotations: { ...WR, destructiveHint: true },
       description: "ACTION IMPORTANTE (double confirmation). Passe un dossier Mars à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Sans confirmer: true, montre seulement l'aperçu.",
       inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
@@ -817,10 +889,20 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
           mars_ajouter_note: [`supprimer la note ajoutée au dossier ${id}`, () => deleteNote(id, args.note ?? "")],
           mars_passer_en_reservation: [`remettre le dossier ${id} sur le circuit ${res.avant}`, async () => { await transferBooking(id, res.avant); }],
           mars_tarification: [`rebasculer la tarification du dossier ${id} en ${res.avant}`, async () => { await pricingLink(id, "lnkPricingModel"); }],
+          mars_prolonger_option: [`remettre l'expiration du dossier ${id} au ${res.avant}`, async () => { await setExpiry(id, res.avant); }],
+          mars_modifier_client: [`remettre la fiche ${res.fiche} comme avant (${Object.entries(res.avant ?? {}).map(([k, v]) => `${k} : ${v || "vide"}`).join(", ")})`, async () => { await editCustomer(res.apres?.nom ? res.apres.nom : res.fiche, res.avant ?? {}); }],
           mars_modifier_dossier: [`remettre ${res.champ} à « ${res.avant} » sur le dossier ${id}`, async () => { await setAdminField(id, res.champ, res.avant); }],
           mars_modifier_ligne: [`remettre la ligne ${res.ligne} du dossier ${id} comme avant (${Object.entries(res.avant ?? {}).map(([k, v]) => `${k} : ${v || "vide"}`).join(", ")})`, async () => { await editItineraryLine(id, res.ligne, res.avant ?? {}, res.apres?.description); }],
         };
         const plan = plans[e.tool];
+        if (plan && e.tool === "mars_modifier_client") {
+          if (a.confirmer !== true) return { apercu: plan[0], a_faire: "Relancez avec confirmer: true après accord de la personne." };
+          const jid = await ctx.journal.add({ tool: "mars_annuler", action: `retour arrière de l'entrée ${e.id} : ${plan[0]}`, undo_of: e.id, ok: false, error: "en cours" });
+          try { await plan[1](); } catch (err) { await ctx.journal.update(jid, { ok: false, error: (err as Error).message }); throw err; }
+          await ctx.journal.update(jid, { after: { fait: plan[0] }, ok: true });
+          await ctx.journal.markUndone(e.id);
+          return { ok: true, fait: plan[0], entree_journal: jid };
+        }
         if (!plan || !id) throw new Error(`L'action « ${e.tool} » ne se défait pas automatiquement${e.tool === "mars_annuler_dossier" ? " (Mars n'a pas de bouton pour rétablir un dossier annulé : à voir avec Mach Associates)" : ""}.`);
         const avant = e.before ? { statut: e.before.statut, itineraire: e.before.itineraire, prix: e.before.prix } : undefined;
         if (a.confirmer !== true) return { apercu: plan[0], photo_d_avant: avant, a_faire: "Relancez avec confirmer: true après accord de la personne." };
