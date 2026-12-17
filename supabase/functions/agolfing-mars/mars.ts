@@ -779,12 +779,13 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
   ];
   // ---------- outils d'écriture ----------
   const WR = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
+  const IMP = { readOnlyHint: false, destructiveHint: true, openWorldHint: true };
   const LOCKED = { verrouille: true, message: "L'écriture dans Mars n'est pas encore activée pour ce connecteur (secret MARS_WRITE). Rien n'a été fait : préparez le devis dans la conversation et saisissez-le dans Mars, ou demandez à Marceau d'activer l'écriture." };
   // Aperçu sans confirmer, puis : photo avant → action → photo après → journal
-  // Double confirmation : actions importantes (passer en réservation, solder, tarification…) et toute écriture
-  // dans un dossier qui n'est plus un devis (Confirmed, Fully Paid…). La personne doit redonner la phrase exacte.
-  const phraseFor = (id: string | undefined, mot: string) => `JE CONFIRME ${mot}${id ? " " + id : ""}`.toUpperCase();
-  const write = async (o: { tool: string; booking?: string; action: string; apercu: any; confirmer: boolean; confirmation?: string; important?: string; mot?: string; run: (id?: string) => Promise<any> }) => {
+  // Actions importantes (passer en réservation, solder, e-mail…) et toute écriture dans un dossier qui n'est plus
+  // un devis : signalées dans l'aperçu ; la seconde confirmation est la fenêtre d'autorisation de Claude
+  // (outils réglés sur « Demander l'autorisation » dans Claude Team, marqués destructiveHint).
+  const write = async (o: { tool: string; booking?: string; action: string; apercu: any; confirmer: boolean; important?: string; mot?: string; run: (id?: string) => Promise<any> }) => {
     if (!ctx.writeEnabled()) return LOCKED;
     let important = o.important;
     if (o.booking) {
@@ -792,11 +793,9 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       if (/Cancel/i.test(st.statut)) throw new Error(`Dossier ${o.booking} annulé : Claude n'y écrit plus.`);
       if (!/^Option/i.test(st.statut)) important = [important, `le dossier est au statut « ${st.statut} » (réservation, plus un simple devis)`].filter(Boolean).join(" ; ");
     }
-    const phrase = important ? phraseFor(o.booking, o.mot ?? "") .replace(/\s+/g, " ") : undefined;
-    if (!o.confirmer) return { apercu: o.apercu, ...(important ? { double_confirmation: { pourquoi: important, phrase } } : {}), a_faire: important ? `Action importante : rien n'a été écrit. Montrez l'aperçu, expliquez pourquoi c'est important, puis demandez à la personne d'écrire elle-même la phrase « ${phrase} ». Relancez ensuite avec confirmer: true et confirmation: cette phrase.` : "Rien n'a encore été écrit. Montrez cet aperçu à la personne ; relancez avec confirmer: true seulement après son accord." };
-    if (important && String(o.confirmation ?? "").trim().toUpperCase().replace(/\s+/g, " ") !== phrase) return { refuse: true, double_confirmation: { pourquoi: important, phrase }, message: `Action importante : il faut confirmation: « ${phrase} », écrite par la personne elle-même. Rien n'a été écrit.` };
-    const before = o.booking ? await snap(o.booking) : null;
-    const jid = await ctx.journal.add({ tool: o.tool, booking: o.booking, action: o.action + (important ? " [double confirmation]" : ""), before, ok: false, error: "en cours" });
+    if (!o.confirmer) return { apercu: o.apercu, ...(important ? { action_importante: important } : {}), a_faire: important ? `Action importante (${important}) : rien n'a été écrit. Montrez l'aperçu, dites clairement pourquoi c'est important et demandez l'accord explicite de la personne. Relancez ensuite avec confirmer: true : Claude affichera sa fenêtre d'autorisation, que la personne valide elle-même.` : "Rien n'a encore été écrit. Montrez cet aperçu à la personne ; relancez avec confirmer: true seulement après son accord." };
+    const before = await snap(o.booking);
+    const jid = await ctx.journal.add({ tool: o.tool, booking: o.booking, action: o.action + (important ? " [action importante]" : ""), before, ok: false, error: "en cours" });
     try {
       const res = await o.run(o.booking);
       const id = res?.reference ?? o.booking;
@@ -809,17 +808,16 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       throw new Error(`${(e as Error).message} (entrée de journal ${jid} : vérifiez le dossier avec mars_dossier).`);
     }
   };
-  const CONF2 = str("Pour les actions importantes seulement : la phrase « JE CONFIRME … » donnée par l'aperçu, écrite par la personne elle-même");
   const CONF = bool("false (par défaut) = aperçu seulement, rien n'est écrit ; true = écrire dans Mars, après accord explicite de la personne sur l'aperçu");
   tools.push(
     {
       name: "mars_creer_devis", title: "Mars : créer un devis", annotations: WR,
       description: "Crée un dossier devis dans Mars (statut Option, circuit FR-Quoting pour AGE France ou UK-Quoting pour AGE Ltd, expiration J+2 réglée par Mars), avec son client principal (fiche CAS existante, ou nouvelle fiche nom / prénom) et une note facultative (ex. le calcul du devis). Ensuite mars_ajouter_ligne et mars_ajouter_prix. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (le dossier passe à Cancelled).",
-      inputSchema: S({ societe: str("FR = AGE France (SARL, EUR), UK = AGE Ltd (GBP)", { enum: ["FR", "UK"] }), nom: str("Nom de famille du client principal"), prenom: str("Prénom"), civilite: str("Mr, Mrs, Ms…"), fiche_existante: str("Nom exact d'une fiche CAS existante (vu avec mars_clients), pour ne pas créer de doublon"), note: str("Note du dossier (facultative)"), confirmer: CONF, confirmation: CONF2 }, ["societe", "nom"]),
+      inputSchema: S({ societe: str("FR = AGE France (SARL, EUR), UK = AGE Ltd (GBP)", { enum: ["FR", "UK"] }), nom: str("Nom de famille du client principal"), prenom: str("Prénom"), civilite: str("Mr, Mrs, Ms…"), fiche_existante: str("Nom exact d'une fiche CAS existante (vu avec mars_clients), pour ne pas créer de doublon"), note: str("Note du dossier (facultative)"), confirmer: CONF }, ["societe", "nom"]),
       run: async (a) => {
         const societe = a.societe === "UK" ? "UK" : "FR";
         const c = { nom: need(a.nom, "le nom du client"), prenom: a.prenom, civilite: a.civilite, fiche_existante: a.fiche_existante };
-        return write({ tool: "mars_creer_devis", action: `nouveau devis ${societe}-Quoting pour ${c.prenom ?? ""} ${c.nom}`.replace(/\s+/g, " "), confirmer: a.confirmer === true, confirmation: a.confirmation,
+        return write({ tool: "mars_creer_devis", action: `nouveau devis ${societe}-Quoting pour ${c.prenom ?? ""} ${c.nom}`.replace(/\s+/g, " "), confirmer: a.confirmer === true,
           apercu: { circuit: `${societe}-Quoting`, statut: "Option (expiration J+2)", client_principal: c.fiche_existante ? `fiche existante « ${c.fiche_existante} »` : `nouvelle fiche ${c.civilite ?? ""} ${c.prenom ?? ""} ${c.nom.toUpperCase()}`.replace(/\s+/g, " "), note: a.note },
           run: async () => {
             const id = await createBooking(societe);
@@ -832,51 +830,51 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
     },
     {
       name: "mars_ajouter_ligne", title: "Mars : ajouter une ligne d'itinéraire", annotations: WR,
-      description: "Ajoute une ligne à l'itinéraire d'un dossier Mars (dans un dossier confirmé, double confirmation), de n'importe quel type Mars : divers (golf, hôtel comme dans leurs dossiers), horaires (vols et transferts avec heure de début et de fin, comme dans leurs dossiers), vol (aller et retour), voiture, ferry, train. Un hôtel se met en « divers », catégorie hôtel, comme dans leurs dossiers. Avec date, description, horaires et étape retour, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur, commentaire du voucher et coût fournisseur (pour la marge). Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
-      inputSchema: S({ reference: str("Référence du devis Mars"), type: str("Type de ligne Mars (divers par défaut)", { enum: ["divers", "horaires", "vol", "voiture", "ferry", "train"] }), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), heure_debut: str("Heure de début HH:MM (horaires, vol, voiture…)"), heure_fin: str("Heure de fin HH:MM"), date_fin: str("Date de fin AAAA-MM-JJ (départ de l'hôtel, arrivée d'un vol de nuit…)"), retour: { type: "object", description: "Étape retour d'un vol, d'une location de voiture ou d'une ligne à horaires", properties: { date: str("AAAA-MM-JJ"), description: str("ex. « Faro - Lyon »"), heure_debut: str("HH:MM"), date_fin: str("AAAA-MM-JJ"), heure_fin: str("HH:MM") } }, ref_billet: str("Référence du billet électronique"), commissionnable: { type: "boolean", description: "Ligne commissionnable" }, imprimer_voucher: { type: "boolean", description: "Imprimer un voucher pour cette ligne" }, description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), cout_fournisseur: { type: "number", description: "Coût fournisseur total de la ligne, dans la devise du fournisseur (donne la marge dans Mars)" }, prix: { type: "number", description: "Prix de vente de la ligne (0 par défaut : en tarification manuelle, le prix est sur les lignes de prix)" }, libelle_cout: str("Libellé de la ligne de coût (sinon la description)"), confirmer: CONF, confirmation: CONF2 }, ["reference", "description", "date"]),
+      description: "Ajoute une ligne à l'itinéraire d'un dossier Mars (dans un dossier confirmé : action importante), de n'importe quel type Mars : divers (golf, hôtel comme dans leurs dossiers), horaires (vols et transferts avec heure de début et de fin, comme dans leurs dossiers), vol (aller et retour), voiture, ferry, train. Un hôtel se met en « divers », catégorie hôtel, comme dans leurs dossiers. Avec date, description, horaires et étape retour, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur, commentaire du voucher et coût fournisseur (pour la marge). Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
+      inputSchema: S({ reference: str("Référence du devis Mars"), type: str("Type de ligne Mars (divers par défaut)", { enum: ["divers", "horaires", "vol", "voiture", "ferry", "train"] }), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), heure_debut: str("Heure de début HH:MM (horaires, vol, voiture…)"), heure_fin: str("Heure de fin HH:MM"), date_fin: str("Date de fin AAAA-MM-JJ (départ de l'hôtel, arrivée d'un vol de nuit…)"), retour: { type: "object", description: "Étape retour d'un vol, d'une location de voiture ou d'une ligne à horaires", properties: { date: str("AAAA-MM-JJ"), description: str("ex. « Faro - Lyon »"), heure_debut: str("HH:MM"), date_fin: str("AAAA-MM-JJ"), heure_fin: str("HH:MM") } }, ref_billet: str("Référence du billet électronique"), commissionnable: { type: "boolean", description: "Ligne commissionnable" }, imprimer_voucher: { type: "boolean", description: "Imprimer un voucher pour cette ligne" }, description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), cout_fournisseur: { type: "number", description: "Coût fournisseur total de la ligne, dans la devise du fournisseur (donne la marge dans Mars)" }, prix: { type: "number", description: "Prix de vente de la ligne (0 par défaut : en tarification manuelle, le prix est sur les lignes de prix)" }, libelle_cout: str("Libellé de la ligne de coût (sinon la description)"), confirmer: CONF }, ["reference", "description", "date"]),
       run: async (a) => {
         const id = refOf(a.reference);
         const opt = (v: any, w: string) => (v ? isoIn(v, w) : undefined);
         const r = a.retour && typeof a.retour === "object" ? { ...a.retour, date: opt(a.retour.date, "date du retour"), date_fin: opt(a.retour.date_fin, "date de fin du retour") } : undefined;
         const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), type: a.type, heure_debut: a.heure_debut, heure_fin: a.heure_fin, date_fin: opt(a.date_fin, "date de fin"), retour: r, hotel: a.hotel, ref_billet: a.ref_billet, commissionnable: a.commissionnable, imprimer_voucher: a.imprimer_voucher, categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher, cout_fournisseur: a.cout_fournisseur === undefined ? undefined : Number(a.cout_fournisseur), prix: a.prix === undefined ? undefined : Number(a.prix), libelle_cout: a.libelle_cout };
-        return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, ...l }, run: async () => { const notes = await addItineraryLine(id, l); return { ligne: l.description, ...(notes.length ? { remarques: notes } : {}) }; } });
+        return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l }, run: async () => { const notes = await addItineraryLine(id, l); return { ligne: l.description, ...(notes.length ? { remarques: notes } : {}) }; } });
       },
     },
     {
       name: "mars_ajouter_prix", title: "Mars : ajouter une ligne de prix", annotations: WR,
-      description: "Ajoute une ligne de prix manuelle dans l'onglet Pricing d'un devis Mars (dans un dossier confirmé, double confirmation), ex. « Séjour golf 7 nuits – prix par personne » × 4 à 1 290. Montant dans la devise du dossier. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), description: str("Libellé de la ligne de prix"), quantite: { type: "number", description: "Quantité (souvent le nombre de personnes)" }, montant: { type: "number", description: "Prix unitaire dans la devise du dossier" }, confirmer: CONF, confirmation: CONF2 }, ["reference", "description", "quantite", "montant"]),
+      description: "Ajoute une ligne de prix manuelle dans l'onglet Pricing d'un devis Mars (dans un dossier confirmé : action importante), ex. « Séjour golf 7 nuits – prix par personne » × 4 à 1 290. Montant dans la devise du dossier. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), description: str("Libellé de la ligne de prix"), quantite: { type: "number", description: "Quantité (souvent le nombre de personnes)" }, montant: { type: "number", description: "Prix unitaire dans la devise du dossier" }, confirmer: CONF }, ["reference", "description", "quantite", "montant"]),
       run: async (a) => {
         const id = refOf(a.reference);
         const l = { description: need(a.description, "le libellé"), quantite: Number(a.quantite), montant: Number(a.montant) };
         if (!(l.quantite > 0) || !Number.isFinite(l.montant)) throw new Error("Quantité et montant doivent être des nombres.");
-        return write({ tool: "mars_ajouter_prix", booking: id, action: `prix : ${cut(l.description, 100)} ${l.quantite} × ${l.montant}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, ...l, total: Math.round(l.quantite * l.montant * 100) / 100 }, run: async () => { await addPriceLine(id, l); return { prix: l }; } });
+        return write({ tool: "mars_ajouter_prix", booking: id, action: `prix : ${cut(l.description, 100)} ${l.quantite} × ${l.montant}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l, total: Math.round(l.quantite * l.montant * 100) / 100 }, run: async () => { await addPriceLine(id, l); return { prix: l }; } });
       },
     },
     {
       name: "mars_ajouter_note", title: "Mars : ajouter une note", annotations: WR,
-      description: "Ajoute une note (Booking Note) à un devis Mars, double confirmation si le dossier est confirmé : par exemple le détail du calcul du devis. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), texte: str("Texte de la note"), confirmer: CONF, confirmation: CONF2 }, ["reference", "texte"]),
+      description: "Ajoute une note (Booking Note) à un devis Mars, action importante si le dossier est confirmé : par exemple le détail du calcul du devis. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), texte: str("Texte de la note"), confirmer: CONF }, ["reference", "texte"]),
       run: async (a) => {
         const id = refOf(a.reference); const texte = need(a.texte, "le texte");
-        return write({ tool: "mars_ajouter_note", booking: id, action: `note : ${cut(texte, 100)}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, note: texte }, run: async () => { await addNote(id, texte); return { note: cut(texte, 200) }; } });
+        return write({ tool: "mars_ajouter_note", booking: id, action: `note : ${cut(texte, 100)}`, confirmer: a.confirmer === true, apercu: { dossier: id, note: texte }, run: async () => { await addNote(id, texte); return { note: cut(texte, 200) }; } });
       },
     },
     {
       name: "mars_modifier_dossier", title: "Mars : modifier un devis", annotations: WR,
-      description: "Change un réglage d'un devis Mars (dans un dossier confirmé, double confirmation) dans l'onglet Admin : marque (AGE France / AGE Ltd), langue, provenance (response code) ou type de traitement. La valeur d'avant est gardée : mars_annuler la remet. Sans confirmer: true, montre seulement l'aperçu.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), champ: str("Réglage", { enum: Object.keys(ADMIN_FIELDS) }), valeur: str("Nouvelle valeur, telle qu'elle apparaît dans la liste de Mars"), confirmer: CONF, confirmation: CONF2 }, ["reference", "champ", "valeur"]),
+      description: "Change un réglage d'un devis Mars (dans un dossier confirmé : action importante) dans l'onglet Admin : marque (AGE France / AGE Ltd), langue, provenance (response code) ou type de traitement. La valeur d'avant est gardée : mars_annuler la remet. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), champ: str("Réglage", { enum: Object.keys(ADMIN_FIELDS) }), valeur: str("Nouvelle valeur, telle qu'elle apparaît dans la liste de Mars"), confirmer: CONF }, ["reference", "champ", "valeur"]),
       run: async (a) => {
         const id = refOf(a.reference); const champ = need(a.champ, "le champ"); const valeur = need(a.valeur, "la valeur");
         const admin = (await snap(id) as any).admin ?? {};
         const key = ({ marque: "marque", langue: "langue", provenance: "provenance", type_traitement: "type_traitement", devise: "devise", billetterie: "billetterie", tarification_liste: "tarification" } as any)[champ];
-        return write({ tool: "mars_modifier_dossier", booking: id, action: `${champ} : ${admin[key] ?? "?"} → ${valeur}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, champ, avant: admin[key], apres: valeur }, run: async () => ({ champ, valeur: await setAdminField(id, champ, valeur), avant: admin[key] }) });
+        return write({ tool: "mars_modifier_dossier", booking: id, action: `${champ} : ${admin[key] ?? "?"} → ${valeur}`, confirmer: a.confirmer === true, apercu: { dossier: id, champ, avant: admin[key], apres: valeur }, run: async () => ({ champ, valeur: await setAdminField(id, champ, valeur), avant: admin[key] }) });
       },
     },
     {
       name: "mars_modifier_ligne", title: "Mars : modifier une ligne d'itinéraire", annotations: WR,
-      description: "Modifie une ligne de l'itinéraire d'un devis Mars (dans un dossier confirmé, double confirmation), désignée par son numéro dans mars_dossier (1 = première) : description, date, horaires (début, fin, étape retour), fournisseur, devise, références, commentaire du voucher, catégorie. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), ligne: int("Numéro de la ligne (1 = première, dans l'ordre de mars_dossier : Mars trie par date)"), description_actuelle: str("Description actuelle de cette ligne (ou un morceau), pour être sûr de modifier la bonne"), description: str("Nouvelle description"), date: DATE("Nouvelle date"), fournisseur: str("Nouveau fournisseur (nom dans Mars)"), devise: str("Devise fournisseur"), ref_fournisseur: str("Référence fournisseur"), voucher: str("Commentaire du voucher"), categorie: str("Catégorie (lignes Misc)"), date_depart: str("Date de début de l'étape (lignes à horaires), AAAA-MM-JJ"), heure_debut: str("Heure de début, HH:MM (vol, transfert…)"), date_arrivee: str("Date de fin de l'étape, AAAA-MM-JJ"), heure_fin: str("Heure de fin, HH:MM"), retour_date: str("Date de l'étape retour, AAAA-MM-JJ"), retour_description: str("Description de l'étape retour"), retour_heure_debut: str("Heure de début du retour"), retour_heure_fin: str("Heure de fin du retour"), ref_billet: str("Référence du billet électronique"), confirmer: CONF, confirmation: CONF2 }, ["reference", "ligne", "description_actuelle"]),
+      description: "Modifie une ligne de l'itinéraire d'un devis Mars (dans un dossier confirmé : action importante), désignée par son numéro dans mars_dossier (1 = première) : description, date, horaires (début, fin, étape retour), fournisseur, devise, références, commentaire du voucher, catégorie. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), ligne: int("Numéro de la ligne (1 = première, dans l'ordre de mars_dossier : Mars trie par date)"), description_actuelle: str("Description actuelle de cette ligne (ou un morceau), pour être sûr de modifier la bonne"), description: str("Nouvelle description"), date: DATE("Nouvelle date"), fournisseur: str("Nouveau fournisseur (nom dans Mars)"), devise: str("Devise fournisseur"), ref_fournisseur: str("Référence fournisseur"), voucher: str("Commentaire du voucher"), categorie: str("Catégorie (lignes Misc)"), date_depart: str("Date de début de l'étape (lignes à horaires), AAAA-MM-JJ"), heure_debut: str("Heure de début, HH:MM (vol, transfert…)"), date_arrivee: str("Date de fin de l'étape, AAAA-MM-JJ"), heure_fin: str("Heure de fin, HH:MM"), retour_date: str("Date de l'étape retour, AAAA-MM-JJ"), retour_description: str("Description de l'étape retour"), retour_heure_debut: str("Heure de début du retour"), retour_heure_fin: str("Heure de fin du retour"), ref_billet: str("Référence du billet électronique"), confirmer: CONF }, ["reference", "ligne", "description_actuelle"]),
       run: async (a) => {
         const id = refOf(a.reference); const ligne = Number(a.ligne);
         const changes: Record<string, string> = {};
@@ -886,73 +884,73 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
         if (!cur) throw new Error(`Ligne ${ligne} introuvable dans le dossier ${id}.`);
         const want = need(a.description_actuelle, "la description actuelle de la ligne").toLowerCase();
         if (!String(cur.description ?? "").toLowerCase().includes(want)) throw new Error(`La ligne ${ligne} est « ${cur.description} », pas « ${a.description_actuelle} » : relisez mars_dossier (Mars trie les lignes par date).`);
-        return write({ tool: "mars_modifier_ligne", booking: id, action: `ligne ${ligne} (${cut(cur.description, 60)}) : ${Object.keys(changes).join(", ")}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, ligne, actuelle: cur, changements: changes }, run: async () => ({ ligne, ...(await editItineraryLine(id, ligne, changes, cur.description)), apres: changes }) });
+        return write({ tool: "mars_modifier_ligne", booking: id, action: `ligne ${ligne} (${cut(cur.description, 60)}) : ${Object.keys(changes).join(", ")}`, confirmer: a.confirmer === true, apercu: { dossier: id, ligne, actuelle: cur, changements: changes }, run: async () => ({ ligne, ...(await editItineraryLine(id, ligne, changes, cur.description)), apres: changes }) });
       },
     },
     {
       name: "mars_passer_en_reservation", title: "Mars : passer un devis sur sa destination", annotations: { ...WR, destructiveHint: true },
-      description: "ACTION IMPORTANTE (double confirmation). Transfère un dossier sur le circuit de sa destination, comme « Transfer Booking » dans Mars : par exemple un devis accepté de FR-Quoting vers FR-PT-ALGA (codes : mars_circuits). L'ancien circuit est gardé : mars_annuler le remet.",
-      inputSchema: S({ reference: str("Référence du dossier Mars"), circuit: str("Code du circuit de destination (ex. FR-PT-ALGA)"), confirmer: CONF, confirmation: CONF2 }, ["reference", "circuit"]),
+      description: "ACTION IMPORTANTE (fenêtre d'autorisation). Transfère un dossier sur le circuit de sa destination, comme « Transfer Booking » dans Mars : par exemple un devis accepté de FR-Quoting vers FR-PT-ALGA (codes : mars_circuits). L'ancien circuit est gardé : mars_annuler le remet.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), circuit: str("Code du circuit de destination (ex. FR-PT-ALGA)"), confirmer: CONF }, ["reference", "circuit"]),
       run: async (a) => {
         const id = refOf(a.reference); const code = need(a.circuit, "le code du circuit").toUpperCase();
         const st = await statusOf(id);
-        return write({ tool: "mars_passer_en_reservation", booking: id, action: `circuit ${st.circuit} → ${code}`, mot: "TRANSFERT", important: "le dossier change de circuit (destination), comme une mise en réservation", confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, circuit_actuel: st.circuit, nouveau_circuit: code, statut: st.statut }, run: async () => { await transferBooking(id, code); return { avant: st.circuit, circuit: code }; } });
+        return write({ tool: "mars_passer_en_reservation", booking: id, action: `circuit ${st.circuit} → ${code}`, mot: "TRANSFERT", important: "le dossier change de circuit (destination), comme une mise en réservation", confirmer: a.confirmer === true, apercu: { dossier: id, circuit_actuel: st.circuit, nouveau_circuit: code, statut: st.statut }, run: async () => { await transferBooking(id, code); return { avant: st.circuit, circuit: code }; } });
       },
     },
     {
       name: "mars_solder", title: "Mars : marquer un dossier soldé", annotations: { ...WR, destructiveHint: true },
-      description: "ACTION IMPORTANTE (double confirmation, ne se défait pas). Clique « Set Fully Paid » dans l'onglet Pricing : le dossier passe à Fully Paid. Seulement quand le client a vraiment tout payé.",
-      inputSchema: S({ reference: str("Référence du dossier Mars"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
+      description: "ACTION IMPORTANTE (fenêtre d'autorisation, ne se défait pas). Clique « Set Fully Paid » dans l'onglet Pricing : le dossier passe à Fully Paid. Seulement quand le client a vraiment tout payé.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), confirmer: CONF }, ["reference"]),
       run: async (a) => {
         const id = refOf(a.reference); const pr = (await snap(id) as any).prix ?? {};
-        return write({ tool: "mars_solder", booking: id, action: "Set Fully Paid", mot: "SOLDER", important: "le dossier passe à Fully Paid et Mars ne permet pas de revenir en arrière", confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, prix_total: pr.prix_total, encaisse: pr.encaisse, reste_du: pr.reste_du, devise: pr.devise }, run: async () => { await pricingLink(id, "lnkSetFullyPaid"); return { statut: (await statusOf(id)).statut, irreversible: true }; } });
+        return write({ tool: "mars_solder", booking: id, action: "Set Fully Paid", mot: "SOLDER", important: "le dossier passe à Fully Paid et Mars ne permet pas de revenir en arrière", confirmer: a.confirmer === true, apercu: { dossier: id, prix_total: pr.prix_total, encaisse: pr.encaisse, reste_du: pr.reste_du, devise: pr.devise }, run: async () => { await pricingLink(id, "lnkSetFullyPaid"); return { statut: (await statusOf(id)).statut, irreversible: true }; } });
       },
     },
     {
-      name: "mars_tarification", title: "Mars : tarification manuelle ou automatique", annotations: WR,
-      description: "ACTION IMPORTANTE (double confirmation). Bascule la tarification du dossier entre manuelle (lignes de prix saisies, ce que fait l'agence) et automatique (prix calculés par Mars depuis les lignes), comme « Pricing to Auto / Manual ». mars_annuler rebascule.",
-      inputSchema: S({ reference: str("Référence du dossier Mars"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
+      name: "mars_tarification", title: "Mars : tarification manuelle ou automatique", annotations: IMP,
+      description: "ACTION IMPORTANTE (fenêtre d'autorisation). Bascule la tarification du dossier entre manuelle (lignes de prix saisies, ce que fait l'agence) et automatique (prix calculés par Mars depuis les lignes), comme « Pricing to Auto / Manual ». mars_annuler rebascule.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), confirmer: CONF }, ["reference"]),
       run: async (a) => {
         const id = refOf(a.reference); const mode = ((await snap(id) as any).prix ?? {}).mode;
-        return write({ tool: "mars_tarification", booking: id, action: `tarification ${mode} → ${mode === "manuel" ? "automatique" : "manuel"}`, mot: "TARIFICATION", important: "les prix du dossier peuvent changer", confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, mode_actuel: mode, nouveau_mode: mode === "manuel" ? "automatique" : "manuel" }, run: async () => { await pricingLink(id, "lnkPricingModel"); return { avant: mode, mode: ((await snap(id) as any).prix ?? {}).mode }; } });
+        return write({ tool: "mars_tarification", booking: id, action: `tarification ${mode} → ${mode === "manuel" ? "automatique" : "manuel"}`, mot: "TARIFICATION", important: "les prix du dossier peuvent changer", confirmer: a.confirmer === true, apercu: { dossier: id, mode_actuel: mode, nouveau_mode: mode === "manuel" ? "automatique" : "manuel" }, run: async () => { await pricingLink(id, "lnkPricingModel"); return { avant: mode, mode: ((await snap(id) as any).prix ?? {}).mode }; } });
       },
     },
     {
       name: "mars_prolonger_option", title: "Mars : changer la date d'expiration d'un devis", annotations: WR,
       description: "Change la date d'expiration de l'option d'un devis Mars (onglet Admin), par exemple pour prolonger un devis. L'ancienne date est gardée : mars_annuler la remet. Sans confirmer: true, montre seulement l'aperçu.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), date: DATE("Nouvelle date d'expiration"), confirmer: CONF, confirmation: CONF2 }, ["reference", "date"]),
+      inputSchema: S({ reference: str("Référence du devis Mars"), date: DATE("Nouvelle date d'expiration"), confirmer: CONF }, ["reference", "date"]),
       run: async (a) => {
         const id = refOf(a.reference); const iso = isoIn(a.date, "date"); const av = (await snap(id) as any).admin?.expiration_option;
-        return write({ tool: "mars_prolonger_option", booking: id, action: `expiration ${av ?? "?"} → ${iso}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, expiration_actuelle: av, nouvelle_expiration: iso }, run: async () => { await setExpiry(id, iso); return { avant: av, expiration: iso }; } });
+        return write({ tool: "mars_prolonger_option", booking: id, action: `expiration ${av ?? "?"} → ${iso}`, confirmer: a.confirmer === true, apercu: { dossier: id, expiration_actuelle: av, nouvelle_expiration: iso }, run: async () => { await setExpiry(id, iso); return { avant: av, expiration: iso }; } });
       },
     },
     {
-      name: "mars_tache", title: "Mars : tâche d'un dossier", annotations: WR,
-      description: "Marque faite (« Mark as Done ») ou supprime une tâche d'un dossier Mars, désignée par un morceau de son texte (voir mars_dossier, rubrique tâches). Supprimer demande une double confirmation. Ne se défait pas automatiquement.",
-      inputSchema: S({ reference: str("Référence du dossier Mars"), tache: str("Un morceau du texte de la tâche"), action: str("Action", { enum: ["faite", "supprimer"] }), confirmer: CONF, confirmation: CONF2 }, ["reference", "tache", "action"]),
+      name: "mars_tache", title: "Mars : tâche d'un dossier", annotations: IMP,
+      description: "Marque faite (« Mark as Done ») ou supprime une tâche d'un dossier Mars, désignée par un morceau de son texte (voir mars_dossier, rubrique tâches). Supprimer est une action importante. Ne se défait pas automatiquement.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), tache: str("Un morceau du texte de la tâche"), action: str("Action", { enum: ["faite", "supprimer"] }), confirmer: CONF }, ["reference", "tache", "action"]),
       run: async (a) => {
         const id = refOf(a.reference); const t = need(a.tache, "la tâche"); const act = a.action === "supprimer" ? "supprimer" : "faite";
         const found = ((await snap(id) as any).taches ?? []).filter((x: any) => String(x.description ?? "").toLowerCase().includes(t.toLowerCase()));
         if (!found.length) throw new Error(`Aucune tâche du dossier ${id} ne contient « ${t} ».`);
         if (found.length > 1) throw new Error(`Plusieurs tâches contiennent « ${t} » : ${found.map((x: any) => cut(x.description, 60)).join(" ; ")}. Précisez.`);
-        return write({ tool: "mars_tache", booking: id, action: `tâche ${act} : ${cut(found[0].description, 80)}`, mot: act === "supprimer" ? "SUPPRIMER TACHE" : undefined, important: act === "supprimer" ? "la tâche sera supprimée de Mars" : undefined, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, tache: found[0], action: act }, run: async () => { await taskAction(id, t, act); return { tache: found[0].description, action: act, irreversible: true }; } });
+        return write({ tool: "mars_tache", booking: id, action: `tâche ${act} : ${cut(found[0].description, 80)}`, mot: act === "supprimer" ? "SUPPRIMER TACHE" : undefined, important: act === "supprimer" ? "la tâche sera supprimée de Mars" : undefined, confirmer: a.confirmer === true, apercu: { dossier: id, tache: found[0], action: act }, run: async () => { await taskAction(id, t, act); return { tache: found[0].description, action: act, irreversible: true }; } });
       },
     },
     {
       name: "mars_modifier_client", title: "Mars : modifier une fiche client", annotations: WR,
       description: "Modifie une fiche de la base clients Mars (CAS), désignée par son nom exact tel que mars_clients l'affiche : civilité, prénom, nom, initiales, date de naissance. Les valeurs d'avant sont gardées : mars_annuler les remet. Sans confirmer: true, montre seulement l'aperçu.",
-      inputSchema: S({ fiche: str("Nom exact de la fiche (ex. « Mr F Roullier »)"), civilite: str("Civilité"), prenom: str("Prénom"), nom: str("Nom"), initiales: str("Initiales"), naissance: DATE("Date de naissance"), confirmer: CONF, confirmation: CONF2 }, ["fiche"]),
+      inputSchema: S({ fiche: str("Nom exact de la fiche (ex. « Mr F Roullier »)"), civilite: str("Civilité"), prenom: str("Prénom"), nom: str("Nom"), initiales: str("Initiales"), naissance: DATE("Date de naissance"), confirmer: CONF }, ["fiche"]),
       run: async (a) => {
         const fiche = need(a.fiche, "la fiche"); const changes: Record<string, string> = {};
         for (const k of Object.keys(CAS_FIELDS)) if (a[k] !== undefined && a[k] !== null) changes[k] = String(a[k]);
         if (!Object.keys(changes).length) throw new Error("Indiquez au moins un champ à changer.");
-        return write({ tool: "mars_modifier_client", action: `fiche ${fiche} : ${Object.entries(changes).map(([k, v]) => `${k} → ${v}`).join(", ")}`, confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { fiche, changements: changes }, run: async () => ({ fiche, avant: await editCustomer(fiche, changes), apres: changes }) });
+        return write({ tool: "mars_modifier_client", action: `fiche ${fiche} : ${Object.entries(changes).map(([k, v]) => `${k} → ${v}`).join(", ")}`, confirmer: a.confirmer === true, apercu: { fiche, changements: changes }, run: async () => ({ fiche, avant: await editCustomer(fiche, changes), apres: changes }) });
       },
     },
     {
       name: "mars_envoyer_email", title: "Mars : envoyer un e-mail depuis un dossier", annotations: { ...WR, destructiveHint: true },
-      description: "ACTION IMPORTANTE (double confirmation, ne se défait pas). Envoie un e-mail depuis Mars, rangé dans le dossier (expéditeur : l'adresse de réservation de l'agence). Soit à partir d'un modèle Mars (mars_modeles_email), soit avec objet et texte libres ; pièces jointes possibles : facture, vouchers, atol (les derniers documents générés). L'aperçu montre exactement le destinataire, l'objet, le texte et les pièces.",
-      inputSchema: S({ reference: str("Référence du dossier Mars"), modele: str("Modèle Mars (nom ou numéro), facultatif"), a: { type: "array", items: { type: "string" }, description: "Adresses des destinataires (sinon celles du modèle)" }, cc: { type: "array", items: { type: "string" }, description: "Copie" }, objet: str("Objet (sinon celui du modèle)"), texte: str("Texte de l'e-mail (sinon celui du modèle) ; HTML accepté"), pieces_jointes: { type: "array", items: { type: "string", enum: ["facture", "vouchers", "atol"] }, description: "Pièces jointes" }, confirmer: CONF, confirmation: CONF2 }, ["reference"]),
+      description: "ACTION IMPORTANTE (fenêtre d'autorisation, ne se défait pas). Envoie un e-mail depuis Mars, rangé dans le dossier (expéditeur : l'adresse de réservation de l'agence). Soit à partir d'un modèle Mars (mars_modeles_email), soit avec objet et texte libres ; pièces jointes possibles : facture, vouchers, atol (les derniers documents générés). L'aperçu montre exactement le destinataire, l'objet, le texte et les pièces.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), modele: str("Modèle Mars (nom ou numéro), facultatif"), a: { type: "array", items: { type: "string" }, description: "Adresses des destinataires (sinon celles du modèle)" }, cc: { type: "array", items: { type: "string" }, description: "Copie" }, objet: str("Objet (sinon celui du modèle)"), texte: str("Texte de l'e-mail (sinon celui du modèle) ; HTML accepté"), pieces_jointes: { type: "array", items: { type: "string", enum: ["facture", "vouchers", "atol"] }, description: "Pièces jointes" }, confirmer: CONF }, ["reference"]),
       run: async (a) => {
         const id = refOf(a.reference);
         const t = a.modele ? await emailTemplate(id, String(a.modele)) : null;
@@ -968,15 +966,15 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
           pieces = a.pieces_jointes.map((k: string) => { const p = avail.find((x: any) => x.ContentDisposition === PIECES[k]); if (!p) throw new Error(`Pas de ${k} disponible pour ce dossier (générez d'abord le document dans Mars).`); return p; });
         }
         const payload = { To: to, Cc: mail(a.cc), Bcc: [], Subject: subject, Body: body, Attachments: pieces };
-        return write({ tool: "mars_envoyer_email", booking: id, action: `e-mail « ${cut(subject, 80)} » à ${to.map((x: any) => x.Address).join(", ")}`, mot: "ENVOI", important: "un e-mail part vraiment, au nom de l'agence, et ne peut pas être rappelé", confirmer: a.confirmer === true, confirmation: a.confirmation,
+        return write({ tool: "mars_envoyer_email", booking: id, action: `e-mail « ${cut(subject, 80)} » à ${to.map((x: any) => x.Address).join(", ")}`, mot: "ENVOI", important: "un e-mail part vraiment, au nom de l'agence, et ne peut pas être rappelé", confirmer: a.confirmer === true,
           apercu: { dossier: id, de: t?.email.From?.Address ?? "adresse de réservation de l'agence", a: to.map((x: any) => x.Address), cc: payload.Cc.map((x: any) => x.Address), objet: subject, texte: cut(htmlText(body), 4000), pieces_jointes: pieces.map((p) => p.FileName) },
           run: async () => { const j = await api("POST", `api/emails/bookings/${id}`, payload); if (!j.success) throw new Error(`Mars n'a pas envoyé l'e-mail : ${j.message}`); return { envoye: true, a: to.map((x: any) => x.Address), objet: subject, irreversible: true }; } });
       },
     },
     {
-      name: "mars_generer_document", title: "Mars : générer un document", annotations: WR,
-      description: "Génère un document Mars pour un dossier, comme « Generate Documents » : document de devis (Quote Document), facture pro forma (Proforma Invoice), selon ce que Mars propose pour ce dossier. Sans confirmer, liste les documents possibles avec un aperçu du texte. La pro forma demande une double confirmation. Le document généré se retrouve dans mars_documents et peut être joint à un e-mail.",
-      inputSchema: S({ reference: str("Référence du dossier Mars"), document: str("Nom du document (ex. « Quote Document », « Proforma Invoice »)"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
+      name: "mars_generer_document", title: "Mars : générer un document", annotations: IMP,
+      description: "Génère un document Mars pour un dossier, comme « Generate Documents » : document de devis (Quote Document), facture pro forma (Proforma Invoice), selon ce que Mars propose pour ce dossier. Sans confirmer, liste les documents possibles avec un aperçu du texte. La pro forma est une action importante. Le document généré se retrouve dans mars_documents et peut être joint à un e-mail.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), document: str("Nom du document (ex. « Quote Document », « Proforma Invoice »)"), confirmer: CONF }, ["reference"]),
       run: async (a) => {
         const id = refOf(a.reference);
         const { docs } = await docsToGenerate(id);
@@ -987,23 +985,23 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
         let texte: string | undefined;
         if (doc.apercu && a.confirmer !== true) { try { const u = new URL(doc.apercu); const pv = await page(u.pathname.replace(/^\/age/, "") + u.search); texte = cut(P.clean(pv.body?.textContent ?? ""), 3000); } catch { /* aperçu facultatif */ } }
         const quote = /quote/i.test(doc.nom);
-        return write({ tool: "mars_generer_document", booking: id, action: `document généré : ${doc.nom}`, mot: quote ? undefined : "DOCUMENT", important: quote ? undefined : "un document officiel (pro forma / facture) est créé dans Mars", confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, document: doc.nom, apercu: doc.apercu, texte },
+        return write({ tool: "mars_generer_document", booking: id, action: `document généré : ${doc.nom}`, mot: quote ? undefined : "DOCUMENT", important: quote ? undefined : "un document officiel (pro forma / facture) est créé dans Mars", confirmer: a.confirmer === true, apercu: { dossier: id, document: doc.nom, apercu: doc.apercu, texte },
           run: async () => { const { p, d, docs: again } = await docsToGenerate(id); const tg = again.find((x: any) => x.nom === doc.nom)?.cible; if (!tg) throw new MarsChanged("Generate Documents", "lien Generate"); await post(p, { from: d, target: tg }); return { document: doc.nom, irreversible: true }; } });
       },
     },
     {
       name: "mars_annuler_dossier", title: "Mars : annuler un devis", annotations: { ...WR, destructiveHint: true },
-      description: "ACTION IMPORTANTE (double confirmation). Passe un dossier Mars à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Sans confirmer: true, montre seulement l'aperçu.",
-      inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
+      description: "ACTION IMPORTANTE (fenêtre d'autorisation). Passe un dossier Mars à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Sans confirmer: true, montre seulement l'aperçu.",
+      inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF }, ["reference"]),
       run: async (a) => {
         const id = refOf(a.reference);
-        return write({ tool: "mars_annuler_dossier", booking: id, action: "devis annulé (Cancelled)", mot: "ANNULER", important: "Mars n'a pas de bouton pour rétablir un dossier annulé", confirmer: a.confirmer === true, confirmation: a.confirmation, apercu: { dossier: id, effet: "statut → Cancelled, irréversible dans Mars" }, run: async () => { await cancelBooking(id); return { statut: "Cancelled" }; } });
+        return write({ tool: "mars_annuler_dossier", booking: id, action: "devis annulé (Cancelled)", mot: "ANNULER", important: "Mars n'a pas de bouton pour rétablir un dossier annulé", confirmer: a.confirmer === true, apercu: { dossier: id, effet: "statut → Cancelled, irréversible dans Mars" }, run: async () => { await cancelBooking(id); return { statut: "Cancelled" }; } });
       },
     },
     {
       name: "mars_annuler", title: "Mars : revenir en arrière", annotations: { ...WR, destructiveHint: true },
       description: "Défait une action faite par Claude dans Mars, d'après son numéro d'entrée dans mars_journal : supprime la ligne d'itinéraire, la ligne de prix ou la note ajoutée, ou passe à Cancelled le devis créé. Montre la photo du dossier d'avant. Sans confirmer: true, montre seulement ce qui sera défait.",
-      inputSchema: S({ entree: int("Numéro d'entrée du journal (mars_journal)"), confirmer: CONF, confirmation: CONF2 }, ["entree"]),
+      inputSchema: S({ entree: int("Numéro d'entrée du journal (mars_journal)"), confirmer: CONF }, ["entree"]),
       run: async (a) => {
         if (!ctx.writeEnabled()) return LOCKED;
         const e = await ctx.journal.get(Number(a.entree));
@@ -1077,4 +1075,4 @@ Mars (logiciel de réservation actuel de l'agence) :
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
 - Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
-- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email, mars_generer_document) : jamais de paiement. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) demandent une DOUBLE confirmation : l'aperçu donne une phrase « JE CONFIRME … » ; la personne doit l'écrire elle-même dans la conversation, puis tu la passes dans confirmation. Ne l'écris jamais à sa place. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
+- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email, mars_generer_document) : jamais de paiement. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) sont signalées par l'aperçu (action_importante) : explique pourquoi, demande un accord explicite, puis relance avec confirmer: true ; la fenêtre d'autorisation de Claude sert de seconde confirmation, validée par la personne elle-même. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
