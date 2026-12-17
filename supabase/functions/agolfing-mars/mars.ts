@@ -587,6 +587,15 @@ const HTML_ENT: Record<string, string> = { eacute: "é", egrave: "è", ecirc: "�
 const htmlText = (h: string) => P.clean(P.decode(String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&(\w+);/g, (m, e) => HTML_ENT[e] ?? m)));
 const PIECES: Record<string, string> = { facture: "Booking_Invoice_As_Pdf", vouchers: "Booking_Voucher_As_Pdf", atol: "ATOL_Certificate" };
 // Documents à générer (onglet Documents › Generate Documents) : nom, lien d'aperçu, action Generate
+// Lien public (sans connexion) du dernier « Quote Document » généré : Mars ne sait pas le joindre en pièce jointe
+async function latestQuoteLink(id: string) {
+  const d = await page(`/Mars3/Booking.aspx?BookingID=${id}&ProductTab=8&DocumentBar=4`);
+  const t = [...d.querySelectorAll("table[id]")].find((x: any) => /gvListOfDocs$/.test(x.getAttribute("id")));
+  const rows = t ? P.rowsOf(t).slice(1).filter((r: any) => /quote/i.test(P.clean(r.textContent))) : [];
+  const links = rows.flatMap((r: any) => [...r.querySelectorAll("a")].map((x: any) => x.getAttribute("href") || "").filter((h: string) => /Webdocuments\/documents\//.test(h)));
+  const h = links.pop();
+  return h ? new URL(h, BASE() + "/Mars3/").toString() : undefined;
+}
 async function docsToGenerate(id: string) {
   const p = `/Mars3/Booking.aspx?BookingID=${id}&ProductTab=8&DocumentBar=3`;
   const d = await page(p);
@@ -949,8 +958,8 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
     },
     {
       name: "mars_envoyer_email", title: "Mars : envoyer un e-mail depuis un dossier", annotations: { ...WR, destructiveHint: true },
-      description: "ACTION IMPORTANTE (fenêtre d'autorisation, ne se défait pas). Envoie un e-mail depuis Mars, rangé dans le dossier (expéditeur : l'adresse de réservation de l'agence). Soit à partir d'un modèle Mars (mars_modeles_email), soit avec objet et texte libres ; pièces jointes possibles : facture, vouchers, atol (les derniers documents générés). L'aperçu montre exactement le destinataire, l'objet, le texte et les pièces.",
-      inputSchema: S({ reference: str("Référence du dossier Mars"), modele: str("Modèle Mars (nom ou numéro), facultatif"), a: { type: "array", items: { type: "string" }, description: "Adresses des destinataires (sinon celles du modèle)" }, cc: { type: "array", items: { type: "string" }, description: "Copie" }, objet: str("Objet (sinon celui du modèle)"), texte: str("Texte de l'e-mail (sinon celui du modèle) ; HTML accepté"), pieces_jointes: { type: "array", items: { type: "string", enum: ["facture", "vouchers", "atol"] }, description: "Pièces jointes" }, confirmer: CONF }, ["reference"]),
+      description: "ACTION IMPORTANTE (fenêtre d'autorisation, ne se défait pas). Envoie un e-mail depuis Mars, rangé dans le dossier (expéditeur : l'adresse de réservation de l'agence). Soit à partir d'un modèle Mars (mars_modeles_email), soit avec objet et texte libres ; pièces jointes possibles : facture, vouchers, atol (les derniers documents générés) ; avec devis: true, un bouton « Voir votre devis » mène au dernier devis Mars généré. L'aperçu montre exactement le destinataire, l'objet, le texte et les pièces.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), modele: str("Modèle Mars (nom ou numéro), facultatif"), a: { type: "array", items: { type: "string" }, description: "Adresses des destinataires (sinon celles du modèle)" }, cc: { type: "array", items: { type: "string" }, description: "Copie" }, objet: str("Objet (sinon celui du modèle)"), texte: str("Texte de l'e-mail (sinon celui du modèle) ; HTML accepté"), pieces_jointes: { type: "array", items: { type: "string", enum: ["facture", "vouchers", "atol"] }, description: "Pièces jointes" }, devis: { type: "boolean", description: "Ajoute au mail un bouton « Voir votre devis » vers le dernier devis Mars généré (Quote Document, lisible par le client sans connexion). Mars ne permet pas de joindre ce document en pièce jointe." }, confirmer: CONF }, ["reference"]),
       run: async (a) => {
         const id = refOf(a.reference);
         const t = a.modele ? await emailTemplate(id, String(a.modele)) : null;
@@ -959,7 +968,14 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
         if (!to.length) throw new Error("Aucun destinataire : donnez a (le modèle n'a pas d'adresse pour ce client).");
         const subject = a.objet ?? t?.email.Subject; if (!subject) throw new Error("Il manque l'objet.");
         const bodyIn = a.texte ?? t?.email.Body; if (!bodyIn) throw new Error("Il manque le texte.");
-        const body = /<\w+[^>]*>/.test(bodyIn) ? bodyIn : String(bodyIn).split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br />")}</p>`).join("\n");
+        let body = /<\w+[^>]*>/.test(bodyIn) ? bodyIn : String(bodyIn).split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br />")}</p>`).join("\n");
+        let lienDevis: string | undefined;
+        if (a.devis) {
+          lienDevis = await latestQuoteLink(id);
+          if (!lienDevis) throw new Error("Aucun devis Mars généré pour ce dossier : lancez d'abord mars_generer_document avec « Quote Document ».");
+          const btn = `<p style="margin:24px 0"><a href="${lienDevis}" style="background:#042662;color:#ffffff;padding:12px 22px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;display:inline-block">Voir votre devis</a></p>`;
+          body = /<\/body>/i.test(body) ? body.replace(/<\/body>/i, btn + "</body>") : body + "\n" + btn;
+        }
         let pieces: any[] = [];
         if (a.pieces_jointes?.length) {
           const avail = t ? t.pieces : (await emailTemplate(id, (await emailTemplates(id))[0].id)).pieces;
@@ -967,7 +983,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
         }
         const payload = { To: to, Cc: mail(a.cc), Bcc: [], Subject: subject, Body: body, Attachments: pieces };
         return write({ tool: "mars_envoyer_email", booking: id, action: `e-mail « ${cut(subject, 80)} » à ${to.map((x: any) => x.Address).join(", ")}`, mot: "ENVOI", important: "un e-mail part vraiment, au nom de l'agence, et ne peut pas être rappelé", confirmer: a.confirmer === true,
-          apercu: { dossier: id, de: t?.email.From?.Address ?? "adresse de réservation de l'agence", a: to.map((x: any) => x.Address), cc: payload.Cc.map((x: any) => x.Address), objet: subject, texte: cut(htmlText(body), 4000), pieces_jointes: pieces.map((p) => p.FileName) },
+          apercu: { dossier: id, de: t?.email.From?.Address ?? "adresse de réservation de l'agence", a: to.map((x: any) => x.Address), cc: payload.Cc.map((x: any) => x.Address), objet: subject, texte: cut(htmlText(body), 4000), pieces_jointes: pieces.map((p) => p.FileName), ...(lienDevis ? { lien_devis: lienDevis } : {}) },
           run: async () => { const j = await api("POST", `api/emails/bookings/${id}`, payload); if (!j.success) throw new Error(`Mars n'a pas envoyé l'e-mail : ${j.message}`); return { envoye: true, a: to.map((x: any) => x.Address), objet: subject, irreversible: true }; } });
       },
     },
