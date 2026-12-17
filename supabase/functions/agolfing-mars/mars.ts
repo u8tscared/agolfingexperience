@@ -252,7 +252,7 @@ async function verifyScreens(ref?: string) {
 // Chemin séparé de la lecture : liste blanche d'écrans, de cibles et de boutons propres à l'écriture.
 // Jamais : facture, paiement, e-mail, transfert, copie, fermeture ou suppression de dossier.
 const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=(1|5))?$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=8&DocumentBar=3$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/, /\/Mars3\/Forms\/Inputbox\.aspx\?Type=TransferBooking&BookingID=[1-9]\d*$/];
-const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel|lbMarkDone|Edit|lbGenerate)$/;
+const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel|lbMarkDone|Edit|lbGenerate|lnkPriceDescription)$/;
 const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord|cmdSaveStatus)$/;
 const W_ARGS = /^(|CancelBooking)$/;
 class Locked extends Error {}
@@ -428,6 +428,28 @@ async function addPriceLine(id: string, l: { description: string; quantite: numb
   if (!st || !P.nameEnding(f1, "txtPriceDescription")) throw new MarsChanged("onglet Pricing", "ligne de prix à saisir");
   const { d: f2 } = await post(p, { from: f1, set: { txtPriceDescription: l.description, ddlSuppTypes: "1", txtPriceQuantity: String(l.quantite), txtPriceAmount: String(l.montant) }, target: st });
   if (P.nameEnding(f2, "txtPriceDescription")) { const errs = marsErrors(f2); throw new Error(`Mars n'a pas enregistré le prix${errs.length ? " : " + errs.join(" ; ") : ""}.`); }
+}
+// Majoration (Mark Up %) de l'onglet Pricing : l'agence travaille à 0 % (le circuit FR-Quoting met 18,5 % par défaut)
+async function markupZero(id: string) {
+  const p = B(id, "7");
+  const pr = await page(p);
+  const t = [...pr.querySelectorAll("table[id]")].find((x: any) => /dgPricing$/.test(x.getAttribute("id")));
+  const row = t ? P.rowsOf(t).find((r: any) => /Mark Up/i.test(P.clean(r.textContent))) : null;
+  if (!row) throw new MarsChanged("onglet Pricing", "ligne Mark Up %");
+  const cur = Number((P.clean(row.textContent).match(/Mark Up %\s*(-?[\d.,]+)/i) ?? [])[1]?.replace(",", ".") ?? NaN);
+  if (cur === 0) return false;
+  const tg = P.postbackTargets(row, "$lnkPriceDescription")[0];
+  if (!tg) throw new MarsChanged("onglet Pricing", "lien Mark Up %");
+  const { d: f1 } = await post(p, { from: pr, target: tg });
+  const st = P.postbackTargets(f1, "$cmdSavePrice")[0];
+  if (!st || !P.nameEnding(f1, "txtPriceDescription")) throw new MarsChanged("onglet Pricing", "saisie du Mark Up");
+  await post(p, { from: f1, set: { txtPriceDescription: "0" }, target: st });
+  const chk = await page(p);
+  const t2 = [...chk.querySelectorAll("table[id]")].find((x: any) => /dgPricing$/.test(x.getAttribute("id")));
+  const row2 = t2 ? P.rowsOf(t2).find((r: any) => /Mark Up/i.test(P.clean(r.textContent))) : null;
+  const now = Number((P.clean(row2?.textContent ?? "").match(/Mark Up %\s*(-?[\d.,]+)/i) ?? [])[1]?.replace(",", ".") ?? NaN);
+  if (now !== 0) throw new Error(`Le Mark Up du dossier ${id} est resté à ${now} % : à remettre à 0 dans Mars (onglet Pricing).`);
+  return true;
 }
 async function deletePriceLine(id: string, description: string) {
   await deleteRow(B(id, "7"), "dgPricing", description, "$cmdDeletePrice", "Ligne de prix");
@@ -834,6 +856,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
             const out: any = { reference: id };
             try { out.client = await setLeadBooker(id, c); if (a.note) { await addNote(id, String(a.note)); out.note = "ajoutée"; } }
             catch (e) { out.reste_a_faire = `Dossier ${id} créé mais : ${(e as Error).message}`; }
+            try { if (await markupZero(id)) out.mark_up = "Mark Up remis à 0 %"; } catch (e) { out.mark_up = `Mark Up non remis à 0 : ${(e as Error).message}`; }
             return out;
           } });
       },
@@ -858,7 +881,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
         const id = refOf(a.reference);
         const l = { description: need(a.description, "le libellé"), quantite: Number(a.quantite), montant: Number(a.montant) };
         if (!(l.quantite > 0) || !Number.isFinite(l.montant)) throw new Error("Quantité et montant doivent être des nombres.");
-        return write({ tool: "mars_ajouter_prix", booking: id, action: `prix : ${cut(l.description, 100)} ${l.quantite} × ${l.montant}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l, total: Math.round(l.quantite * l.montant * 100) / 100 }, run: async () => { await addPriceLine(id, l); return { prix: l }; } });
+        return write({ tool: "mars_ajouter_prix", booking: id, action: `prix : ${cut(l.description, 100)} ${l.quantite} × ${l.montant}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l, total: Math.round(l.quantite * l.montant * 100) / 100 }, run: async () => { await addPriceLine(id, l); const mk = await markupZero(id).then((x) => x ? "Mark Up remis à 0 %" : undefined, (e) => `Mark Up non remis à 0 : ${(e as Error).message}`); return { prix: l, ...(mk ? { mark_up: mk } : {}) }; } });
       },
     },
     {
