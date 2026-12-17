@@ -186,7 +186,8 @@ async function bookingFull(id: string, detail: boolean) {
   return o;
 }
 
-export function makeMars() {
+type Journal = { add: (e: any) => Promise<number>; update: (id: number, p: any) => Promise<void>; get: (id: number) => Promise<any>; list: (a: any) => Promise<any[]>; markUndone: (id: number) => Promise<void> };
+export function makeMars(ctx: { journal: Journal; who: () => string; writeEnabled: () => boolean }) {
   const tools: Tool[] = [
     {
       name: "mars_chercher", title: "Mars : chercher un dossier", annotations: RO,
@@ -306,6 +307,12 @@ export function makeMars() {
         });
         return out;
       },
+    },
+    {
+      name: "mars_journal", title: "Mars : journal des actions de Claude", annotations: RO,
+      description: "Liste ce que Claude a fait dans Mars via ce connecteur (qui, quand, quel dossier, quelle action, réussite ou erreur, annulée ou non), avec le numéro d'entrée à donner à mars_annuler. Chaque écriture garde une photo du dossier avant et après.",
+      inputSchema: S({ reference: str("Filtrer sur un dossier Mars (facultatif)"), max: int("Nombre d'entrées (30 par défaut)") }),
+      run: async (a) => ({ ecriture: ctx.writeEnabled() ? "autorisée" : "verrouillée", entrees: await ctx.journal.list({ booking: a.reference ? refOf(a.reference) : undefined, limit: a.max }) }),
     },
   ];
   return { tools };
