@@ -977,7 +977,7 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
           const many = a.propositions.length > 1;
           const blocs = a.propositions.map((pr: any, i: number) => {
             const n = Number(pr.personnes);
-            const m = pr.montant_texte ? esc(pr.montant_texte) : pr.montant_par_personne !== undefined ? `${Number(pr.montant_par_personne).toLocaleString("fr-FR", { maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, " ")}${sym}` : "";
+            const m = pr.montant_texte ? esc(pr.montant_texte) : pr.montant_par_personne !== undefined ? `${Number(pr.montant_par_personne).toLocaleString("fr-FR", { maximumFractionDigits: 2, useGrouping: false }).replace(/\u202f|\u00a0/g, " ")}${sym}` : "";
             return `<div><span style="background-color:#FF8C00;">${many ? `Proposition ${i + 1} : ` : ""}${esc(pr.titre)}</span></div>\n<div>&nbsp;</div>\n<div><strong>Cette proposition pour ${n} ${n > 1 ? "personnes" : "personne"} comprend :</strong></div>\n<div>&nbsp;</div>\n<div>${(pr.contenu ?? []).map(esc).join("<br>\n")}</div>\n` +
               (m ? `<p><span style="color:#800000;"><strong>Montant du séjour par personne : ${m}</strong></span></p>\n` : "") +
               (pr.validite ? `<p><span style="background-color:#FFFF00;">${esc(pr.validite)}</span></p>\n` : "") + `<p>&nbsp;</p>`;
