@@ -382,6 +382,80 @@ export function makeWp(ctx: {
       },
     },
     {
+      name: "wp_modifier_offres", title: "Site : modifier plusieurs offres d'un coup", annotations: IMP,
+      description: "Modifie jusqu'à 400 offres en une seule fois, avec UNE seule autorisation pour tout le lot. Deux façons, combinables : offres = [{id, …champs qui changent}] (un changement propre à chaque offre), et/ou ids + remplacements = [{champ, chercher, remplacer}] (le même remplacement de texte appliqué à toutes les offres listées ; champ = inclus, accroche, note_prix ou titre). Sans confirmer: true, montre un résumé du lot et quelques exemples avant → après. Avec confirmer: true, applique tout, une entrée de journal par offre (chacune se défait avec wp_annuler). Préférer cet outil à wp_modifier_offre dès qu'il y a plus d'une offre.",
+      inputSchema: S({
+        offres: { type: "array", description: "Changements propres à chaque offre", items: { type: "object", properties: { id: int("Numéro WordPress de l'offre"), ...champs }, required: ["id"], additionalProperties: false } },
+        ids: ints("Offres auxquelles appliquer les remplacements"),
+        remplacements: { type: "array", description: "Remplacements de texte appliqués à toutes les offres de ids", items: { type: "object", properties: { champ: str("Champ", { enum: ["inclus", "accroche", "note_prix", "titre"] }), chercher: str("Texte exact à trouver"), remplacer: str("Texte qui le remplace (vide = supprimer)") }, required: ["champ", "chercher", "remplacer"], additionalProperties: false } },
+        confirmer: CONF,
+      }),
+      run: async (a) => {
+        const per = new Map<number, any>();
+        for (const o of a.offres ?? []) { const { id, ...rest } = o; per.set(Number(id), { ...(per.get(Number(id)) ?? {}), ...rest }); }
+        const repl = a.remplacements ?? [];
+        if (repl.length) for (const id of a.ids ?? []) if (!per.has(Number(id))) per.set(Number(id), {});
+        if (!per.size) throw new Error("Aucune offre donnée.");
+        if (per.size > 400) throw new Error(`${per.size} offres : 400 au maximum par appel, découpez le lot.`);
+        if (!ctx.writeEnabled()) return LOCKED;
+        // lecture de toutes les fiches (10 à la fois)
+        const ids = [...per.keys()];
+        const posts = new Map<number, any>(), errors: any[] = [];
+        const pool = async <T,>(items: T[], fn: (x: T) => Promise<void>, n = 10) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); };
+        await pool(ids, async (id) => { try { posts.set(id, await getPost(id)); } catch (e) { errors.push({ id, erreur: (e as Error).message }); } });
+        const langOfPost = (p: any) => /£|Travel from/i.test(`${p.acf?.[F.prix] ?? ""} ${p.acf?.[F.dates] ?? ""}`) ? "en" : "fr";
+        const plans: any[] = [];
+        for (const id of ids) {
+          const p = posts.get(id); if (!p) continue;
+          const lang = langOfPost(p);
+          const args: any = { ...per.get(id) };
+          const cur: Record<string, any> = { inclus: lines(raw(p.content)), accroche: raw(p.excerpt), note_prix: p.acf?.[F.note] ?? "", titre: raw(p.title) };
+          let touched = false;
+          for (const r of repl) {
+            const base = args[r.champ] ?? cur[r.champ];
+            const next = Array.isArray(base) ? base.map((l: string) => l.split(r.chercher).join(r.remplacer)).filter((l: string) => l.trim()) : String(base).split(r.chercher).join(r.remplacer);
+            if (JSON.stringify(next) !== JSON.stringify(base)) { args[r.champ] = next; touched = true; }
+          }
+          const own = Object.keys(per.get(id) ?? {}).length > 0;
+          if (!own && !touched) { errors.push({ id, titre: raw(p.title), info: "texte cherché absent : rien à changer" }); continue; }
+          let body: any;
+          try { body = buildPatch(args, lang, p); } catch (e) { errors.push({ id, titre: raw(p.title), erreur: (e as Error).message }); continue; }
+          const avant: any = {}, apres: any = clean(preview(body, lang));
+          for (const k of Object.keys(apres)) avant[k] = k === "inclus" ? cur.inclus : k === "langue" ? lang : (offer(p, lang) as any)[k] ?? cur[k];
+          plans.push({ id, p, lang, body, avant, apres });
+        }
+        const en_ligne = plans.filter((x) => x.p.status === "publish").length;
+        if (a.confirmer !== true) {
+          return {
+            lot: { offres_modifiees: plans.length, dont_en_ligne: en_ligne, ignorees: errors.length },
+            exemples: plans.slice(0, 8).map((x) => ({ id: x.id, titre: raw(x.p.title), langue: x.lang, statut: x.p.status, avant: x.avant, apres: x.apres })),
+            toutes: plans.map((x) => ({ id: x.id, titre: raw(x.p.title), dates: x.p.acf?.[F.dates] })),
+            ignorees: errors.length ? errors : undefined,
+            ...(en_ligne ? { action_importante: `${en_ligne} offre(s) en ligne : le changement sera visible tout de suite sur le site public.` } : {}),
+            a_faire: "Montrez le résumé et les exemples, obtenez un accord explicite pour tout le lot, puis relancez UNE fois avec exactement les mêmes paramètres et confirmer: true (une seule fenêtre d'autorisation pour tout le lot).",
+          };
+        }
+        const done: any[] = [], failed: any[] = [];
+        await pool(plans, async (x) => {
+          const jid = await ctx.journal.add({ tool: "wp_modifier_offre", booking: String(x.id), action: `modifier l'offre ${x.id} « ${raw(x.p.title)} » (${x.lang}, lot)`, before: snapshot(x.p), ok: false, error: "en cours" });
+          try {
+            const { data } = await api(`sejour/${x.id}`, { method: "POST", query: { context: "edit", _fields: FIELDS }, body: x.body });
+            await ctx.journal.update(jid, { after: snapshot(data), ok: true, booking: String(x.id) });
+            done.push({ id: x.id, entree_journal: jid });
+          } catch (e) {
+            await ctx.journal.update(jid, { ok: false, error: (e as Error).message });
+            failed.push({ id: x.id, titre: raw(x.p.title), erreur: (e as Error).message });
+          }
+        }, 8);
+        done.sort((u, v) => u.entree_journal - v.entree_journal);
+        return {
+          ok: failed.length === 0, modifiees: done.length, echecs: failed.length ? failed : undefined, ignorees: errors.length ? errors : undefined,
+          journal: done.length ? { de: done[0].entree_journal, a: done[done.length - 1].entree_journal } : undefined,
+          retour_arriere: "Chaque offre se défait avec wp_annuler et son numéro d'entrée (wp_journal).",
+        };
+      },
+    },
+    {
       name: "wp_publier_offre", title: "Site : mettre une offre en ligne", annotations: IMP,
       description: "Met en ligne une offre en brouillon (visible aussitôt sur le site public). Action importante : uniquement après validation de Sophie ou de l'équipe sur l'aperçu. Vérifie prix, période et expiration avant.",
       inputSchema: S({ id: int("Numéro WordPress de l'offre (brouillon)"), confirmer: CONF }, ["id"]),
@@ -477,6 +551,7 @@ export function makeWp(ctx: {
 export const WP_INSTRUCTIONS = `
 Offres spéciales du site (WordPress) :
 - Une offre spéciale = un « séjour » : un hôtel, une période, un prix par personne, une accroche (« 7 nuits BB + Golf illimité »), une liste de ce qui est compris, l'hôtel et les golfs reliés, une image, et une date d'expiration où elle repasse seule en brouillon. Une fiche par langue : fr (prix en €, « Séjour du 01/01/27 au 28/02/27 ») et en (prix en £, « Travel from … to … ») ; quand une offre arrive, prépare les deux fiches.
+- Plusieurs offres à changer (même texte sur des dizaines d'offres, ou une liste de prix) : TOUJOURS wp_modifier_offres en un seul appel (une seule autorisation pour tout le lot), jamais wp_modifier_offre en boucle.
 - Lecture : wp_offres (liste, filtres), wp_offre (détail), wp_a_verifier (point quotidien : périodes terminées encore en ligne, expirations proches, fiches sans expiration, hôtels dans une seule langue), wp_hotels (numéros d'hôtels et de golfs), wp_images, wp_journal, wp_verifier.
 - Nouvelle offre lue dans un mail ou un contrat : repère l'offre précédente du même hôtel (wp_offres texte=…), puis wp_creer_offre avec copier_de = cette offre et seulement ce qui change. La création est TOUJOURS un brouillon. Ne jamais inventer un prix, une date ou une prestation : tout vient du document lu ; s'il manque une info, demande.
 - Toute écriture en deux temps : appel sans confirmer pour l'aperçu, montré à la personne, puis confirmer: true après son accord explicite. Mettre en ligne (wp_publier_offre), retirer du site (wp_depublier_offres), modifier une offre en ligne et revenir en arrière sont des actions importantes : seulement après validation de Sophie ou de l'équipe ; la fenêtre d'autorisation de Claude sert de seconde confirmation.
