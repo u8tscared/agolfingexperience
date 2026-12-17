@@ -34,8 +34,8 @@ const journal = {
       returning id`;
     return Number(r[0].id);
   },
-  async update(id: number, patch: { after?: unknown; ok?: boolean; error?: string }) {
-    await sql`update mars.journal set after = ${patch.after === undefined ? null : sql.json(patch.after)}, ok = ${patch.ok ?? null}, error = ${patch.error ?? null} where id = ${id}`;
+  async update(id: number, patch: { after?: unknown; ok?: boolean; error?: string; booking?: string }) {
+    await sql`update mars.journal set after = ${patch.after === undefined ? null : sql.json(patch.after)}, ok = ${patch.ok ?? null}, error = ${patch.error ?? null}, booking = coalesce(booking, ${patch.booking ?? null}) where id = ${id}`;
   },
   async get(id: number) { await ensureJournal(); return (await sql`select * from mars.journal where id = ${id}`)[0] ?? null; },
   async list(a: { booking?: string; limit?: number }) {
