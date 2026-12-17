@@ -4,6 +4,7 @@
 // Lecture : submit() n'envoie que des recherches, des rapports et l'ouverture de lignes (jamais Ok / Save / Delete).
 // Écriture : post(), chemin séparé, verrouillé tant que MARS_WRITE ≠ "on", journalisé avec photo avant / après.
 import { parseHTML } from "npm:linkedom@0.18.5";
+import { docPdf, storePdf, mailReady, mailFrom, sendMail } from "./pdf.ts";
 import * as P from "./mars-parse.js";
 
 type Tool = { name: string; title: string; description: string; inputSchema: any; annotations?: any; run: (a: any) => Promise<any> };
@@ -1006,6 +1007,44 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_pdf", title: "Mars : PDF de devis ou de pro forma (charte AGE)", annotations: RO,
+      description: "Fabrique le PDF d'un dossier Mars à la charte AGE : devis ou facture pro forma, avec le client, les dates, l'itinéraire regroupé (vols, transferts, hébergement, golf), les lignes de prix, le total, et les mentions légales de la SARL ou de la Ltd selon la marque du dossier (en anglais si la langue du dossier est l'anglais). Renvoie un lien de téléchargement privé valable 14 jours. Mars ne sait pas joindre ce PDF à ses e-mails ; le connecteur Outlook non plus : pour l'envoyer, donne le lien à la personne et prépare le brouillon Outlook, elle glisse le PDF dedans. Ne modifie rien dans Mars.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), document: str("Document", { enum: ["devis", "proforma"] }) }, ["reference"]),
+      run: async (a) => {
+        const id = refOf(a.reference); const kind = a.document === "proforma" ? "proforma" : "devis";
+        const d = await bookingFull(id, false);
+        if (!(d.prix?.lignes ?? []).length) throw new Error(`Le dossier ${id} n'a aucune ligne de prix : ajoutez-la d'abord (mars_ajouter_prix).`);
+        const nom = `${kind === "proforma" ? "Proforma" : "Devis"}-AGE-${id}.pdf`;
+        const lien = await storePdf(await docPdf(d, kind), nom);
+        const maj = Number(d.prix?.majoration ?? 0);
+        return { reference: id, document: kind, fichier: nom, telecharger: lien, valable: "14 jours", total: d.prix?.prix_total, devise: d.prix?.devise,
+          ...(maj ? { attention: `Mars ajoute une majoration (Mark Up) de ${d.prix.majoration_pct} % sur ce dossier : le total du PDF (${d.prix.prix_total}) la comprend. Vérifiez-la dans l'onglet Pricing.` } : {}) };
+      },
+    },
+    {
+      name: "mars_envoyer_pdf", title: "Mars : envoyer le devis ou la pro forma en pièce jointe", annotations: IMP,
+      description: "ACTION IMPORTANTE (fenêtre d'autorisation, ne se défait pas). Envoie un e-mail au client avec le PDF AGE (devis ou pro forma) en vraie pièce jointe, depuis l'adresse de l'agence ; les réponses arrivent dans leur messagerie. Une note est ajoutée au dossier Mars. Disponible seulement quand l'envoi automatique est activé (sinon : mars_pdf + brouillon Outlook).",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), document: str("Document", { enum: ["devis", "proforma"] }), a: { type: "array", items: { type: "string" }, description: "Destinataires" }, cc: { type: "array", items: { type: "string" }, description: "Copie" }, objet: str("Objet"), texte: str("Texte de l'e-mail (texte simple ou HTML)"), confirmer: CONF }, ["reference", "a", "objet", "texte"]),
+      run: async (a) => {
+        if (!mailReady()) return { pas_active: true, message: "L'envoi automatique avec pièce jointe n'est pas encore activé (il faut le réglage du nom de domaine de l'agence). En attendant : mars_pdf pour le PDF, puis un brouillon Outlook où la personne glisse le PDF." };
+        const id = refOf(a.reference); const kind = a.document === "proforma" ? "proforma" : "devis";
+        const mail = (xs: any) => (xs ?? []).map((x: any) => String(x).trim()).filter(Boolean).map((x: string) => { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)) throw new Error(`Adresse e-mail invalide : ${x}`); return x; });
+        const to = mail(a.a); if (!to.length) throw new Error("Il manque le destinataire.");
+        const cc = mail(a.cc);
+        const subject = need(a.objet, "l'objet"); const bodyIn = need(a.texte, "le texte");
+        const html = /<\w+[^>]*>/.test(bodyIn) ? bodyIn : String(bodyIn).split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br />")}</p>`).join("\n");
+        const nom = `${kind === "proforma" ? "Proforma" : "Devis"}-AGE-${id}.pdf`;
+        return write({ tool: "mars_envoyer_pdf", booking: id, action: `e-mail « ${cut(subject, 80)} » + ${nom} à ${to.join(", ")}`, important: "un e-mail part vraiment, au nom de l'agence, et ne peut pas être rappelé", confirmer: a.confirmer === true,
+          apercu: { dossier: id, de: mailFrom(), a: to, cc, objet: subject, texte: cut(htmlText(html), 4000), piece_jointe: nom },
+          run: async () => {
+            const bytes = await docPdf(await bookingFull(id, false), kind);
+            const mid = await sendMail({ to, cc, subject, html, attachments: [{ filename: nom, bytes }] });
+            await addNote(id, `E-mail envoyé par Claude le ${new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} à ${to.join(", ")} : « ${subject} », pièce jointe ${nom}.`).catch(() => {});
+            return { envoye: true, a: to, objet: subject, piece_jointe: nom, id_envoi: mid, irreversible: true };
+          } });
+      },
+    },
+    {
       name: "mars_annuler_dossier", title: "Mars : annuler un devis", annotations: { ...WR, destructiveHint: true },
       description: "ACTION IMPORTANTE (fenêtre d'autorisation). Passe un dossier Mars à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Sans confirmer: true, montre seulement l'aperçu.",
       inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF }, ["reference"]),
@@ -1091,4 +1130,4 @@ Mars (logiciel de réservation actuel de l'agence) :
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
 - Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
-- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email, mars_generer_document) : jamais de paiement. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) sont signalées par l'aperçu (action_importante) : explique pourquoi, demande un accord explicite, puis relance avec confirmer: true ; la fenêtre d'autorisation de Claude sert de seconde confirmation, validée par la personne elle-même. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
+- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email, mars_envoyer_pdf, mars_generer_document) : jamais de paiement. Pour un devis ou une pro forma à envoyer au client : mars_pdf fabrique le PDF AGE (lien de téléchargement) ; ni Mars ni le connecteur Outlook ne savent le joindre, donc prépare le brouillon Outlook et la personne y glisse le PDF (ou mars_envoyer_pdf si l'envoi automatique est activé). Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) sont signalées par l'aperçu (action_importante) : explique pourquoi, demande un accord explicite, puis relance avec confirmer: true ; la fenêtre d'autorisation de Claude sert de seconde confirmation, validée par la personne elle-même. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
