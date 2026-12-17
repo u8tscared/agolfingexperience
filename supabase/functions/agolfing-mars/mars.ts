@@ -520,6 +520,42 @@ async function editCustomer(fiche: string, changes: Record<string, string>) {
   const errs = marsErrors(saved); if (errs.length) throw new Error(`Mars a refusé la fiche : ${errs.join(" ; ")}`);
   return avant;
 }
+// ---------- e-mails Mars (API JSON de la page Forms/Email.aspx) ----------
+// Attention : l'API répond « problème de base de données » si l'URL n'a pas de paramètre : on ajoute toujours ?_=…
+async function api(method: "GET" | "POST", path: string, body?: unknown) {
+  return serial(async () => {
+    if (!loggedIn) await login();
+    const go = async () => {
+      const u = `${BASE()}/Mars3/${path}${method === "GET" ? (path.includes("?") ? "&" : "?") + "_=" + Date.now() : ""}`;
+      const r = await fetch(u, { method, redirect: "manual", body: body === undefined ? undefined : JSON.stringify(body), headers: { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), "User-Agent": "Mozilla/5.0 (Claude AGE connecteur Mars)", Accept: "*/*", "X-Requested-With": "XMLHttpRequest", ...(body === undefined ? {} : { "Content-Type": "application/json; charset=utf-8" }) } });
+      keep(r);
+      return r;
+    };
+    let r = await go();
+    if (r.status >= 300 && r.status < 400) { await r.body?.cancel(); await login(); r = await go(); }
+    const t = await r.text();
+    let j: any; try { j = JSON.parse(t); } catch { throw new MarsChanged("API e-mails", `réponse inattendue (${r.status})`); }
+    return j;
+  });
+}
+async function emailTemplates(id: string) {
+  const d = await page(`/Mars3/Forms/Email.aspx?BookingID=${id}`);
+  const opts = P.selectOptions(d, "ddlTemplate").filter((o: any) => o.value && o.value !== "-1");
+  expect(opts.length, "écran e-mail", "liste des modèles");
+  return opts.map((o: any) => ({ id: o.value, nom: o.text }));
+}
+async function emailTemplate(id: string, modele: string) {
+  const list = await emailTemplates(id);
+  const w = modele.toLowerCase().trim();
+  const m = list.filter((x) => x.id === modele || x.nom.toLowerCase() === w);
+  const t = m.length ? m : list.filter((x) => x.nom.toLowerCase().includes(w));
+  if (t.length !== 1) throw new Error(t.length ? `Modèle « ${modele} » ambigu : ${t.map((x) => x.nom).join(" ; ")}.` : `Modèle « ${modele} » introuvable (voir mars_modeles_email).`);
+  const j = await api("GET", `api/emails/v2/templates/${t[0].id}/bookings/${id}`);
+  if (!j.success) throw new Error(`Mars n'a pas pu préparer le modèle : ${j.message}`);
+  return { modele: t[0], email: j.value.Email, pieces: j.value.AvailableAttachments ?? [] };
+}
+const htmlText = (h: string) => P.clean(String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&"));
+const PIECES: Record<string, string> = { facture: "Booking_Invoice_As_Pdf", vouchers: "Booking_Voucher_As_Pdf", atol: "ATOL_Certificate" };
 async function cancelBooking(id: string) {
   const p = B(id, "1");
   const d0 = await page(p);
@@ -677,6 +713,17 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
         const f = String(a.filtre ?? "").toLowerCase();
         const rows = g!.rows.filter((r: any) => !f || Object.values(r).join(" ").toLowerCase().includes(f));
         return { total: rows.length, colonnes: g!.head, circuits: rows.slice(0, 200) };
+      },
+    },
+    {
+      name: "mars_modeles_email", title: "Mars : modèles d'e-mail", annotations: RO,
+      description: "Liste les ~50 modèles d'e-mail de Mars (envoi de devis, confirmation, demande de solde, demande de résa hôtel ou golf, bon de commande…). Avec modele, prépare l'e-mail tel que Mars le remplirait pour ce dossier (destinataire, objet, texte, pièces jointes disponibles), sans rien envoyer. Lecture seule.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), modele: str("Nom ou numéro du modèle à préparer (facultatif)") }, ["reference"]),
+      run: async (a) => {
+        const id = refOf(a.reference);
+        if (!a.modele) return { reference: id, modeles: await emailTemplates(id) };
+        const t = await emailTemplate(id, String(a.modele));
+        return { reference: id, modele: t.modele.nom, de: t.email.From?.Address, a: (t.email.To ?? []).map((x: any) => x.Address ?? x.DisplayName), cc: (t.email.Cc ?? []).map((x: any) => x.Address), objet: t.email.Subject, texte: cut(htmlText(t.email.Body), 4000), pieces_jointes_disponibles: t.pieces.map((p: any) => p.FileName) };
       },
     },
     {
@@ -863,6 +910,30 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_envoyer_email", title: "Mars : envoyer un e-mail depuis un dossier", annotations: { ...WR, destructiveHint: true },
+      description: "ACTION IMPORTANTE (double confirmation, ne se défait pas). Envoie un e-mail depuis Mars, rangé dans le dossier (expéditeur : l'adresse de réservation de l'agence). Soit à partir d'un modèle Mars (mars_modeles_email), soit avec objet et texte libres ; pièces jointes possibles : facture, vouchers, atol (les derniers documents générés). L'aperçu montre exactement le destinataire, l'objet, le texte et les pièces.",
+      inputSchema: S({ reference: str("Référence du dossier Mars"), modele: str("Modèle Mars (nom ou numéro), facultatif"), a: { type: "array", items: { type: "string" }, description: "Adresses des destinataires (sinon celles du modèle)" }, cc: { type: "array", items: { type: "string" }, description: "Copie" }, objet: str("Objet (sinon celui du modèle)"), texte: str("Texte de l'e-mail (sinon celui du modèle) ; HTML accepté"), pieces_jointes: { type: "array", items: { type: "string", enum: ["facture", "vouchers", "atol"] }, description: "Pièces jointes" }, confirmer: CONF, confirmation: CONF2 }, ["reference"]),
+      run: async (a) => {
+        const id = refOf(a.reference);
+        const t = a.modele ? await emailTemplate(id, String(a.modele)) : null;
+        const mail = (xs: any) => (xs ?? []).map((x: any) => String(x).trim()).filter(Boolean).map((x: string) => { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)) throw new Error(`Adresse e-mail invalide : ${x}`); return { Address: x, DisplayName: null }; });
+        const to = a.a?.length ? mail(a.a) : (t?.email.To ?? []).filter((x: any) => x.Address);
+        if (!to.length) throw new Error("Aucun destinataire : donnez a (le modèle n'a pas d'adresse pour ce client).");
+        const subject = a.objet ?? t?.email.Subject; if (!subject) throw new Error("Il manque l'objet.");
+        const bodyIn = a.texte ?? t?.email.Body; if (!bodyIn) throw new Error("Il manque le texte.");
+        const body = /<\w+[^>]*>/.test(bodyIn) ? bodyIn : String(bodyIn).split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br />")}</p>`).join("\n");
+        let pieces: any[] = [];
+        if (a.pieces_jointes?.length) {
+          const avail = t ? t.pieces : (await emailTemplate(id, (await emailTemplates(id))[0].id)).pieces;
+          pieces = a.pieces_jointes.map((k: string) => { const p = avail.find((x: any) => x.ContentDisposition === PIECES[k]); if (!p) throw new Error(`Pas de ${k} disponible pour ce dossier (générez d'abord le document dans Mars).`); return p; });
+        }
+        const payload = { To: to, Cc: mail(a.cc), Bcc: [], Subject: subject, Body: body, Attachments: pieces };
+        return write({ tool: "mars_envoyer_email", booking: id, action: `e-mail « ${cut(subject, 80)} » à ${to.map((x: any) => x.Address).join(", ")}`, mot: "ENVOI", important: "un e-mail part vraiment, au nom de l'agence, et ne peut pas être rappelé", confirmer: a.confirmer === true, confirmation: a.confirmation,
+          apercu: { dossier: id, de: t?.email.From?.Address ?? "adresse de réservation de l'agence", a: to.map((x: any) => x.Address), cc: payload.Cc.map((x: any) => x.Address), objet: subject, texte: cut(htmlText(body), 4000), pieces_jointes: pieces.map((p) => p.FileName) },
+          run: async () => { const j = await api("POST", `api/emails/bookings/${id}`, payload); if (!j.success) throw new Error(`Mars n'a pas envoyé l'e-mail : ${j.message}`); return { envoye: true, a: to.map((x: any) => x.Address), objet: subject, irreversible: true }; } });
+      },
+    },
+    {
       name: "mars_annuler_dossier", title: "Mars : annuler un devis", annotations: { ...WR, destructiveHint: true },
       description: "ACTION IMPORTANTE (double confirmation). Passe un dossier Mars à Cancelled. Mars n'a pas de bouton pour le rétablir : à faire uniquement à la demande explicite de la personne. Sans confirmer: true, montre seulement l'aperçu.",
       inputSchema: S({ reference: str("Référence du devis Mars"), confirmer: CONF, confirmation: CONF2 }, ["reference"]),
@@ -944,8 +1015,8 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
 
 export const MARS_INSTRUCTIONS = `
 Mars (logiciel de réservation actuel de l'agence) :
-- Outils mars_* : mars_chercher (dossier par référence, nom ou e-mail), mars_dossier (tout un dossier, couts_par_ligne=true pour fournisseurs et coûts), mars_clients (base clients CAS), mars_devis (dossiers créés sur une période, avec la note de calcul), mars_ventes_marges (CA et marge par vendeur, EUR et GBP), mars_point_du_jour (options qui expirent, départs, prépaiements, tâches), mars_rapports puis mars_rapport (les ~80 rapports Mars), mars_documents (factures, vouchers), mars_circuits (destinations).
+- Outils mars_* : mars_chercher (dossier par référence, nom ou e-mail), mars_dossier (tout un dossier, couts_par_ligne=true pour fournisseurs et coûts), mars_clients (base clients CAS), mars_devis (dossiers créés sur une période, avec la note de calcul), mars_ventes_marges (CA et marge par vendeur, EUR et GBP), mars_point_du_jour (options qui expirent, départs, prépaiements, tâches), mars_rapports puis mars_rapport (les ~80 rapports Mars), mars_documents (factures, vouchers), mars_circuits (destinations), mars_modeles_email (modèles et e-mail prérempli).
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
 - Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
-- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification) : jamais de paiement, de facture ni d'e-mail depuis Mars. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) demandent une DOUBLE confirmation : l'aperçu donne une phrase « JE CONFIRME … » ; la personne doit l'écrire elle-même dans la conversation, puis tu la passes dans confirmation. Ne l'écris jamais à sa place. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
+- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email) : jamais de paiement. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) demandent une DOUBLE confirmation : l'aperçu donne une phrase « JE CONFIRME … » ; la personne doit l'écrire elle-même dans la conversation, puis tu la passes dans confirmation. Ne l'écris jamais à sa place. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
