@@ -4,7 +4,7 @@
    Coordonnées en mètres, x vers l'est, y vers le sud, chaque point relatif au précédent.
    Pars, distances et handicaps viennent de la carte de score de l'offre (pas de la carte OSM). */
 (function(){
-const IDS=new Set(['octant-praia-verde']);
+const IDS=new Set(['ap-cabanas','barcelo-montecastillo','camiral','casa-de-campo','dona-filipa','fairplay-golf-resort','hacienda-del-mar','il-picciolo-etna','kimpton-atlantico','la-cala-golf-spa','la-finca-golf-spa','lavida','mim-sotogrande','nau-morgado','o9','octant-praia-verde','sunday-resort-el-rompido','wine-books']);
 const cache={},CSS=`.hmap{position:relative;margin:22px 0 6px;border-radius:24px;overflow:hidden;background:#f3efe2}
 .hmap svg{display:block;width:100%;height:auto}.hmap .hz{cursor:pointer}.hmap .hz:focus{outline:none}.hmap .hz:focus-visible circle.lb{stroke:#1652a8;stroke-width:3}
 .hmap .hmc{position:absolute;right:14px;top:14px;display:flex;gap:14px;align-items:baseline;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);color:#0a1b3f;font:400 13px/1.2 Lato,Helvetica,Arial,sans-serif}
@@ -39,6 +39,6 @@ function draw(el,M,sel,info){const H=info&&info(sel),u=M.W/Math.max(280,(el.pare
 /* API : AGE_MAP.has(id), AGE_MAP.mount(el,id,sel,info), AGE_MAP.select(el,sel) */
 window.AGE_MAP={has:id=>IDS.has(id),
   mount(el,id,sel,info){if(!el||!IDS.has(id))return;css();const go=M=>{if(!el.isConnected)return;draw(el,M,sel,info);el.hidden=false};
-    const nw=matchMedia('(max-width:640px)').matches,k=id+(nw?'|n':'');if(cache[k])return go(cache[k]);fetch('assets/maps/'+encodeURIComponent(id)+'.json?v=1217a').then(r=>r.ok?r.json():Promise.reject()).then(D=>{cache[k]=prep(D,nw);go(cache[k])}).catch(()=>{el.remove()})},
+    const nw=matchMedia('(max-width:640px)').matches,k=id+(nw?'|n':'');if(cache[k])return go(cache[k]);fetch('assets/maps/'+encodeURIComponent(id)+'.json?v=1217b').then(r=>r.ok?r.json():Promise.reject()).then(D=>{cache[k]=prep(D,nw);go(cache[k])}).catch(()=>{el.remove()})},
   select(el,sel){if(!el||!el._m)return;const g=el.querySelector('.hmh');g&&(g.innerHTML=holes(el._m,sel,el._u));const c=el.querySelector('.hmc');c&&(c.innerHTML=chip(el._info&&el._info(sel)))}};
 })();
