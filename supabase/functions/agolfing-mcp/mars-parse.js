@@ -13,8 +13,8 @@ export const num = (s) => { if (s === null || s === undefined || s === "") retur
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 export const isoDate = (s) => {
   const v = String(s ?? "").trim();
-  let m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v);
-  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  let m = /(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)/.exec(v);
+  if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   m = /^(\d{1,2}) ([A-Za-z]{3}) (\d{2,4})$/.exec(v);
   if (m && MON[m[2].toLowerCase()]) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${String(MON[m[2].toLowerCase()]).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   return v || null;
@@ -22,10 +22,13 @@ export const isoDate = (s) => {
 export const frDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? "").trim()); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso ?? ""); };
 
 // Valeur affichée d'un champ (liste, zone de texte, case à cocher, saisie) ou d'un libellé
+// Mars encode deux fois le texte des zones de saisie (« &#233; ») : on le décode
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+export const decode = (s) => String(s ?? "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e) => e[0] === "#" ? String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e.toLowerCase()] ?? all));
 export function fieldValue(el) {
   const tag = el.tagName.toUpperCase();
   if (tag === "SELECT") { const o = selected(el); return o ? clean(o.textContent) : ""; }
-  if (tag === "TEXTAREA") return clean(el.textContent);
+  if (tag === "TEXTAREA") return clean(decode(el.textContent));
   if (tag === "INPUT") { const t = (el.getAttribute("type") || "text").toLowerCase(); return t === "checkbox" || t === "radio" ? (el.hasAttribute("checked") ? "oui" : "non") : clean(el.getAttribute("value") ?? ""); }
   return clean(el.textContent);
 }
@@ -120,7 +123,7 @@ export function booking(docs) {
   }
   if (pricing) out.prix = prices(pricing);
   if (accom) { const g = gridById(accom, "dgAccommodation"); if (g?.rows.length) out.hebergement = g.rows.map((r) => ({ groupe: r.Group, clients: r.Customers, hebergement: r.Accommodation, arrivee: isoDate(r.Arrival), depart: isoDate(r.Departure), nuits: r.Nights })); }
-  if (tasks) { const g = gridById(tasks, "dgBQI"); if (g) out.taches = g.rows.map((r) => ({ type: r.Type, pour: r["Assigned To"], priorite: r.Priority, echeance: isoDate(r["Due Date"]), description: r.Description, montant: r.Amount || undefined, par: r["Setup By"], le: isoDate(r.Date) })); }
+  if (tasks) { const g = gridById(tasks, "dgBQI"); if (g) out.taches = g.rows.filter((r) => r.Description || r.Type).map((r) => ({ type: r.Type, pour: r["Assigned To"], priorite: r.Priority, echeance: isoDate(r["Due Date"]), description: r.Description, montant: r.Amount || undefined, par: r["Setup By"], le: isoDate(r.Date) })); }
   if (notes) {
     const t = [...notes.querySelectorAll("table[id]")].find((x) => x.getAttribute("id").endsWith("gvNotes"));
     out.notes = t ? rowsOf(t).slice(1).map((r) => {
