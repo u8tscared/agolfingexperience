@@ -152,6 +152,7 @@ async function runReport(nom: string, a: { du?: string; au?: string; devise?: st
   const params = { du: set.txtFromDate && P.isoDate(set.txtFromDate), au: set.txtToDate && P.isoDate(set.txtToDate), annee: set.ddlYear, devise: set.ddlCurrency && P.selectOptions(d0, "ddlCurrency").find((x: any) => x.value === set.ddlCurrency)?.text, type: set.ddlType && P.selectOptions(d0, "ddlType").find((x: any) => x.value === set.ddlType)?.text };
   return { params, head: g?.head ?? [], rows: g?.rows ?? [] };
 }
+const realRows = (rows: any[]) => rows.filter((x) => !Object.values(x).some((v) => /^\(Count\)/.test(String(v))));
 const nonEmpty = (o: Record<string, any>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v !== null && v !== undefined));
 
 // ---------- dossiers ----------
@@ -292,15 +293,16 @@ export function makeMars() {
         });
         await tryIt("departs", async () => {
           const r = await runReport("DepartureList", { du: t, au: addDays(t, h) });
-          return r.rows.map((x: any) => nonEmpty({ reference: x["Booking Ref"], marque: x.Brand, circuit: x["Tour Code"], hotel: x["First Hotel"], client: x["Lead Booker"], depart: P.isoDate(x.Depart), personnes: P.num(x["Pax Count"]), solde_du: P.num(x["Balance Due"]), statut: x["Booking Status"], vendeur: x.SalesPerson }));
+          return realRows(r.rows).map((x: any) => nonEmpty({ reference: x["Booking Ref"], marque: x.Brand, circuit: x["Tour Code"], hotel: x["First Hotel"], client: x["Lead Booker"], depart: P.isoDate(x.Depart), personnes: P.num(x["Pax Count"]), solde_du: P.num(x["Balance Due"]), statut: x["Booking Status"], vendeur: x.SalesPerson }));
         });
         await tryIt("prepaiements_fournisseurs", async () => {
           const r = await runReport("supplierprepayment", {});
-          return r.rows.map((x: any) => nonEmpty({ reference: x["Booking Ref"], marque: x.BrandName, client: x.LeadBooker, fournisseur: x.Supplier, cout: P.num(x.SupplierCost), a_payer_le: P.isoDate(x.PrepaymentDate), depart: P.isoDate(x.StartDate), statut: x.BookingState }));
+          return realRows(r.rows).map((x: any) => nonEmpty({ reference: x["Booking Ref"], marque: x.BrandName, client: x.LeadBooker, fournisseur: x.Supplier, cout: P.num(x.SupplierCost), a_payer_le: P.isoDate(x.PrepaymentDate), depart: P.isoDate(x.StartDate), statut: x.BookingState }))
+            .filter((x: any) => (x.cout ?? 0) > 0 && String(x.a_payer_le) >= addDays(t, -7) && String(x.a_payer_le) <= addDays(t, 21)).sort((x: any, y: any) => String(x.a_payer_le).localeCompare(String(y.a_payer_le)));
         });
         await tryIt("taches", async () => {
           const r = await runReport("bookingtasks", { du: addDays(t, -7), au: addDays(t, 7), type: "Task Due Date" });
-          return r.rows.slice(0, 60).map((x: any) => Object.fromEntries(Object.entries(x).filter(([, v]) => v).map(([k, v]) => [k, cut(v, 200)])));
+          return realRows(r.rows).filter((x: any) => !/^Yes$/i.test(x.Done ?? "")).slice(0, 60).map((x: any) => nonEmpty({ reference: x["Booking Ref"], tache: cut(x.Title, 200), echeance: P.isoDate(x.DueDate), client: x["Lead Booker"], circuit: x.TourCode, depart: P.isoDate(x.TravelDate) }));
         });
         return out;
       },
