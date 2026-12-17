@@ -6,7 +6,7 @@
 // Secrets Supabase :
 //   WP_USER / WP_APP_PASSWORD   utilisateur WordPress dédié + mot de passe d'application (saisis par Marceau, jamais lus par Claude)
 //   WP_BASE                     adresse du site (par défaut https://www.agolfingexperience.com)
-//   WP_MCP_KEYS               JSON { "<clé>": "<prénom>" } : une adresse de connecteur par personne
+//   WP_MCP_KEYS               JSON { "<clé>": "<prénom>" } : une adresse par personne (à défaut, mêmes clés que MARS_MCP_KEYS)
 //   WP_WRITE                  "on" pour autoriser les outils d'écriture (verrouillés par défaut)
 // Journal des écritures (photo avant / après pour revenir en arrière) : schéma privé `agewp`, non exposé par l'API.
 import postgres from "npm:postgres@3.4.5";
@@ -56,7 +56,7 @@ const INSTRUCTIONS = `AGE WordPress Connecteur (A Golfing Experience) : offres s
 - Réponds en français, de façon concise.`;
 
 function keys(): Record<string, string> {
-  try { return JSON.parse(Deno.env.get("WP_MCP_KEYS") ?? "{}"); } catch { return {}; }
+  try { return JSON.parse(Deno.env.get("WP_MCP_KEYS") ?? Deno.env.get("MARS_MCP_KEYS") ?? "{}"); } catch { return {}; }
 }
 const CORS = {
   "Access-Control-Allow-Origin": "*",
