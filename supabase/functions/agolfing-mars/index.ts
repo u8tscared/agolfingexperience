@@ -11,6 +11,7 @@
 import postgres from "npm:postgres@3.4.5";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { makeMars, MARS_INSTRUCTIONS, releaseBookings } from "./mars.ts";
+import { makeHabitudes, HABITUDES_INSTRUCTIONS } from "./habitudes.ts";
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
 const actor = new AsyncLocalStorage<{ n: string }>();
@@ -50,8 +51,9 @@ const journal = {
 };
 
 const MARS = makeMars({ journal, who, writeEnabled: () => (Deno.env.get("MARS_WRITE") ?? "").toLowerCase() === "on" });
-const TOOLS = MARS.tools;
-const INSTRUCTIONS = `AGE Mars Connecteur (A Golfing Experience) : Mars est le logiciel de réservation actuel de l'agence (dossiers, devis, clients, rapports).${MARS_INSTRUCTIONS}
+const HAB = makeHabitudes(sql, who);
+const TOOLS = [...MARS.tools, ...HAB.tools];
+const INSTRUCTIONS = `AGE Mars Connecteur (A Golfing Experience) : Mars est le logiciel de réservation actuel de l'agence (dossiers, devis, clients, rapports).${MARS_INSTRUCTIONS}${HABITUDES_INSTRUCTIONS}
 - Réponds en français, de façon concise.`;
 
 function keys(): Record<string, string> {
@@ -83,7 +85,7 @@ async function handleRpc(m: any) {
             { src: "https://u8tscared.github.io/agolfingexperience/img/app-512.png", mimeType: "image/png", sizes: ["512x512"] },
           ],
         },
-        instructions: INSTRUCTIONS,
+        instructions: INSTRUCTIONS + await HAB.pourConsignes(),
       });
     case "ping": return ok({});
     case "tools/list":
