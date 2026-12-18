@@ -2,7 +2,7 @@
 // Quand une personne donne à Claude une règle durable (« on met toujours 5 GF, jamais Unlimited golf »),
 // Claude l'enregistre ici après son accord ; le Claude de CHAQUE membre la lit au début de chaque travail,
 // quel que soit son projet. Rien n'est jamais effacé : retirer = masquer, avec journal (qui, quand, avant / après).
-// Stockage : schéma privé `agence` (non exposé par l'API), dans la même base que le journal Mars.
+// Stockage : schéma privé `agence` (non exposé par l'API). Servi par le connecteur AGE Cerveau (agolfing-cerveau).
 
 export const THEMES = ["devis", "offres", "mails", "mars", "clients", "fournisseurs", "general"] as const;
 
