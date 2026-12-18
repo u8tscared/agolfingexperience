@@ -74,8 +74,13 @@ async function login() {
   loggedIn = true;
 }
 // Page lue (GET), avec reconnexion automatique si la session a expiré
+// Dossiers ouverts par le robot pendant l'appel en cours : Mars les garde « ouverts par Marceau Ruis »
+// (les autres utilisateurs ne peuvent plus les modifier) tant qu'on ne clique pas « Close Booking ».
+const opened = new Set<string>();
+const track = (path: string) => { const m = path.match(/Booking\.aspx\?BookingID=([1-9]\d*)/); if (m) opened.add(m[1]); };
 async function page(path: string) {
   if (/BookingID=0(\D|$)/.test(path)) throw new Error("Lecture refusée : BookingID=0 créerait un dossier dans Mars.");
+  track(path);
   return serial(async () => {
     if (!loggedIn) await login();
     let r = await http(BASE() + path), d = doc(r.html);
@@ -88,6 +93,7 @@ async function page(path: string) {
 async function submit(path: string, opt: { from?: any; set?: Record<string, string>; button?: [string, string]; target?: string }) {
   if (/BookingID=0(\D|$)/.test(path)) throw new Error("Refusé : BookingID=0 créerait un dossier.");
   if (!POST_OK.some((re) => re.test(path))) throw new Error("Envoi refusé : écran non autorisé en lecture seule.");
+  track(path);
   const target = opt.target ?? "";
   if (target && FORBIDDEN.test(target.split("$").pop() ?? "") && !/cmdItineraryEdit$/.test(target)) throw new Error(`Action refusée en lecture seule : ${target}`);
   return serial(async () => {
@@ -254,13 +260,14 @@ async function verifyScreens(ref?: string) {
 const W_PATHS = [/\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=(0|1|7)(&InfoTab=(1|5))?$/, /\/Mars3\/CASSearch\.aspx$/, /\/Mars3\/Booking\.aspx\?BookingID=[1-9]\d*&ProductTab=8&DocumentBar=3$/, /\/Mars3\/Forms\/CASSearch\.aspx\?Type=LeadBooker&BookingID=[1-9]\d*$/, /\/Mars3\/Forms\/Inputbox\.aspx\?Type=TransferBooking&BookingID=[1-9]\d*$/];
 const W_TARGETS = /\$(ddlBrand|ddlLanguage|ddlAdverts|ddlBookingProcessingTypes|cmdItineraryEdit|cmdNewItinerary2|lbAddPrice|Linkbutton6|ddlItineraryType|cmdItineraryDelete|lnkAddManualPrice|cmdSavePrice|cmdCancelPrice|cmdDeletePrice|ddlNewItem|lbUpdate|lbCancel|lbDelete|lnkNewCustomerRecord|lnkSelect|lnkSetFullyPaid|lnkPricingModel|lbMarkDone|Edit|lbGenerate|lnkPriceDescription)$/;
 const W_BUTTONS = /^(cmdOK|cmdEICancel|cmdSearch|cmdSaveRecord|cmdUseRecord|cmdSaveStatus)$/;
-const W_ARGS = /^(|CancelBooking)$/;
+const W_ARGS = /^(|CancelBooking|CloseBooking)$/;
 class Locked extends Error {}
 const OFF = "\u0000off"; // case à cocher décochée (absente du formulaire envoyé)
-async function post(path: string, opt: { from?: any; set?: Record<string, string>; all?: string[]; target?: string; arg?: string; button?: [string, string] }) {
+async function post(path: string, opt: { from?: any; set?: Record<string, string>; all?: string[]; only?: Record<string, string[]>; target?: string; arg?: string; button?: [string, string] }) {
   if (!W_PATHS.some((re) => re.test(path))) throw new Error(`Écriture refusée : écran non autorisé (${path}).`);
+  track(path);
   const target = opt.target ?? "", arg = opt.arg ?? "";
-  if (target && !(W_TARGETS.test(target) || (/\$lnkPostBack$/.test(target) && arg === "CancelBooking"))) throw new Error(`Écriture refusée : action non autorisée (${target}).`);
+  if (target && !(W_TARGETS.test(target) || (/\$lnkPostBack$/.test(target) && (arg === "CancelBooking" || arg === "CloseBooking")))) throw new Error(`Écriture refusée : action non autorisée (${target}).`);
   if (!W_ARGS.test(arg)) throw new Error(`Écriture refusée : argument non autorisé (${arg}).`);
   if (opt.button && !W_BUTTONS.test(opt.button[0])) throw new Error(`Écriture refusée : bouton non autorisé (${opt.button[0]}).`);
   return serial(async () => {
@@ -272,6 +279,7 @@ async function post(path: string, opt: { from?: any; set?: Record<string, string
     const nm = (k: string) => { const n = names.find((x: string) => x.endsWith("$" + k) || x === k); if (!n) throw new MarsChanged(path.split("?")[0].split("/").pop() ?? path, `champ « ${k} » absent`); return n; };
     for (const [k, v] of Object.entries(opt.set ?? {})) { if (v === OFF) f.delete(nm(k)); else f.set(nm(k), v); }
     for (const k of opt.all ?? []) { const n = nm(k); f.delete(n); for (const o of P.selectOptions(d0, k)) f.append(n, o.value); }
+    for (const [k, vals] of Object.entries(opt.only ?? {})) { const n = nm(k); f.delete(n); for (const v of vals) f.append(n, v); }
     f.set("__EVENTTARGET", target); f.set("__EVENTARGUMENT", arg);
     if (opt.button) f.set(nm(opt.button[0]), opt.button[1]);
     const r = await http(BASE() + path, f.toString());
@@ -349,7 +357,7 @@ async function setLeadBooker(id: string, c: { nom: string; prenom?: string; civi
 // Types de ligne Mars (liste « New » de l'itinéraire). Leurs vrais dossiers utilisent surtout « horaires » (vols, transferts) et « divers » (hôtel, golf)
 const LINE_TYPES: Record<string, string> = { divers: "6", misc: "6", horaires: "7", vol: "1", voiture: "2", ferry: "3", train: "5" }; // « Hotel » (4) exige un hôtel de la base Mars, que l'agence n'utilise pas : un hôtel = ligne divers, catégorie hôtel
 type Etape = { date?: string; description?: string; heure_debut?: string; date_fin?: string; heure_fin?: string };
-async function addItineraryLine(id: string, l: { description: string; date: string; type?: string; date_fin?: string; heure_debut?: string; heure_fin?: string; retour?: Etape; hotel?: string; ref_billet?: string; commissionnable?: boolean; imprimer_voucher?: boolean; categorie?: string; fournisseur?: string; devise?: string; ref_fournisseur?: string; voucher?: string; cout_fournisseur?: number; prix?: number; libelle_cout?: string }) {
+async function addItineraryLine(id: string, l: { description: string; date: string; type?: string; date_fin?: string; heure_debut?: string; heure_fin?: string; retour?: Etape; hotel?: string; ref_billet?: string; commissionnable?: boolean; imprimer_voucher?: boolean; categorie?: string; fournisseur?: string; devise?: string; ref_fournisseur?: string; voucher?: string; cout_fournisseur?: number; prix?: number; libelle_cout?: string; voyageurs?: string[] }) {
   const p = B(id, "1");
   const itin = await page(p);
   const nt = P.postbackTargets(itin, "$cmdNewItinerary2")[0] ?? P.nameEnding(itin, "cmdNewItinerary2");
@@ -362,6 +370,18 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
   if (!P.nameEnding(f2, "ddlItinerarySupplier")) throw new MarsChanged("ligne d'itinéraire", `formulaire du type ${l.type}`);
   const has = (n: string) => !!P.nameEnding(f2, n);
   const set: Record<string, string> = {};
+  // Voyageurs rattachés à la ligne : AUCUN par défaut (sinon « TBN » s'imprime sur les confirmations) ;
+  // seulement ceux demandés (« tous » = tous les voyageurs du dossier), en général sur la seule ligne d'hôtel.
+  const pax = P.selectOptions(f2, "lbItineraryCustomers") as { value: string; text: string }[];
+  const wanted = (l.voyageurs ?? []).map((x) => String(x).trim()).filter(Boolean);
+  const chosen: string[] = [];
+  for (const w of wanted) {
+    if (/^(tous|all)$/i.test(w)) { chosen.push(...pax.map((o) => o.value)); continue; }
+    const m = pax.filter((o) => P.clean(o.text).toLowerCase().includes(w.toLowerCase()));
+    if (!m.length) throw new Error(`Voyageur « ${w} » absent du dossier ${id} (voyageurs : ${pax.map((o) => P.clean(o.text)).join(", ") || "aucun"}).`);
+    chosen.push(...m.map((o) => o.value));
+  }
+  const sel = { lbItineraryCustomers: [...new Set(chosen)] };
   if (has("txtItineraryDescription")) set.txtItineraryDescription = l.description;
   if (has("tbItineraryDate")) set.tbItineraryDate = P.frDate(l.date);
   if (has("tbItineraryDepartureDate") && l.date_fin) set.tbItineraryDepartureDate = P.frDate(l.date_fin);
@@ -390,14 +410,14 @@ async function addItineraryLine(id: string, l: { description: string; date: stri
     // coût fournisseur de la ligne (grille « Add Priceline ») : c'est ce qui donne la marge dans Mars
     const at = P.postbackTargets(f2, "$lbAddPrice")[0];
     if (!at) throw new MarsChanged("ligne d'itinéraire", "lien Add Priceline");
-    const { d: g1 } = await post(p, { from: f2, set, all: ["lbItineraryCustomers"], target: at });
+    const { d: g1 } = await post(p, { from: f2, set, only: sel, target: at });
     const st = P.postbackTargets(g1, "$Linkbutton6")[0]; // « Update » de la ligne de coût (Linkbutton7 = Cancel)
     if (!st || !P.nameEnding(g1, "txtSupplierCost")) throw new MarsChanged("ligne d'itinéraire", "ligne de coût à saisir");
     const { d: g2 } = await post(p, { from: g1, set: { ...set, txtPriceDescription: l.libelle_cout ?? l.description.slice(0, 80), txtSupplierCost: String(l.cout_fournisseur), txtPrice: String(l.prix ?? 0) }, target: st });
     if (P.nameEnding(g2, "txtSupplierCost")) throw new Error("Mars n'a pas pris le coût fournisseur de la ligne.");
     form = g2;
   }
-  const { d: f3 } = await post(p, { from: form, set, all: ["lbItineraryCustomers"], button: ["cmdOK", "Ok"] });
+  const { d: f3 } = await post(p, { from: form, set, only: sel, button: ["cmdOK", "Ok"] });
   if (P.nameEnding(f3, "cmdEICancel")) {
     const errs = marsErrors(f3);
     await post(p, { from: f3, button: ["cmdEICancel", "Cancel"] }).catch(() => {});
@@ -634,6 +654,24 @@ async function cancelBooking(id: string) {
   if (!/Cancel/i.test(s.statut)) throw new Error(`Le dossier ${id} n'est pas passé à Cancelled (statut « ${s.statut} »).`);
 }
 
+// « Close Booking » de Mars : libère le dossier pour les autres utilisateurs (sinon il reste « ouvert par Marceau Ruis »).
+// Ne change ni le statut ni le contenu du dossier.
+async function closeBooking(id: string) {
+  const p = B(id, "0");
+  const d0 = await page(p);
+  const tg = P.nameEnding(d0, "lnkPostBack") ?? "ctl00$ContentPlaceHolder1$lnkPostBack";
+  await post(p, { from: d0, target: tg, arg: "CloseBooking" });
+  opened.delete(id);
+}
+// Appelée après chaque outil : referme tous les dossiers que le robot a ouverts
+export async function releaseBookings() {
+  const ids = [...opened]; opened.clear();
+  const fails: string[] = [];
+  for (const id of ids) { try { await closeBooking(id); } catch (e) { fails.push(`${id} (${(e as Error).message})`); } }
+  opened.clear();
+  return fails;
+}
+
 export function makeMars(ctx: { journal: Journal; who: () => string; writeEnabled: () => boolean }) {
   const tools: Tool[] = [
     {
@@ -862,14 +900,20 @@ export function makeMars(ctx: { journal: Journal; who: () => string; writeEnable
       },
     },
     {
+      name: "mars_fermer_dossier", title: "Mars : fermer (libérer) un dossier", annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      description: "Fait « Close Booking » dans Mars : libère un dossier resté ouvert au nom du compte du connecteur, pour que l'équipe puisse de nouveau le modifier. Ne change ni le statut ni le contenu. Le connecteur ferme déjà tout seul les dossiers qu'il ouvre, à la fin de chaque demande : cet outil sert si un dossier est resté bloqué.",
+      inputSchema: S({ reference: str("Référence du dossier Mars") }, ["reference"]),
+      run: async (a) => { const id = refOf(a.reference); await closeBooking(id); return { dossier: id, ferme: true, note: "Dossier libéré dans Mars (Close Booking)." }; },
+    },
+    {
       name: "mars_ajouter_ligne", title: "Mars : ajouter une ligne d'itinéraire", annotations: WR,
-      description: "Ajoute une ligne à l'itinéraire d'un dossier Mars (dans un dossier confirmé : action importante), de n'importe quel type Mars : divers (golf, hôtel comme dans leurs dossiers), horaires (vols et transferts avec heure de début et de fin, comme dans leurs dossiers), vol (aller et retour), voiture, ferry, train. Un hôtel se met en « divers », catégorie hôtel, comme dans leurs dossiers. Avec date, description, horaires et étape retour, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur, commentaire du voucher et coût fournisseur (pour la marge). Tous les voyageurs du dossier sont rattachés à la ligne. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
-      inputSchema: S({ reference: str("Référence du devis Mars"), type: str("Type de ligne Mars (divers par défaut)", { enum: ["divers", "horaires", "vol", "voiture", "ferry", "train"] }), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), heure_debut: str("Heure de début HH:MM (horaires, vol, voiture…)"), heure_fin: str("Heure de fin HH:MM"), date_fin: str("Date de fin AAAA-MM-JJ (départ de l'hôtel, arrivée d'un vol de nuit…)"), retour: { type: "object", description: "Étape retour d'un vol, d'une location de voiture ou d'une ligne à horaires", properties: { date: str("AAAA-MM-JJ"), description: str("ex. « Faro - Lyon »"), heure_debut: str("HH:MM"), date_fin: str("AAAA-MM-JJ"), heure_fin: str("HH:MM") } }, ref_billet: str("Référence du billet électronique"), commissionnable: { type: "boolean", description: "Ligne commissionnable" }, imprimer_voucher: { type: "boolean", description: "Imprimer un voucher pour cette ligne" }, description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), cout_fournisseur: { type: "number", description: "Coût fournisseur total de la ligne, dans la devise du fournisseur (donne la marge dans Mars)" }, prix: { type: "number", description: "Prix de vente de la ligne (0 par défaut : en tarification manuelle, le prix est sur les lignes de prix)" }, libelle_cout: str("Libellé de la ligne de coût (sinon la description)"), confirmer: CONF }, ["reference", "description", "date"]),
+      description: "Ajoute une ligne à l'itinéraire d'un dossier Mars (dans un dossier confirmé : action importante), de n'importe quel type Mars : divers (golf, hôtel comme dans leurs dossiers), horaires (vols et transferts avec heure de début et de fin, comme dans leurs dossiers), vol (aller et retour), voiture, ferry, train. Un hôtel se met en « divers », catégorie hôtel, comme dans leurs dossiers. Avec date, description, horaires et étape retour, fournisseur (nom tel qu'il est dans Mars), devise fournisseur, référence fournisseur, commentaire du voucher et coût fournisseur (pour la marge). Par défaut AUCUN voyageur n'est rattaché à la ligne (comme dans leurs dossiers : sinon « TBN » s'imprime sur les confirmations) ; ne rattache des voyageurs (paramètre voyageurs) que si la personne le demande, en général sur la seule ligne d'hôtel. Sans confirmer: true, montre seulement l'aperçu. Annulable avec mars_annuler (la ligne est supprimée).",
+      inputSchema: S({ reference: str("Référence du devis Mars"), type: str("Type de ligne Mars (divers par défaut)", { enum: ["divers", "horaires", "vol", "voiture", "ferry", "train"] }), categorie: str("Catégorie", { enum: ["golf", "hôtel", "vol", "transfert", "voiture", "divers"] }), heure_debut: str("Heure de début HH:MM (horaires, vol, voiture…)"), heure_fin: str("Heure de fin HH:MM"), date_fin: str("Date de fin AAAA-MM-JJ (départ de l'hôtel, arrivée d'un vol de nuit…)"), retour: { type: "object", description: "Étape retour d'un vol, d'une location de voiture ou d'une ligne à horaires", properties: { date: str("AAAA-MM-JJ"), description: str("ex. « Faro - Lyon »"), heure_debut: str("HH:MM"), date_fin: str("AAAA-MM-JJ"), heure_fin: str("HH:MM") } }, ref_billet: str("Référence du billet électronique"), commissionnable: { type: "boolean", description: "Ligne commissionnable" }, imprimer_voucher: { type: "boolean", description: "Imprimer un voucher pour cette ligne" }, description: str("Description (ex. « Vale do Lobo Ocean – 2 golfeurs – 10h12 »)"), date: DATE("Date de la prestation"), fournisseur: str("Fournisseur tel qu'il s'appelle dans Mars"), devise: str("Devise du fournisseur (EUR, GBP…)"), ref_fournisseur: str("Référence chez le fournisseur"), voucher: str("Commentaire imprimé sur le voucher"), cout_fournisseur: { type: "number", description: "Coût fournisseur total de la ligne, dans la devise du fournisseur (donne la marge dans Mars)" }, prix: { type: "number", description: "Prix de vente de la ligne (0 par défaut : en tarification manuelle, le prix est sur les lignes de prix)" }, libelle_cout: str("Libellé de la ligne de coût (sinon la description)"), voyageurs: { type: "array", items: { type: "string" }, description: "Seulement si la personne le demande : noms des voyageurs à rattacher à la ligne (ex. [\"TBN\"], [\"Ferreboeuf\"]) ou [\"tous\"]. Par défaut aucun." }, confirmer: CONF }, ["reference", "description", "date"]),
       run: async (a) => {
         const id = refOf(a.reference);
         const opt = (v: any, w: string) => (v ? isoIn(v, w) : undefined);
         const r = a.retour && typeof a.retour === "object" ? { ...a.retour, date: opt(a.retour.date, "date du retour"), date_fin: opt(a.retour.date_fin, "date de fin du retour") } : undefined;
-        const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), type: a.type, heure_debut: a.heure_debut, heure_fin: a.heure_fin, date_fin: opt(a.date_fin, "date de fin"), retour: r, hotel: a.hotel, ref_billet: a.ref_billet, commissionnable: a.commissionnable, imprimer_voucher: a.imprimer_voucher, categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher, cout_fournisseur: a.cout_fournisseur === undefined ? undefined : Number(a.cout_fournisseur), prix: a.prix === undefined ? undefined : Number(a.prix), libelle_cout: a.libelle_cout };
+        const l = { description: need(a.description, "la description"), date: isoIn(a.date, "date"), type: a.type, heure_debut: a.heure_debut, heure_fin: a.heure_fin, date_fin: opt(a.date_fin, "date de fin"), retour: r, hotel: a.hotel, ref_billet: a.ref_billet, commissionnable: a.commissionnable, imprimer_voucher: a.imprimer_voucher, categorie: a.categorie, fournisseur: a.fournisseur, devise: a.devise, ref_fournisseur: a.ref_fournisseur, voucher: a.voucher, cout_fournisseur: a.cout_fournisseur === undefined ? undefined : Number(a.cout_fournisseur), prix: a.prix === undefined ? undefined : Number(a.prix), libelle_cout: a.libelle_cout, voyageurs: Array.isArray(a.voyageurs) ? a.voyageurs.map(String) : (a.voyageurs ? [String(a.voyageurs)] : undefined) };
         return write({ tool: "mars_ajouter_ligne", booking: id, action: `ligne : ${cut(l.description, 120)}`, confirmer: a.confirmer === true, apercu: { dossier: id, ...l }, run: async () => { const notes = await addItineraryLine(id, l); return { ligne: l.description, ...(notes.length ? { remarques: notes } : {}) }; } });
       },
     },
@@ -1175,4 +1219,7 @@ Mars (logiciel de réservation actuel de l'agence) :
 - Dans Mars, un devis est un dossier au statut Option sur le circuit FR-Quoting (SARL) ou UK-Quoting (Ltd), avec une date d'expiration ; une fois accepté, il passe sur le circuit de la destination (ex. FR-PT-ALGA) et devient Confirmed puis Fully Paid.
 - Les montants de Mars sont dans la devise du dossier (EUR pour AGE France, GBP surtout pour AGE Ltd) : ne les additionne pas sans le dire et sans taux.
 - Si une réponse contient « ATTENTION : la présentation de Mars a changé » (champ « alerte » ou erreur), dis-le tout de suite et clairement à la personne, en premier, et conseille de prévenir Marceau : les réponses peuvent être incomplètes. mars_verifier refait le contrôle complet.
-- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email, mars_envoyer_pdf, mars_generer_document) : jamais de paiement. Un devis, à l'agence, c'est un e-mail : modèle Mars « Envoi devis manuel » (FR) ou « Manual Quote » (UK) via mars_envoyer_email, avec le paramètre propositions (un bloc par proposition, leur mise en forme exacte, inséré après la signature) ; c'est leur format habituel, ne l'invente pas, et regarde un de leurs devis envoyés si besoin. mars_pdf (PDF AGE) n'est qu'un supplément si la personne le demande : ni Mars ni le connecteur Outlook ne savent le joindre. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) sont signalées par l'aperçu (action_importante) : explique pourquoi, demande un accord explicite, puis relance avec confirmer: true ; la fenêtre d'autorisation de Claude sert de seconde confirmation, validée par la personne elle-même. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.`;
+- Écriture (mars_creer_devis, mars_ajouter_ligne, mars_modifier_ligne, mars_ajouter_prix, mars_ajouter_note, mars_modifier_dossier, mars_annuler_dossier, mars_annuler, mars_passer_en_reservation, mars_solder, mars_tarification, mars_prolonger_option, mars_tache, mars_modifier_client, mars_envoyer_email, mars_envoyer_pdf, mars_generer_document) : jamais de paiement. Un devis, à l'agence, c'est un e-mail : modèle Mars « Envoi devis manuel » (FR) ou « Manual Quote » (UK) via mars_envoyer_email, avec le paramètre propositions (un bloc par proposition, leur mise en forme exacte, inséré après la signature) ; c'est leur format habituel, ne l'invente pas, et regarde un de leurs devis envoyés si besoin. mars_pdf (PDF AGE) n'est qu'un supplément si la personne le demande : ni Mars ni le connecteur Outlook ne savent le joindre. Toujours en deux temps : appel sans confirmer pour l'aperçu, que tu montres à la personne, puis confirmer: true uniquement après son accord explicite. Chaque écriture est journalisée avec une photo du dossier avant et après ; mars_annuler défait une action d'après mars_journal. Les actions importantes (et toute écriture dans un dossier qui n'est plus au statut Option) sont signalées par l'aperçu (action_importante) : explique pourquoi, demande un accord explicite, puis relance avec confirmer: true ; la fenêtre d'autorisation de Claude sert de seconde confirmation, validée par la personne elle-même. Si l'outil répond « verrouille », dis que l'écriture dans Mars n'est pas encore activée.
+- Le connecteur referme (Close Booking) tout seul chaque dossier qu'il ouvre ; si l'équipe voit un dossier bloqué « ouvert par Marceau Ruis », utilise mars_fermer_dossier.
+- Voyageurs (TBN) : par défaut aucune ligne d'itinéraire n'est rattachée aux voyageurs ; ne le fais (paramètre voyageurs de mars_ajouter_ligne) que si la personne le demande, en général sur la seule ligne d'hôtel.
+`;
