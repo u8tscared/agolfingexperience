@@ -10,7 +10,7 @@
 // Journal des écritures (photo avant / après pour revenir en arrière) : schéma privé `mars`, non exposé par l'API.
 import postgres from "npm:postgres@3.4.5";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { makeMars, MARS_INSTRUCTIONS } from "./mars.ts";
+import { makeMars, MARS_INSTRUCTIONS, releaseBookings } from "./mars.ts";
 
 const sql: any = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
 const actor = new AsyncLocalStorage<{ n: string }>();
@@ -94,7 +94,7 @@ async function handleRpc(m: any) {
       const tool = TOOLS.find((t: any) => t.name === params?.name);
       if (!tool) return err(-32602, `Outil inconnu : ${params?.name}`);
       try {
-        const out = await tool.run(params?.arguments ?? {});
+        const out = await tool.run(params?.arguments ?? {}).finally(async () => { const f = await releaseBookings().catch((e) => [String(e)]); if (f.length) console.error("Close Booking impossible :", f.join(" ; ")); });
         return ok({ content: [{ type: "text", text: typeof out === "string" ? out : JSON.stringify(out, null, 1) }] });
       } catch (e) {
         return ok({ content: [{ type: "text", text: `Erreur : ${(e as Error).message}` }], isError: true });
